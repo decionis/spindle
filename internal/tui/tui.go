@@ -23,6 +23,7 @@ type model struct {
 	width, height, cursor, pane, threadCursor      int
 	selected                                       map[string]bool
 	mode, buffer, title, notice, requestID, ticket string
+	filter                                         string // live-search filter for decisions pane
 	busy                                           bool
 }
 type stateMsg struct {
@@ -175,9 +176,18 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			case "enter":
 				if strings.TrimSpace(m.buffer) == "" {
+					if m.mode == "search" {
+						m.filter = ""
+						m.mode, m.buffer = "", ""
+						return m, nil
+					}
 					return m, nil
 				}
 				switch m.mode {
+				case "search":
+					m.filter = m.buffer
+					m.mode, m.buffer = "", ""
+					return m, nil
 				case "title":
 					m.title = m.buffer
 					m.input("summary")
@@ -260,6 +270,9 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		case "esc":
 			m.selected = map[string]bool{}
+			m.filter = ""
+		case "/":
+			m.input("search")
 		}
 	}
 	return m, nil
@@ -331,12 +344,35 @@ func (m model) live(width, height int) string {
 
 func (m model) memory(width, height int) string {
 	var b strings.Builder
-	b.WriteString(violet.Render("DECISIONS") + muted.Render(fmt.Sprintf("  /  NNTP · %d", len(m.state.Threads))) + "\n\n")
-	t := m.active()
-	if t == nil {
-		b.WriteString("Good conversations\ndeserve a second life.\n\n" + muted.Render("Select a few messages in the live room.\nPress r to write the decision.\n\nThe original context stays attached."))
+	filterLabel := ""
+	if m.filter != "" {
+		filterLabel = "  /  filter: " + m.filter
+	}
+	b.WriteString(violet.Render("DECISIONS") + muted.Render(fmt.Sprintf("  /  NNTP · %d%s", len(m.state.Threads), filterLabel)) + "\n\n")
+
+	// Apply filter to decide which thread to show.
+	threads := m.state.Threads
+	if m.filter != "" {
+		low := strings.ToLower(m.filter)
+		filtered := make([]domain.Thread, 0, len(threads))
+		for _, th := range threads {
+			if strings.Contains(strings.ToLower(th.Root.Subject), low) ||
+				strings.Contains(strings.ToLower(th.Root.Body), low) {
+				filtered = append(filtered, th)
+			}
+		}
+		threads = filtered
+	}
+	if len(threads) == 0 {
+		if m.filter != "" {
+			b.WriteString(muted.Render("No decisions match \"" + m.filter + "\".\nPress Esc to clear the filter."))
+		} else {
+			b.WriteString("Good conversations\ndeserve a second life.\n\n" + muted.Render("Select a few messages in the live room.\nPress r to write the decision.\n\nThe original context stays attached."))
+		}
 		return b.String()
 	}
+	idx := min(m.threadCursor, len(threads)-1)
+	t := &threads[idx]
 	b.WriteString(green.Bold(true).Render(wrap(t.Root.Subject, width-8)) + "\n\n")
 	decision := strings.Split(t.Root.Body, "\n\n--- Context from ")[0]
 	b.WriteString(wrap(decision, width-8) + "\n\n")
@@ -380,9 +416,9 @@ func (m model) View() tea.View {
 			panels = box(m.memory(m.width-2, height), m.width-2, height, true)
 		}
 	}
-	footer := fmt.Sprintf("%d selected  |  j/k move · Space select · Tab pane · c chat · r resurrect · a reply · q quit", len(m.selected))
+	footer := fmt.Sprintf("%d selected  |  j/k move · Space select · Tab pane · c chat · r resurrect · a reply · / search · q quit", len(m.selected))
 	if m.mode != "" {
-		labels := map[string]string{"chat": "Message", "title": "Decision title", "summary": "Decision and why", "reply": "Reply to decision", "phone": "Phone simulator reply"}
+		labels := map[string]string{"chat": "Message", "title": "Decision title", "summary": "Decision and why", "reply": "Reply to decision", "phone": "Phone simulator reply", "search": "Filter decisions"}
 		footer = green.Render(labels[m.mode]+" > ") + m.buffer + "█\n" + muted.Render("Enter to continue · Esc to cancel")
 	}
 	if m.busy {
