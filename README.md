@@ -2,7 +2,7 @@
 
 **A second life for developer conversations.**
 
-Turn a live IRC discussion into a decision with its original context attached. Read it in the terminal or browser, export it as Markdown, and continue the same thread through an explicitly paired Telegram account.
+Spindle blends retro protocols like **IRC** and **Usenet** with modern developer workflows is a creative way to build a zero-distraction, keyboard-driven workspace. By pairing IRC for real-time ephemeral chat with Usenet (NNTP) for persistent, threaded discussions, it solves the biggest drawback of classic IRC (lost history) while keeping everything lightweight and terminal-native.
 
 [Quickstart](#quickstart) · [First decision](#your-first-decision) · [Terminal keys](#terminal-keys) · [Verification](#verification) · [Documentation](#documentation) · [Devpost story](brief.submission.md)
 
