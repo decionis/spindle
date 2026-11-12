@@ -87,20 +87,6 @@ func (s *News) post(a domain.Article) error {
 			return errors.New("Message-ID already exists with different content")
 		}
 	}
-	if len(s.articles) >= 512 {
-		return errors.New("lab archive limit reached (512 articles)")
-	}
-	if len(a.References) > 0 {
-		found := false
-		for _, root := range s.articles {
-			if root.ID == a.References[0] && len(root.References) == 0 {
-				found = true
-			}
-		}
-		if !found {
-			return errors.New("unknown root reference")
-		}
-	}
 	next := append(append([]domain.Article(nil), s.articles...), a)
 	if err := domain.SaveJSON(s.path, next); err != nil {
 		return err

@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -17,10 +19,13 @@ import (
 	"syscall"
 	"time"
 
+	"spindle.local/spindle/internal/client"
 	"spindle.local/spindle/internal/lab"
 	"spindle.local/spindle/internal/media"
+	"spindle.local/spindle/internal/telegram"
 	"spindle.local/spindle/internal/tui"
 	"spindle.local/spindle/internal/web"
+	"spindle.local/spindle/internal/wire"
 	"spindle.local/spindle/internal/workspace"
 )
 
@@ -41,10 +46,54 @@ func run(args []string) error {
 	case "tui":
 		f := flag.NewFlagSet("tui", flag.ContinueOnError)
 		base := f.String("url", "http://127.0.0.1:7331", "workspace URL")
+		drafts := f.String("drafts", "", "private terminal draft file (default: per-workspace user cache)")
 		if err := f.Parse(args[1:]); err != nil {
 			return err
 		}
-		return tui.Run(*base)
+		return tui.RunWithDrafts(*base, *drafts)
+	case "recover":
+		f := flag.NewFlagSet("recover", flag.ContinueOnError)
+		base := f.String("url", "http://127.0.0.1:7331", "workspace URL")
+		id := f.String("id", "", "original operation ID")
+		file := f.String("file", "", "completed original-article JSON template")
+		if err := f.Parse(args[1:]); err != nil {
+			return err
+		}
+		if *id == "" || *file == "" {
+			return errors.New("recover requires --id and --file; download the template from browser recovery details")
+		}
+		input, err := os.Open(*file)
+		if err != nil {
+			return err
+		}
+		defer input.Close()
+		var draft workspace.LegacyDraft
+		if err := json.NewDecoder(io.LimitReader(input, 128*1024)).Decode(&draft); err != nil {
+			return err
+		}
+		body, err := json.Marshal(map[string]any{"operation_id": *id, "draft": draft})
+		if err != nil {
+			return err
+		}
+		httpClient, err := client.New(*base)
+		if err != nil {
+			return err
+		}
+		r, err := http.NewRequest("POST", strings.TrimRight(*base, "/")+"/api/operations/recover", strings.NewReader(string(body)))
+		if err != nil {
+			return err
+		}
+		r.Header.Set("Content-Type", "application/json")
+		response, err := httpClient.Do(r)
+		if err != nil {
+			return err
+		}
+		defer response.Body.Close()
+		if response.StatusCode >= 400 {
+			return fmt.Errorf("recovery rejected (%s); original content and hash must match", response.Status)
+		}
+		_, err = io.Copy(os.Stdout, response.Body)
+		return err
 	case "ascii":
 		f := flag.NewFlagSet("ascii", flag.ContinueOnError)
 		width := f.Int("width", 60, "output columns (8-160)")
@@ -79,8 +128,11 @@ func run(args []string) error {
 			}
 			path = "/api/export?id=" + url.QueryEscape(*id)
 		}
-		client := http.Client{Timeout: 10 * time.Second}
-		r, err := client.Get(strings.TrimRight(*base, "/") + path)
+		httpClient, err := client.New(*base)
+		if err != nil {
+			return err
+		}
+		r, err := httpClient.Get(strings.TrimRight(*base, "/") + path)
 		if err != nil {
 			return err
 		}
@@ -107,12 +159,21 @@ func usage() {
 
 func serve(mode string, args []string) error {
 	f := flag.NewFlagSet(mode, flag.ContinueOnError)
-	addr := f.String("addr", "127.0.0.1:7331", "loopback HTTP address")
+	addr := f.String("addr", "127.0.0.1:7331", "gateway listen address (loopback unless HTTPS is configured)")
 	data := f.String("data", ".spindle", "private local data directory")
 	terminal := f.Bool("tui", false, "open the terminal UI")
 	ircEndpoint := f.String("irc", "", "IRC endpoint (ircs://host:port for remote)")
 	newsEndpoint := f.String("nntp", "", "NNTP endpoint (nntps://host:port for remote)")
 	nick := f.String("nick", "you", "IRC nickname")
+	workspaceID := f.String("workspace-id", "spindle-local", "stable workspace identity")
+	ircUser := f.String("irc-user", "", "SASL account; password from SPINDLE_IRC_PASSWORD")
+	newsUser := f.String("nntp-user", "", "NNTP account; password from SPINDLE_NNTP_PASSWORD")
+	caFile := f.String("ca-cert", "", "PEM CA certificate to add to system trust for IRC/NNTP")
+	publicURL := f.String("public-url", "", "explicit HTTPS origin for hosted owner/device sessions")
+	tlsCert := f.String("tls-cert", "", "HTTPS certificate chain PEM")
+	tlsKey := f.String("tls-key", "", "HTTPS private key PEM")
+	telegramEnabled := f.Bool("telegram", false, "enable opt-in Telegram pairing using environment credentials")
+	telegramConfig := f.String("telegram-config", "", "enable Telegram using a private env-style configuration file")
 	if err := f.Parse(args); err != nil {
 		return err
 	}
@@ -121,11 +182,51 @@ func serve(mode string, args []string) error {
 		return err
 	}
 	ip := net.ParseIP(host)
-	if ip == nil || !ip.IsLoopback() {
-		return errors.New("this local prototype must bind a numeric loopback address")
+	if *publicURL == "" && (ip == nil || !ip.IsLoopback()) {
+		return errors.New("non-loopback binding requires public-url, tls-cert, tls-key and SPINDLE_OWNER_TOKEN")
+	}
+	var certificate tls.Certificate
+	if *publicURL != "" {
+		if mode == "demo" {
+			return errors.New("demo fixtures stay on loopback; hosted access requires serve")
+		}
+		if *terminal {
+			return errors.New("for a hosted gateway, start spindle tui separately with SPINDLE_ACCESS_TOKEN")
+		}
+		if *tlsCert == "" || *tlsKey == "" || len(os.Getenv("SPINDLE_OWNER_TOKEN")) < 32 {
+			return errors.New("hosted access requires tls-cert, tls-key and SPINDLE_OWNER_TOKEN (at least 32 bytes)")
+		}
+		certificate, err = tls.LoadX509KeyPair(*tlsCert, *tlsKey)
+		if err != nil {
+			return err
+		}
+	} else if *tlsCert != "" || *tlsKey != "" {
+		return errors.New("TLS certificates require public-url")
 	}
 	if mode == "serve" && (*ircEndpoint == "" || *newsEndpoint == "") {
-		return errors.New("serve requires --irc and --nntp; authentication-enabled servers are a later integration milestone")
+		return errors.New("serve requires --irc and --nntp")
+	}
+	var roots *x509.CertPool
+	if *caFile != "" {
+		pem, err := os.ReadFile(*caFile)
+		if err != nil {
+			return err
+		}
+		roots, err = x509.SystemCertPool()
+		if err != nil {
+			roots = x509.NewCertPool()
+		}
+		if !roots.AppendCertsFromPEM(pem) {
+			return errors.New("ca-cert contains no CA certificates")
+		}
+	}
+	ircAuth := wire.Credentials{Username: *ircUser}
+	newsAuth := wire.Credentials{Username: *newsUser}
+	if *ircUser != "" {
+		ircAuth.Password = os.Getenv("SPINDLE_IRC_PASSWORD")
+	}
+	if *newsUser != "" {
+		newsAuth.Password = os.Getenv("SPINDLE_NNTP_PASSWORD")
 	}
 	if err := os.MkdirAll(*data, 0700); err != nil {
 		return err
@@ -150,11 +251,39 @@ func serve(mode string, args []string) error {
 		defer news.Close()
 		*ircEndpoint, *newsEndpoint = irc.Endpoint(), news.Endpoint()
 	}
-	w, err := workspace.Open(ctx, workspace.Config{WorkspaceID: "spindle-local", IRC: *ircEndpoint, NNTP: *newsEndpoint, Nick: *nick, Cache: filepath.Join(*data, "workspace.json"), Store: filepath.Join(*data, "outbox.db"), Lab: mode == "demo"})
+	w, err := workspace.Open(ctx, workspace.Config{WorkspaceID: *workspaceID, IRC: *ircEndpoint, NNTP: *newsEndpoint, Nick: *nick, Cache: filepath.Join(*data, "workspace.json"), Store: filepath.Join(*data, "outbox.db"), Lab: mode == "demo", IRCAuth: ircAuth, NNTPAuth: newsAuth, RootCAs: roots})
 	if err != nil {
 		return err
 	}
 	defer w.Close()
+	var bridge *telegram.Bridge
+	if *telegramEnabled || *telegramConfig != "" {
+		token, username, err := telegram.ReadConfig(*telegramConfig)
+		if err != nil {
+			return err
+		}
+		api, err := telegram.NewAPI(token, "")
+		if err != nil {
+			return err
+		}
+		checkCtx, stop := context.WithTimeout(ctx, 10*time.Second)
+		bot, err := api.Me(checkCtx)
+		stop()
+		if err != nil {
+			return err
+		}
+		if username != "" && !strings.EqualFold(username, bot.Username) {
+			return errors.New("Telegram bot does not match the configured username")
+		}
+		bridge, err = telegram.Open(ctx, telegram.Config{API: api, Journal: w, Bot: bot, Thread: w.ProviderThread, Reply: w.TelegramReply, Revoke: w.Revoke})
+		if err != nil {
+			return err
+		}
+		bridgeCtx, stopBridge := context.WithCancel(ctx)
+		bridgeDone := make(chan struct{})
+		go func() { defer close(bridgeDone); bridge.Run(bridgeCtx) }()
+		defer func() { stopBridge(); <-bridgeDone }()
+	}
 	if mode == "demo" && len(w.Snapshot().Messages) == 0 {
 		seedCtx, stop := context.WithTimeout(ctx, 10*time.Second)
 		err := lab.Seed(seedCtx, *ircEndpoint)
@@ -168,15 +297,30 @@ func serve(mode string, args []string) error {
 		return err
 	}
 	base := "http://" + listener.Addr().String()
-	server := http.Server{Handler: web.Handler(w), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 45 * time.Second, MaxHeaderBytes: 16 * 1024}
+	if *publicURL != "" {
+		base = strings.TrimRight(*publicURL, "/")
+	}
+	handler, err := web.NewHandler(w, web.Config{PublicURL: *publicURL, OwnerToken: os.Getenv("SPINDLE_OWNER_TOKEN"), SessionsPath: filepath.Join(*data, "sessions.json"), Telegram: bridge})
+	if err != nil {
+		_ = listener.Close()
+		return err
+	}
+	server := http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 45 * time.Second, MaxHeaderBytes: 16 * 1024}
 	serverErr := make(chan error, 1)
-	go func() { serverErr <- server.Serve(listener) }()
+	go func() {
+		if *publicURL != "" {
+			server.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{certificate}}
+			serverErr <- server.ServeTLS(listener, "", "")
+		} else {
+			serverErr <- server.Serve(listener)
+		}
+	}()
 	defer server.Close()
 	details := map[string]string{"workspace": base + "/app", "website": base, "irc": *ircEndpoint, "nntp": *newsEndpoint, "data": *data}
 	record, _ := json.MarshalIndent(details, "", "  ")
 	fmt.Printf("Spindle is running. %s\n%s\n\nCtrl+C to stop.\n", map[bool]string{true: "Local protocol lab; fictional sample conversations.", false: "Gateway using supplied endpoints."}[mode == "demo"], record)
 	if *terminal {
-		return tui.Run(base)
+		return tui.RunWithDrafts(base, filepath.Join(*data, "tui-drafts.json"))
 	}
 	select {
 	case <-ctx.Done():

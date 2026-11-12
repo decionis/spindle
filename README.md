@@ -28,7 +28,7 @@ The gateway runs at `http://127.0.0.1:7331` by default. Open `/app` in a browser
 
 ## Install
 
-**Requires Go 1.26 or later**, matching `go.mod`. Browser development tests additionally use Node.js 20 or later; CI uses Node.js 22.
+**Requires Go 1.26 or later**, matching `go.mod`. Browser development tests additionally use Node.js 22.12 or later. Terminal journey tests use Python 3.12 or later; neither is required to run the shipped application.
 
 ```sh
 git clone https://github.com/decionis/spindle.git
@@ -47,7 +47,20 @@ No external runtime, CGO, or system libraries are required. `modernc.org/sqlite`
 
 Chat, decision, and per-thread reply drafts survive reloads in the same browser tab. Closing an unsent decision keeps it; **Discard draft** removes it. If a response is lost, retry the unchanged draft to check its original operation instead of creating a duplicate.
 
-Submitted archive writes are persisted before sending. An unavailable archive returns **queued**, and the gateway verifies/retries on reconnect or restart. Failed queued drafts stay visible for explicit retry. **Saved; announcement pending** means the archive succeeded while the separate chat receipt is still outstanding. In the TUI, Esc keeps a draft for the current UI session; Ctrl+X discards it.
+Submitted archive writes are persisted before sending. An unavailable archive returns **queued**, and the gateway verifies/retries on reconnect or restart. Failed queued drafts stay visible for explicit retry. **Saved; announcement pending** means the archive succeeded while the separate chat receipt is still outstanding. In the TUI, Esc keeps a draft in a private file so it survives closing and reopening the UI; Ctrl+X discards it. Confirmed chat receipts and received sources survive eviction from the 200-message live window.
+
+Older operations without a stored payload first check the archive for their original article. If it is absent, browser recovery details provide a JSON template; restore only the exact original content. The CLI equivalent is `spindle recover --id OPERATION_ID --file original-article.json`. See [client recovery](docs/client-recovery.md).
+
+## Try the terminal journey
+
+```sh
+go build -o bin/spindle ./cmd/spindle
+bin/spindle demo --tui --addr 127.0.0.1:0 --data work/terminal-demo-live
+```
+
+At 120×36 cells the TUI shows room navigation, live messages and the decision pane. At 80×24 it shows one pane with a visible Tab switch. Use j/k or arrows to move, Space to select sources, r to write a decision, a to reply, h for handoff, / to search, and Ctrl+C to exit. Ordinary letters type while a composer is active; Esc keeps its draft. PageUp/PageDown scroll decision details and sources.
+
+Set `NO_COLOR=1 SPINDLE_ASCII=1` for plain terminal output. To connect a separate TUI to a running gateway, use `bin/spindle tui --url http://127.0.0.1:7331`; `--drafts /private/path/drafts.json` selects its draft file. The [terminal verification guide](docs/terminal-verification.md) maps the real PTY run to `brief.design.md` and explains the generated captures.
 
 ---
 
@@ -121,6 +134,11 @@ go vet ./...
 npm ci
 npx playwright install chromium
 npm run test:browser
+
+# Actual 80×24 / 120×36 terminal journeys; uses an isolated fictional workspace.
+python3 -m venv work/terminal-test-env
+work/terminal-test-env/bin/python -m pip install -r scripts/terminal-requirements.txt
+work/terminal-test-env/bin/python scripts/test-terminal.py
 ```
 
 If browser downloads are unavailable and Chrome is installed, run `PLAYWRIGHT_CHANNEL=chrome npm run test:browser`. Node and Playwright are development dependencies; the shipped gateway remains a single Go executable.
@@ -128,10 +146,10 @@ If browser downloads are unavailable and Chrome is installed, run `PLAYWRIGHT_CH
 | Area | Meaningful checks |
 | --- | --- |
 | Protocol and storage | Opaque IRC IDs, MIME/dot-stuffing, durable payloads, migration, workspace isolation |
-| Recovery | Lost ACK verified before repost, interrupted posting, source eviction, reconnect, separate announcement delivery |
+| Recovery | Lost ACK verified before repost, interrupted posting, durable chat/source receipts after eviction, legacy original-hash restoration, separate announcement delivery |
 | Complete journey | Chat deduplication, decision/reply identity, scoped simulator, revocation, Markdown export, restart |
-| Terminal | Keyboard routing, filtered reply targets, draft retention, 80×24 and 120×36 layouts |
-| Browser | First-use guide, source review, lost-response retry, reload, per-thread drafts, offline recovery, focus, 390–1440 px layouts |
+| Terminal | Actual PTY journey, private draft restart, malformed acknowledgements, immediate replies, resize, ASCII/NO_COLOR, scrolling, gateway restart and Ctrl+C |
+| Browser | First-use guide, source review, retries, per-thread drafts, offline recovery, hosted sessions, Telegram confirmation, focus, axe accessibility checks, 390–1440 px layouts |
 
 Current observed results and remaining limits are in [implementation status](docs/implementation-status.md).
 ---
@@ -188,20 +206,20 @@ Kiro wrote `TestMeasure_IndependentNNTPReader`: a bare `wire.NNTP` client (not g
 
 ---
 
+Incremental archive reads and pagination are documented in [archive synchronization](docs/archive-sync.md). Telegram setup, private pairing and observed live-test evidence are in [Telegram continuation](docs/telegram.md). Hosted owner sign-in and scoped phone access are documented in [hosted access](docs/hosted-access.md). Authenticated IRC/NNTP setup and the disposable Ergo + INN2 interoperability command are documented in [protocol deployment](docs/protocol-deployment.md). The five follow-up changesets are tracked in [remaining work](docs/remaining-work.md).
+
 ## Gaps — not claiming
 
-- Independent Ergo + INN2 round-trip (lab fixture only)
-- Telegram Bot API (no token configured; simulator path tested)
-- SASL IRC authentication
-- Real device receives a decision
+- A physical-phone test (the real Telegram round trip was observed in Telegram Desktop)
 - P6 user study (3–5 consenting developers; run separately before submission)
+- Manual screen-reader assessment; axe and keyboard journeys provide automated evidence only
 
 ---
 
 ## Project structure
 
 ```
-cmd/spindle/        — entry point: demo, serve, tui, snapshot, export, ascii
+cmd/spindle/        — entry point: demo, serve, tui, snapshot, export, recover, ascii
 integration_tests/  — full protocol journey and Playwright browser tests
 internal/
   domain/           — portable model: Message, Article, Thread, Handoff

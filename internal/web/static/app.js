@@ -2,11 +2,15 @@
 
 const $ = (selector) => document.querySelector(selector);
 const page = document.body.dataset.page;
-const ticketID = new URLSearchParams(location.search).get("ticket") || "";
+let ticketID = new URLSearchParams(location.search).get("ticket") || "";
+let pairingCode = new URLSearchParams(location.hash.slice(1)).get("pair") || "";
+if (pairingCode) history.replaceState(null, "", location.pathname);
+let hosted = false, csrf = "", sessionReady = false, sessionLoading, currentHandoff = "";
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
 const clock = (value) => new Date(value).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
 const archiveEmpty = $("#decision-content")?.innerHTML || "";
 let state, selected = new Set(), activeID = "", currentFilter = "";
+let archiveVisible = 50;
 let liveSignature = "", archiveSignature = "", phoneSignature = "";
 let fetchSequence = 0, appliedSequence = 0, gatewayOnline = false, phoneEnded = false;
 let storageKey = "", guideKey = "", guideHidden = false, toastTimer;
@@ -61,11 +65,39 @@ function validateText(text, limit, label) {
     throw new Error(`${label} is too long. Use at most ${limit} bytes; emoji and some letters use more than one byte.`);
   }
 }
+function requestHeaders() {
+  return {"X-Spindle-Client": "1", ...(csrf ? {"X-Spindle-CSRF": csrf} : {}), ...(page === "phone" ? {"X-Spindle-Device": "1"} : {})};
+}
+async function loadSession() {
+  if (sessionReady) return;
+  if (sessionLoading) return sessionLoading;
+  sessionLoading = (async () => {
+    let value;
+    if (page === "phone" && pairingCode) {
+      value = await post("/api/device-session", {code: pairingCode});
+      pairingCode = "";
+    } else {
+      const response = await fetch(page === "phone" ? "/api/device-session" : "/api/session", {headers: requestHeaders(), signal: AbortSignal.timeout(10000)});
+      if (response.status === 401 && page === "app") { location.replace("/login"); throw new Error("Sign in required"); }
+      if (!response.ok) throw Object.assign(new Error("Open a fresh phone pairing link from your workspace."), {status: response.status});
+      value = await response.json();
+    }
+    hosted = Boolean(value.hosted);
+    csrf = value.csrf || "";
+    if (page === "phone" && hosted) {
+      ticketID = value.ticket_id;
+      $("#phone-mode").textContent = "PAIRED PHONE";
+    }
+    if (page === "app") $("#sign-out").hidden = !hosted;
+    sessionReady = true;
+  })();
+  try { await sessionLoading; } finally { sessionLoading = null; }
+}
 async function post(path, body) {
   let res;
   try {
     res = await fetch(path, {
-      method: "POST", headers: {"Content-Type": "application/json", "X-Spindle-Client": "1"},
+      method: "POST", headers: {"Content-Type": "application/json", ...requestHeaders()},
       body: JSON.stringify(body), signal: AbortSignal.timeout(16000),
     });
   } catch {
@@ -75,6 +107,7 @@ async function post(path, body) {
   try { result = await res.json(); } catch {
     throw Object.assign(new Error("The response could not be read. Retry this draft to check the result."), {ambiguous: true});
   }
+  if (res.status === 401 && page === "app") location.assign("/login");
   if (!res.ok) throw Object.assign(new Error(result.error || "The action could not be completed."), {status: res.status});
   return result;
 }
@@ -149,10 +182,11 @@ function status(selector, online, name) {
 async function refresh() {
   const seq = ++fetchSequence;
   try {
+    await loadSession();
     const path = page === "phone" ? `/api/handoff?ticket=${encodeURIComponent(ticketID)}` : "/api/state";
-    const response = await fetch(path, {signal: AbortSignal.timeout(10000)});
+    const response = await fetch(path, {headers: requestHeaders(), signal: AbortSignal.timeout(10000)});
     if (seq < appliedSequence) return;
-    if (page === "phone" && response.status === 410) {
+    if (page === "phone" && [401, 403, 410].includes(response.status)) {
       appliedSequence = seq;
       gatewayOnline = true;
       phoneEnded = true;
@@ -160,6 +194,7 @@ async function refresh() {
       showConnectivity();
       return;
     }
+    if (response.status === 401 && page === "app") location.replace("/login");
     if (!response.ok) throw new Error("Workspace unavailable");
     const data = await response.json();
     if (seq < appliedSequence) return;
@@ -170,10 +205,15 @@ async function refresh() {
     if (page === "app") renderApp();
     if (page === "phone") renderPhone();
     showConnectivity();
-  } catch {
+  } catch (error) {
     if (seq < appliedSequence) return;
     gatewayOnline = false;
     showConnectivity();
+    if (page === "phone" && [401, 403, 410].includes(error.status)) {
+      phoneEnded = true;
+      renderPhone();
+      $("#phone-connection").textContent = error.message;
+    }
   }
 }
 function renderApp() {
@@ -189,12 +229,14 @@ function renderApp() {
   renderArchive();
   renderGuide();
   const outstanding = state.pending_operations || [];
-  const pending = outstanding.filter((op) => op.state !== "failed");
-  const failed = outstanding.filter((op) => op.state === "failed");
+  const pending = outstanding.filter((op) => op.state !== "failed" && !op.needs_original);
+  const legacy = outstanding.filter(op => op.needs_original);
+  const failed = outstanding.filter((op) => op.state === "failed" && !op.needs_original);
   const deliveries = state.pending_deliveries || 0;
   $("#pending-status").hidden = !outstanding.length && !deliveries;
   $("#pending-status").innerHTML = (pending.length ? `<p><strong>${pending.length} queued decision${pending.length === 1 ? "" : "s"} or repl${pending.length === 1 ? "y" : "ies"}.</strong> Kept on this device; saving will resume when the archive connects. ${pending.map((op) => esc(op.subject || "Earlier draft")).join(" · ")}</p>` : "") + (deliveries ? `<p><strong>Saved; ${deliveries} live-room announcement${deliveries === 1 ? "" : "s"} pending.</strong> The archive already has your work.</p>` : "");
   $("#pending-status").innerHTML += failed.map((op) => `<p><strong>Not saved: ${esc(op.subject || "Earlier draft")}.</strong> The submitted draft is kept on this device. <button type="button" class="button secondary small" data-retry-operation="${esc(op.id)}">Retry saved draft</button></p>`).join("");
+  $("#pending-status").innerHTML += legacy.map(op => `<p><strong>Original article needed.</strong> This older operation did not store its full draft. <a href="/api/operations/template?id=${encodeURIComponent(op.id)}" download>Download recovery template</a>, fill it with the exact original title, body and context, then <button type="button" class="button secondary small" data-recover-original="${esc(op.id)}">Restore original article</button>. The stored hash must match; missing text cannot be recreated.</p>`).join("");
   $("#trace-lines").innerHTML = state.trace.slice(-14).map((t) => `<div class="trace-line"><span>${esc(clock(t.time))}</span><span class="protocol ${t.protocol === "NNTP" ? "nntp" : "irc"}">${esc(t.protocol)}</span><span class="detail">${t.direction === "out" ? "→" : "←"} ${esc(t.detail)}</span></div>`).join("");
 }
 function renderLive() {
@@ -245,24 +287,34 @@ function renderArchive() {
   else setActive(activeID);
   $("#clear-search").hidden = !currentFilter;
   const thread = filtered.find((t) => t.root.id === activeID);
-  $("#reply-form").hidden = !thread;
+  $("#reply-form").hidden = !thread || thread.missing_root;
   if (thread) $("#reply-label").textContent = `Reply to “${thread.root.subject}”`;
-  const signature = JSON.stringify([filtered, activeID, currentFilter]);
+  const activeIndex = filtered.findIndex(t => t.root.id === activeID);
+  archiveVisible = Math.max(archiveVisible, activeIndex + 1);
+  $("#archive-progress").hidden = !state.archive_sync?.more;
+  $("#archive-progress").textContent = "More archive history is loading. Your current decisions are ready.";
+  $("#load-more-decisions").hidden = filtered.length <= archiveVisible && !state.archive_sync?.more;
+  $("#load-more-decisions").textContent = filtered.length > archiveVisible ? `Show more decisions (${archiveVisible} of ${filtered.length} shown)` : "Load next archive batch";
+  const signature = JSON.stringify([filtered, activeID, currentFilter, archiveVisible]);
   if (signature === archiveSignature) return;
   archiveSignature = signature;
   const focusedTab = document.activeElement?.dataset.threadId;
   const focusedAction = $("#decision-content").contains(document.activeElement) ? document.activeElement.id : "";
   const openDetails = [...$("#decision-content").querySelectorAll("details")].map((el) => el.open);
   const previousThread = $("#decision-content").dataset.threadId;
-  $("#decision-tabs").innerHTML = filtered.map((t) => `<button type="button" class="decision-tab ${t.root.id === activeID ? "active" : ""}" data-thread-id="${esc(t.root.id)}" aria-pressed="${t.root.id === activeID}">${esc(t.root.subject)}</button>`).join("");
+  $("#decision-tabs").innerHTML = filtered.slice(0, archiveVisible).map((t) => `<button type="button" class="decision-tab ${t.root.id === activeID ? "active" : ""}" data-thread-id="${esc(t.root.id)}" aria-pressed="${t.root.id === activeID}">${esc(t.root.subject)}</button>`).join("");
   if (focusedTab) [...$("#decision-tabs").children].find((el) => el.dataset.threadId === focusedTab)?.focus({preventScroll: true});
   if (!thread) {
     $("#decision-content").innerHTML = currentFilter ? '<p class="empty-note">No decisions match that search. Clear the search to see all decisions.</p>' : archiveEmpty;
     return;
   }
+  if (thread.missing_root) {
+    $("#decision-content").innerHTML = `<article class="decision-card"><p class="eyebrow">ORIGINAL ARTICLE UNAVAILABLE</p><h3>${esc(thread.root.subject)}</h3><p>${esc(thread.root.body)}</p><p class="form-hint">Replying and sharing will become available when the original article is received.</p><pre>${esc(thread.root.id)}</pre>${repliesHTML(thread.replies)}</article>`;
+    return;
+  }
   const root = thread.root, parts = bodyParts(root), url = encodeURIComponent(root.id);
   $("#decision-content").dataset.threadId = root.id;
-  $("#decision-content").innerHTML = `<article class="decision-card"><p class="eyebrow">SAVED DECISION · ${esc(clock(root.time))}</p><h3 tabindex="-1">${esc(root.subject)}</h3><p class="decision-body">${esc(parts.decision)}</p>${parts.context ? `<details class="source-details"><summary>Original conversation · ${(root.source_ids || []).length} messages</summary><pre>${esc(parts.context)}</pre></details>` : ""}<div class="decision-actions"><button type="button" class="button secondary small" id="handoff-button">Open phone simulator <span>↗</span></button><a class="button ghost small" href="/api/export?id=${url}" download>Export .md <span>↓</span></a></div><details class="source-details"><summary>Article identity &amp; source</summary><pre>Message-ID: ${esc(root.id)}\nNewsgroup: ${esc(root.group)}\nSources: ${esc((root.source_ids || []).join(", "))}</pre><a class="text-button" href="/api/article?id=${url}" target="_blank" rel="noopener">View the NNTP article</a></details>${thread.replies.length ? `<div class="reply-list">${repliesHTML(thread.replies)}</div>` : ""}</article>`;
+  $("#decision-content").innerHTML = `<article class="decision-card"><p class="eyebrow">SAVED DECISION · ${esc(clock(root.time))}</p><h3 tabindex="-1">${esc(root.subject)}</h3><p class="decision-body">${esc(parts.decision)}</p>${parts.context ? `<details class="source-details"><summary>Original conversation · ${(root.source_ids || []).length} messages</summary><pre>${esc(parts.context)}</pre></details>` : ""}<div class="decision-actions"><button type="button" class="button secondary small" id="handoff-button">${hosted ? "Continue on phone" : "Open phone simulator"} <span>↗</span></button><button type="button" class="button secondary small" id="telegram-handoff">Send to Telegram</button><a class="button ghost small" href="/api/export?id=${url}" download>Export .md <span>↓</span></a></div><details class="source-details"><summary>Article identity &amp; source</summary><pre>Message-ID: ${esc(root.id)}\nNewsgroup: ${esc(root.group)}\nSources: ${esc((root.source_ids || []).join(", "))}</pre><a class="text-button" href="/api/article?id=${url}" target="_blank" rel="noopener">View the NNTP article</a></details>${thread.replies.length ? `<div class="reply-list">${repliesHTML(thread.replies)}</div>` : ""}</article>`;
   if (previousThread === root.id) {
     $("#decision-content").querySelectorAll("details").forEach((el, i) => { el.open = openDetails[i] || false; });
     if (focusedAction) document.getElementById(focusedAction)?.focus({preventScroll: true});
@@ -326,7 +378,19 @@ if (page === "app") {
     const tab = event.target.closest("[data-thread-id]");
     if (tab) { setActive(tab.dataset.threadId); renderArchive(); }
   });
-  $("#decision-search").addEventListener("input", (event) => { currentFilter = event.target.value; renderArchive(); });
+  let legacyOperation = "";
+  $("#pending-status").addEventListener("click", event => { const button = event.target.closest("[data-recover-original]"); if (button) { legacyOperation=button.dataset.recoverOriginal; $("#legacy-article-file").value=""; $("#legacy-article-file").click(); } });
+  $("#legacy-article-file").addEventListener("change", async event => {
+    const file=event.target.files[0]; if (!file) return;
+    try { if (file.size>128*1024) throw new Error("Recovery file is too large."); const draft=JSON.parse(await file.text()); await post("/api/operations/recover",{operation_id:legacyOperation,draft}); toast("Original article verified. Recovery resumed."); await refresh(); }
+    catch (error) { toast(error.message,true); }
+  });
+  $("#decision-search").addEventListener("input", (event) => { currentFilter = event.target.value; archiveVisible = 50; renderArchive(); });
+  $("#load-more-decisions").addEventListener("click", async () => {
+    const button = $("#load-more-decisions"); button.disabled = true;
+    try { archiveVisible += 50; if (state.archive_sync?.more) { await post("/api/refresh",{}); await refresh(); } renderArchive(); }
+    catch (error) { toast(error.message,true); } finally { button.disabled = false; }
+  });
   const clearSearch = () => { currentFilter = ""; $("#decision-search").value = ""; renderArchive(); $("#decision-search").focus(); };
   $("#clear-search").addEventListener("click", clearSearch);
   $("#decision-search").addEventListener("keydown", (event) => { if (event.key === "Escape") { event.preventDefault(); clearSearch(); } });
@@ -391,12 +455,33 @@ if (page === "app") {
     button.disabled = true;
     try {
       const handoff = await post("/api/handoff", {thread_id: threadID});
-      $("#phone-frame").src = `/phone?ticket=${encodeURIComponent(handoff.id)}`;
+      currentHandoff = handoff.id;
+      $("#phone-frame").hidden = hosted;
+      $("#device-link-panel").hidden = !hosted;
+      $("#phone-dialog-title").textContent = hosted ? "CONTINUE ON YOUR PHONE" : "LOCAL PHONE SIMULATOR";
+      $("#close-phone").setAttribute("aria-label", hosted ? "Close phone handoff" : "Close phone simulator");
+      $("#phone-dialog-hint").textContent = hosted ? "The link is exchanged for a four-hour session. End the handoff to revoke access immediately." : "Local simulator. External messaging is not connected.";
+      if (hosted) {
+        const link = await post("/api/device-links", {ticket_id: handoff.id});
+        $("#device-link").value = link.url;
+      } else $("#phone-frame").src = `/phone?ticket=${encodeURIComponent(handoff.id)}`;
       $("#phone-dialog").showModal();
       await refresh();
     } catch (error) { toast(error.message, true); } finally { button.disabled = false; }
   });
   $("#close-phone").addEventListener("click", () => $("#phone-dialog").close());
+  $("#copy-device-link").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("#device-link").value); toast("Phone link copied. It can be used once."); }
+    catch { $("#device-link").select(); toast("Select and copy the phone link."); }
+  });
+  $("#end-device-link").addEventListener("click", async () => {
+    try { await post("/api/handoff/revoke", {ticket_id: currentHandoff}); $("#phone-dialog").close(); await refresh(); }
+    catch (error) { toast(error.message, true); }
+  });
+  $("#sign-out").addEventListener("click", async () => {
+    try { persistDrafts(); await post("/api/logout", {}); location.assign("/login"); }
+    catch (error) { toast(error.message, true); }
+  });
   $("#phone-dialog").addEventListener("close", () => { $("#phone-frame").removeAttribute("src"); $("#handoff-button")?.focus(); refresh(); });
   $("#toggle-log").addEventListener("click", () => {
     const log = $("#protocol-log"); log.hidden = !log.hidden;
@@ -473,12 +558,14 @@ if (page === "phone") {
 if (page === "app" || page === "phone") {
   updateControls();
   refresh();
-  const events = new EventSource("/api/events");
-  events.addEventListener("changed", refresh);
-  events.onopen = refresh;
-  events.onerror = () => { gatewayOnline = false; showConnectivity(); };
-  const poll = setInterval(refresh, 30000);
+  const events = page === "app" ? new EventSource("/api/events") : null;
+  if (events) {
+    events.addEventListener("changed", refresh);
+    events.onopen = refresh;
+    events.onerror = () => { gatewayOnline = false; showConnectivity(); };
+  }
+  const poll = setInterval(refresh, page === "phone" ? 3000 : 30000);
   window.addEventListener("online", refresh);
   window.addEventListener("offline", () => { gatewayOnline = false; showConnectivity(); });
-  window.addEventListener("pagehide", () => { persistDrafts(); events.close(); clearInterval(poll); });
+  window.addEventListener("pagehide", () => { persistDrafts(); events?.close(); clearInterval(poll); });
 }
