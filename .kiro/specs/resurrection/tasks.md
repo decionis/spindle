@@ -21,4 +21,13 @@ Detailed exits and dependencies are in brief.implement.md. Check a task only aft
 - [x] Verify TUI filtered actions, cancelled draft retention, and supported viewport sizes.
 - [x] Run the complete Go suite with race detection, browser journey suite, vet, and demo smoke checks.
 
-These checks do not complete real-provider delivery, independent-server interoperability, a user study, or publication readiness.
+These were the focused review checks. Subsequent follow-ups added independent-server interoperability and an observed Telegram Desktop round trip; physical-phone validation, a user study and publication readiness remain open. See docs/submission-readiness.md.
+
+## Submission preparation
+
+- [x] Refresh the README and Devpost story from demonstrated implementation behavior.
+- [x] Add actual terminal captures and separate Kiro attribution, demo script and readiness guides.
+- [x] Save and verify the revised Devpost project page and capture the actual terminal workflow as a captioned screen recording. The required YouTube upload remains open.
+- [ ] Complete the license, public repository, YouTube upload, judge access and final Devpost fields.
+
+P7 remains open until all required submission materials are ready.
