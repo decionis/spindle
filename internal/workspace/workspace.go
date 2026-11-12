@@ -44,6 +44,7 @@ type cache struct {
 	Handoffs []domain.Handoff `json:"handoffs"`
 }
 type Snapshot struct {
+	Hosted            bool               `json:"hosted,omitempty"`
 	Archive           ArchiveSync        `json:"archive_sync"`
 	WorkspaceID       string             `json:"workspace_id"`
 	Nick              string             `json:"nick"`
@@ -102,6 +103,13 @@ func Open(parent context.Context, cfg Config) (*Workspace, error) {
 	if err := domain.LoadJSON(cfg.Cache, &w.data); err != nil {
 		_ = db.Close()
 		return nil, err
+	}
+	// Upgrade the retained cache into the durable source/receipt journal.
+	for _, m := range w.data.Messages {
+		if err := db.RecordMessage(parent, cfg.WorkspaceID, receiptNetwork(cfg), m, m.Author == cfg.Nick); err != nil {
+			_ = db.Close()
+			return nil, err
+		}
 	}
 	w.news = wire.NNTP{Endpoint: cfg.NNTP, Trace: w.addTrace, Auth: cfg.NNTPAuth, RootCAs: cfg.RootCAs}
 	ctx, cancel := context.WithCancel(parent)
@@ -197,6 +205,14 @@ func (w *Workspace) Subscribe() (chan struct{}, func()) {
 func (w *Workspace) ingest(m domain.Message) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	err := w.db.RecordMessage(ctx, w.config.WorkspaceID, receiptNetwork(w.config), m, m.Author == w.config.Nick)
+	cancel()
+	if err != nil {
+		w.notice = "Live receipt could not be persisted. Delivery may have occurred."
+		w.notifyLocked()
+		return
+	}
 	for _, old := range w.data.Messages {
 		if old.ID == m.ID {
 			return
@@ -316,6 +332,14 @@ func (w *Workspace) Send(ctx context.Context, text, requestID string) (domain.Me
 	}
 	w.op.Lock()
 	defer w.op.Unlock()
+	if receipt, err := w.db.ChatReceipt(ctx, w.config.WorkspaceID, receiptNetwork(w.config), requestID); err == nil {
+		if receipt.Text != text {
+			return domain.Message{}, ErrConflict
+		}
+		return receipt, nil
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return domain.Message{}, err
+	}
 	w.mu.Lock()
 	for _, old := range w.data.Messages {
 		if old.RequestID == requestID && old.Author == w.config.Nick {
@@ -335,16 +359,8 @@ func (w *Workspace) Send(ctx context.Context, text, requestID string) (domain.Me
 	if err != nil {
 		return m, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
-	w.mu.Lock()
-	cached := false
-	for _, old := range w.data.Messages {
-		if old.ID == m.ID {
-			cached = true
-		}
-	}
-	w.mu.Unlock()
-	if !cached {
-		return m, fmt.Errorf("%w: server accepted message but local cache failed", ErrUnavailable)
+	if _, err := w.db.ChatReceipt(ctx, w.config.WorkspaceID, receiptNetwork(w.config), requestID); err != nil {
+		return m, fmt.Errorf("%w: server accepted message but its local receipt failed", ErrUnavailable)
 	}
 	return m, nil
 }
@@ -481,4 +497,11 @@ func (w *Workspace) Export(id string) (string, error) {
 		return b.String(), nil
 	}
 	return "", errors.New("decision not found")
+}
+
+func receiptNetwork(cfg Config) string {
+	if cfg.Lab {
+		return "local-protocol-lab"
+	}
+	return cfg.IRC
 }

@@ -33,6 +33,24 @@ func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
 	}
 	mux := http.NewServeMux()
 	guard.routes(mux)
+	mux.HandleFunc("GET /api/operations/template", func(rw http.ResponseWriter, r *http.Request) {
+		draft, err := w.LegacyTemplate(r.Context(), r.URL.Query().Get("id"))
+		if err == nil {
+			rw.Header().Set("Content-Disposition", "attachment; filename=spindle-original-article.json")
+		}
+		finish(rw, draft, err)
+	})
+	mux.HandleFunc("POST /api/operations/recover", func(rw http.ResponseWriter, r *http.Request) {
+		var in struct {
+			ID    string                `json:"operation_id"`
+			Draft workspace.LegacyDraft `json:"draft"`
+		}
+		if !decode(rw, r, &in) {
+			return
+		}
+		a, err := w.RecoverLegacy(r.Context(), in.ID, in.Draft)
+		finish(rw, a, err)
+	})
 	telegramRoutes(mux, w, config.Telegram)
 	mux.HandleFunc("GET /api/archive", func(rw http.ResponseWriter, r *http.Request) {
 		limit := 50
@@ -50,7 +68,11 @@ func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
 	mux.HandleFunc("POST /api/archive/rescan", func(rw http.ResponseWriter, r *http.Request) {
 		finish(rw, map[string]bool{"rescanning": true}, w.RescanArchive(r.Context()))
 	})
-	mux.HandleFunc("GET /api/state", func(rw http.ResponseWriter, r *http.Request) { reply(rw, 200, w.Snapshot()) })
+	mux.HandleFunc("GET /api/state", func(rw http.ResponseWriter, r *http.Request) {
+		state := w.Snapshot()
+		state.Hosted = config.PublicURL != ""
+		reply(rw, 200, state)
+	})
 	mux.HandleFunc("GET /api/health", func(rw http.ResponseWriter, r *http.Request) {
 		reply(rw, 200, map[string]string{"status": "ok", "name": "Spindle"})
 	})

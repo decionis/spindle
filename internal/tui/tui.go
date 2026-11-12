@@ -33,29 +33,47 @@ type model struct {
 	pendingActive                                  string
 	sourceIDs                                      []string
 	showSources                                    bool
+	draftPath                                      string
+	draftWriter                                    *draftWriter
+	draftLoadErr                                   error
+	draftRevision                                  uint64
+	frozen                                         bool
+	unread                                         int
+	detailOffset                                   int
 }
 type inputDraft struct {
 	mode, buffer, title, requestID, target string
 	sources                                []string
+	frozen                                 bool
 }
 type stateMsg struct {
 	state workspace.Snapshot
 	err   error
 }
 type actionMsg struct {
-	mode string
-	body []byte
-	err  error
+	mode      string
+	body      []byte
+	err       error
+	ambiguous bool
 }
 type tickMsg struct{}
 
 func Run(url string) error {
+	return RunWithDrafts(url, "")
+}
+func RunWithDrafts(url, path string) error {
 	httpClient, err := client.New(url)
 	if err != nil {
 		return err
 	}
-	m := model{url: strings.TrimRight(url, "/"), client: httpClient, selected: map[string]bool{}, width: 110, height: 32}
-	_, err = tea.NewProgram(m).Run()
+	m := model{url: strings.TrimRight(url, "/"), client: httpClient, selected: map[string]bool{}, width: 110, height: 32, draftPath: path}
+	final, err := tea.NewProgram(m).Run()
+	if last, ok := final.(model); ok && last.draftWriter != nil {
+		last.keepDraft()
+		if saveErr := last.draftWriter.save(last.draftRevision+1, last.diskDrafts()); saveErr != nil && err == nil {
+			err = saveErr
+		}
+	}
 	return err
 }
 func (m model) Init() tea.Cmd { return m.fetch() }
@@ -88,18 +106,24 @@ func (m model) post(path string, body any, mode string) tea.Cmd {
 		r.Header.Set("X-Spindle-Client", "1")
 		res, err := m.client.Do(r)
 		if err != nil {
-			return actionMsg{mode: mode, err: err}
+			return actionMsg{mode: mode, err: err, ambiguous: true}
 		}
 		defer res.Body.Close()
-		raw, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+		raw, err := io.ReadAll(io.LimitReader(res.Body, (1<<20)+1))
+		if err == nil && (len(raw) > 1<<20 || !json.Valid(raw)) {
+			err = fmt.Errorf("gateway response could not be read; retry the unchanged draft")
+		}
 		if res.StatusCode >= 400 {
 			var failure struct {
 				Error string `json:"error"`
 			}
 			_ = json.Unmarshal(raw, &failure)
+			if failure.Error == "" {
+				failure.Error = "Workspace returned " + res.Status
+			}
 			err = fmt.Errorf("%s", failure.Error)
 		}
-		return actionMsg{mode: mode, body: raw, err: err}
+		return actionMsg{mode: mode, body: raw, err: err, ambiguous: err != nil && res.StatusCode < 400}
 	}
 }
 
@@ -134,7 +158,7 @@ func (m *model) keepDraft() {
 	if m.drafts == nil {
 		m.drafts = map[string]inputDraft{}
 	}
-	m.drafts[m.draftKey] = inputDraft{m.mode, m.buffer, m.title, m.requestID, m.replyTarget, append([]string(nil), m.sourceIDs...)}
+	m.drafts[m.draftKey] = inputDraft{m.mode, m.buffer, m.title, m.requestID, m.replyTarget, append([]string(nil), m.sourceIDs...), m.frozen}
 }
 
 func (m *model) input(mode string) {
@@ -156,10 +180,12 @@ func (m *model) input(mode string) {
 	if draft, ok := m.drafts[m.draftKey]; ok {
 		m.mode, m.buffer, m.title = draft.mode, draft.buffer, draft.title
 		m.requestID, m.replyTarget, m.sourceIDs = draft.requestID, draft.target, draft.sources
+		m.frozen = draft.frozen
 		m.notice = "Draft restored."
 		return
 	}
 	m.mode = mode
+	m.frozen = false
 	m.buffer = ""
 	m.requestID = domain.NewID()
 	m.notice = ""
@@ -173,8 +199,21 @@ func (m *model) input(mode string) {
 	}
 }
 
-func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+func (m model) Update(message tea.Msg) (next tea.Model, command tea.Cmd) {
+	defer func() {
+		switch message.(type) {
+		case tea.KeyPressMsg, tea.PasteMsg, actionMsg:
+			if updated, ok := next.(model); ok {
+				command = updated.persistDraftCommand(command)
+				next = updated
+			}
+		}
+	}()
 	switch msg := message.(type) {
+	case draftSaved:
+		if msg.err != nil && msg.revision == m.draftRevision {
+			m.notice = "Draft could not be saved on this device: " + msg.err.Error()
+		}
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 	case tickMsg:
@@ -183,6 +222,21 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			m.notice = "Workspace offline. Reconnecting; your unsent text is retained."
 		} else {
+			focusedSource := ""
+			if m.cursor >= 0 && m.cursor < len(m.state.Messages) {
+				focusedSource = m.state.Messages[m.cursor].ID
+			}
+			if m.pane == 1 {
+				known := map[string]bool{}
+				for _, item := range m.state.Messages {
+					known[item.ID] = true
+				}
+				for _, item := range msg.state.Messages {
+					if !known[item.ID] {
+						m.unread++
+					}
+				}
+			}
 			activeID := ""
 			if thread := m.active(); thread != nil {
 				activeID = thread.Root.ID
@@ -193,8 +247,33 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			if strings.HasPrefix(m.notice, "Queued on this device.") || strings.HasPrefix(m.notice, "Workspace offline.") {
 				m.notice = ""
 			}
+			if m.pendingActive != "" {
+				found := false
+				for _, thread := range msg.state.Threads {
+					if thread.Root.ID == m.pendingActive {
+						found = true
+					}
+				}
+				if !found {
+					for _, thread := range m.state.Threads {
+						if thread.Root.ID == m.pendingActive {
+							msg.state.Threads = append(append([]domain.Thread{}, msg.state.Threads...), thread)
+							break
+						}
+					}
+				}
+			}
 			m.state = msg.state
+			if err := m.loadDraftFile(); err != nil {
+				m.notice = "Draft storage unavailable: " + err.Error()
+			}
 			m.cursor = min(m.cursor, max(0, len(m.state.Messages)-1))
+			for i, item := range m.state.Messages {
+				if item.ID == focusedSource {
+					m.cursor = i
+					break
+				}
+			}
 			m.threadCursor = min(m.threadCursor, max(0, len(m.filteredThreads())-1))
 			for i, thread := range m.filteredThreads() {
 				if thread.Root.ID == activeID {
@@ -218,14 +297,16 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case actionMsg:
 		m.busy = false
 		if msg.err != nil {
+			m.frozen = msg.ambiguous
 			m.notice = msg.err.Error()
 			m.keepDraft()
 			return m, nil
 		}
-		if msg.mode != "handoff" {
+		if msg.mode != "handoff" && msg.mode != "device-link" {
 			delete(m.drafts, m.draftKey)
 		}
 		m.mode, m.buffer = "", ""
+		m.frozen = false
 		m.notice = "Saved. Protocol acknowledgement received."
 		if msg.mode == "resurrect" {
 			m.selected = map[string]bool{}
@@ -234,6 +315,16 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			var article domain.Article
 			_ = json.Unmarshal(msg.body, &article)
 			m.pendingActive = article.ID
+			if domain.ValidMessageID(article.ID) {
+				threads := []domain.Thread{{Root: article, Replies: []domain.Article{}}}
+				for _, thread := range m.state.Threads {
+					if thread.Root.ID != article.ID {
+						threads = append(threads, thread)
+					}
+				}
+				m.state.Threads = threads
+				m.detailOffset = 0
+			}
 			m.pane = 1
 			m.notice = "Decision resurrected. Original source messages are attached."
 		}
@@ -241,7 +332,18 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			var h domain.Handoff
 			_ = json.Unmarshal(msg.body, &h)
 			m.ticket = h.ID
+			if m.state.Hosted {
+				m.busy = true
+				return m, m.post("/api/device-links", map[string]string{"ticket_id": h.ID}, "device-link")
+			}
 			m.notice = "Phone simulator: " + m.url + "/phone?ticket=" + h.ID + " | p to reply here"
+		}
+		if msg.mode == "device-link" {
+			var link struct {
+				URL string `json:"url"`
+			}
+			_ = json.Unmarshal(msg.body, &link)
+			m.notice = "One-use phone link (10 minutes): " + link.URL
 		}
 		var result struct {
 			State string `json:"state"`
@@ -252,7 +354,7 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	case tea.PasteMsg:
-		if m.mode != "" && !m.busy {
+		if m.mode != "" && !m.busy && !m.frozen {
 			paste := strings.ReplaceAll(domain.Clean(msg.Content), "\n", " ")
 			if len(m.buffer)+len(paste) <= 4000 {
 				m.buffer += paste
@@ -264,9 +366,43 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		}
 		if m.busy {
+			switch key {
+			case "tab":
+				m.pane = 1 - m.pane
+				if m.pane == 0 {
+					m.unread = 0
+				}
+			case "pgdown":
+				m.detailOffset += max(1, m.height-16)
+			case "pgup":
+				m.detailOffset = max(0, m.detailOffset-max(1, m.height-16))
+			case "esc":
+				m.keepDraft()
+				m.mode, m.buffer = "", ""
+			case "down", "j":
+				if m.mode == "" {
+					if m.pane == 0 {
+						m.cursor = min(m.cursor+1, max(0, len(m.state.Messages)-1))
+					} else {
+						m.threadCursor = min(m.threadCursor+1, max(0, len(m.filteredThreads())-1))
+					}
+				}
+			case "up", "k":
+				if m.mode == "" {
+					if m.pane == 0 {
+						m.cursor = max(0, m.cursor-1)
+					} else {
+						m.threadCursor = max(0, m.threadCursor-1)
+					}
+				}
+			}
 			return m, nil
 		}
 		if m.mode != "" {
+			if m.frozen && key != "enter" && key != "esc" && key != "ctrl+x" {
+				m.notice = "The submitted draft is unchanged. Enter checks its receipt; Ctrl+X starts over."
+				return m, nil
+			}
 			switch key {
 			case "esc":
 				m.keepDraft()
@@ -302,17 +438,21 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 					return m, nil
 				case "summary":
 					m.busy = true
+					m.frozen = true
 					return m, m.post("/api/resurrect", map[string]any{"operation_id": m.requestID, "message_ids": m.sourceIDs, "title": m.title, "summary": m.buffer}, "resurrect")
 				case "chat":
 					m.busy = true
+					m.frozen = true
 					return m, m.post("/api/messages", map[string]string{"text": m.buffer, "request_id": m.requestID}, "chat")
 				case "reply":
 					if m.replyTarget != "" {
 						m.busy = true
+						m.frozen = true
 						return m, m.post("/api/replies", map[string]string{"thread_id": m.replyTarget, "text": m.buffer, "request_id": m.requestID}, "reply")
 					}
 				case "phone":
 					m.busy = true
+					m.frozen = true
 					return m, m.post("/api/handoff/reply", map[string]string{"ticket_id": m.replyTarget, "text": m.buffer, "request_id": m.requestID}, "phone")
 				}
 			default:
@@ -327,18 +467,27 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		case "tab":
 			m.pane = 1 - m.pane
+			if m.pane == 0 {
+				m.unread = 0
+			}
 		case "down", "j":
 			if m.pane == 0 {
 				m.cursor = min(m.cursor+1, max(0, len(m.state.Messages)-1))
 			} else {
 				m.threadCursor = min(m.threadCursor+1, max(0, len(m.filteredThreads())-1))
+				m.detailOffset = 0
 			}
 		case "up", "k":
 			if m.pane == 0 {
 				m.cursor = max(0, m.cursor-1)
 			} else {
 				m.threadCursor = max(0, m.threadCursor-1)
+				m.detailOffset = 0
 			}
+		case "pgdown":
+			m.detailOffset += max(1, m.height-16)
+		case "pgup":
+			m.detailOffset = max(0, m.detailOffset-max(1, m.height-16))
 		case "space", " ":
 			if m.pane == 0 && m.cursor >= 0 && m.cursor < len(m.state.Messages) {
 				id := m.state.Messages[m.cursor].ID
@@ -366,7 +515,7 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 				return m, m.post("/api/handoff", map[string]string{"thread_id": t.Root.ID}, "handoff")
 			}
 		case "p":
-			if m.ticket != "" {
+			if m.ticket != "" && !m.state.Hosted {
 				m.input("phone")
 			} else {
 				m.notice = "Press h on a decision to create a local phone handoff."
@@ -399,8 +548,16 @@ var green = color("#c3f58a")
 var muted = color("#a0aeaa")
 var violet = color("#c8b8ee")
 
-func box(content string, width, height int, active bool) string {
-	s := lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).Padding(1, 2).Width(width - 2).Height(height - 2).MaxHeight(height)
+func box(content string, width, height int, active bool, padding ...int) string {
+	border := lipgloss.RoundedBorder()
+	if asciiMode() {
+		border = lipgloss.ASCIIBorder()
+	}
+	horizontal := 2
+	if len(padding) > 0 {
+		horizontal = padding[0]
+	}
+	s := lipgloss.NewStyle().Border(border).Padding(1, horizontal).Width(width - 2).Height(height - 2).MaxHeight(height).MaxWidth(width)
 	if os.Getenv("NO_COLOR") == "" {
 		if active {
 			s = s.BorderForeground(lipgloss.Color("#9ab476"))
@@ -416,7 +573,11 @@ func wrap(text string, width int) string {
 
 func (m model) live(width, height int) string {
 	var b strings.Builder
-	b.WriteString(green.Render("# build-room") + muted.Render("  /  LIVE IRC") + "\n\n")
+	focus := ""
+	if m.pane == 0 {
+		focus = "* "
+	}
+	b.WriteString(green.Render(focus+"# build-room") + muted.Render(" / LIVE") + "\n\n")
 	if len(m.state.Messages) == 0 {
 		b.WriteString(muted.Render("The room is ready. Press c to start."))
 		return b.String()
@@ -434,7 +595,7 @@ func (m model) live(width, height int) string {
 		if i == m.cursor {
 			prefix = "> " + prefix[2:]
 		}
-		head := prefix + msg.Author + "  " + msg.Time.Local().Format("15:04")
+		head := prefix + domain.Clean(msg.Author) + "  " + msg.Time.Local().Format("15:04")
 		text := wrap(msg.Text, width-10)
 		needed := strings.Count(text, "\n") + 4
 		if rows+needed > height-3 && i > m.cursor {
@@ -457,7 +618,11 @@ func (m model) memory(width, height int) string {
 	if m.filter != "" {
 		filterLabel = "  /  filter: " + m.filter
 	}
-	b.WriteString(violet.Render("DECISIONS") + muted.Render(fmt.Sprintf("  /  NNTP · %d%s", len(m.state.Threads), filterLabel)) + "\n\n")
+	focus := ""
+	if m.pane == 1 {
+		focus = "* "
+	}
+	b.WriteString(violet.Render(focus+"DECISIONS") + muted.Render(fmt.Sprintf("  /  NNTP · %d%s", len(m.state.Threads), filterLabel)) + "\n\n")
 
 	threads := m.filteredThreads()
 	if len(threads) == 0 {
@@ -475,7 +640,7 @@ func (m model) memory(width, height int) string {
 	b.WriteString(wrap(decision, width-8) + "\n\n")
 	b.WriteString(muted.Render(fmt.Sprintf("%d original messages · %d replies", len(t.Root.SourceIDs), len(t.Replies))) + "\n")
 	for _, reply := range t.Replies {
-		b.WriteString("\n" + violet.Render(reply.Author+" / "+reply.Origin) + "\n" + wrap(reply.Body, width-8) + "\n")
+		b.WriteString("\n" + violet.Render(domain.Clean(reply.Author+" / "+reply.Origin)) + "\n" + wrap(reply.Body, width-8) + "\n")
 	}
 	if m.showSources {
 		parts := strings.SplitN(t.Root.Body, "\n\n--- Context from ", 2)
@@ -488,7 +653,9 @@ func (m model) memory(width, height int) string {
 	} else {
 		b.WriteString("\n" + muted.Render("a reply   h handoff   s sources   e export"))
 	}
-	return b.String()
+	lines := strings.Split(b.String(), "\n")
+	offset := min(m.detailOffset, max(0, len(lines)-max(1, height-5)))
+	return strings.Join(lines[offset:], "\n")
 }
 
 func (m model) View() tea.View {
@@ -507,15 +674,26 @@ func (m model) View() tea.View {
 	}
 	label := "EXTERNAL ENDPOINTS"
 	if m.state.Lab {
-		label = "LOCAL PROTOCOL LAB · fictional sample team"
+		label = "LAB / fictional team"
 	}
-	header += muted.Render(label+"  |  IRC "+live+"  NNTP "+news) + "\n\n"
-	height := max(8, m.height-10)
+	header += muted.Render(label+" | live "+live+" | archive "+news) + "\n"
+	switcher := "View: [LIVE]  decisions"
+	if m.pane == 1 {
+		switcher = fmt.Sprintf("View: live (%d unread)  [DECISIONS]", m.unread)
+	}
+	header += switcher + "  | Tab switches view\n\n"
+	height := max(8, m.height-7)
 	var panels string
 	if m.width >= 110 {
-		left := (m.width - 3) / 2
-		right := m.width - left - 3
-		panels = lipgloss.JoinHorizontal(lipgloss.Top, box(m.live(left, height), left, height, m.pane == 0), " ", box(m.memory(right, height), right, height, m.pane == 1))
+		rail := 18
+		left := (m.width - rail - 2) / 2
+		right := m.width - rail - left - 2
+		liveMark, archiveMark := " > ", "   "
+		if m.pane == 1 {
+			liveMark, archiveMark = "   ", " > "
+		}
+		navigation := "WORKSPACE\n\n#build-room\n\nVIEWS\n" + liveMark + "Live\n" + archiveMark + "Decisions"
+		panels = lipgloss.JoinHorizontal(lipgloss.Top, box(navigation, rail, height, false, 1), " ", box(m.live(left, height), left, height, m.pane == 0), " ", box(m.memory(right, height), right, height, m.pane == 1))
 	} else {
 		if m.pane == 0 {
 			panels = box(m.live(m.width-2, height), m.width-2, height, true)
@@ -523,11 +701,15 @@ func (m model) View() tea.View {
 			panels = box(m.memory(m.width-2, height), m.width-2, height, true)
 		}
 	}
-	footer := fmt.Sprintf("%d selected  |  j/k move · Space select · Tab pane · c chat · r resurrect · a reply · / search · q quit", len(m.selected))
+	footer := fmt.Sprintf("%d selected | j/k move · Space select · c chat · r save · a reply · / search · Ctrl+C exit", len(m.selected))
 	if m.mode != "" {
 		labels := map[string]string{"chat": "Message", "title": "Decision title", "summary": "Decision and why", "reply": "Reply to decision", "phone": "Phone simulator reply", "search": "Filter decisions"}
 		preview := ansi.TruncateLeft(m.buffer, max(0, lipgloss.Width(m.buffer)-m.width+28), "…")
-		footer = green.Render(labels[m.mode]+" > ") + preview + "█\n" + muted.Render("Enter to continue · Esc keep draft · Ctrl+X discard")
+		hint := "Enter to continue · Esc keep draft · Ctrl+X discard"
+		if m.frozen {
+			hint = "Unconfirmed: Enter checks receipt · Esc keep · Ctrl+X discard"
+		}
+		footer = green.Render(labels[m.mode]+" > ") + preview + "█\n" + muted.Render(hint)
 	}
 	if m.busy {
 		footer = muted.Render("Waiting for protocol acknowledgement…")
@@ -537,18 +719,33 @@ func (m model) View() tea.View {
 		notice = m.state.Notice
 	}
 	if notice == "" && (len(m.state.Pending) > 0 || m.state.PendingDeliveries > 0) {
-		failed := 0
+		failed, original := 0, 0
 		for _, operation := range m.state.Pending {
-			if operation.State == "failed" {
+			if operation.NeedsOriginal {
+				original++
+			} else if operation.State == "failed" {
 				failed++
 			}
 		}
-		notice = fmt.Sprintf("%d queued · %d need attention · %d announcements pending", len(m.state.Pending)-failed, failed, m.state.PendingDeliveries)
+		notice = fmt.Sprintf("%d queued · %d need original · %d failed · %d announcements pending", len(m.state.Pending)-failed-original, original, failed, m.state.PendingDeliveries)
 	}
 	if notice == "" {
 		notice = "Browser workspace: " + m.url + "/app"
 	}
-	view := tea.NewView(header + panels + "\n" + wrap(footer, m.width-2) + "\n" + muted.Render(wrap(notice, m.width-2)))
+	noticeLines := strings.Split(wrap(notice, m.width-2), "\n")
+	if len(noticeLines) > 2 {
+		noticeLines = append(noticeLines[:1], ansi.Truncate(noticeLines[1], m.width-5, "...")+"...")
+	}
+	content := header + panels + "\n" + wrap(footer, m.width-2) + "\n" + muted.Render(strings.Join(noticeLines, "\n"))
+	if asciiMode() {
+		content = strings.NewReplacer("·", "|", "×", "x", "…", "...", "█", "_", "↗", "^", "→", ">", "↵", "<").Replace(content)
+	}
+	if os.Getenv("NO_COLOR") != "" {
+		content = ansi.Strip(content)
+	}
+	view := tea.NewView(content)
 	view.AltScreen = true
 	return view
 }
+
+func asciiMode() bool { return os.Getenv("SPINDLE_ASCII") == "1" || os.Getenv("TERM") == "dumb" }

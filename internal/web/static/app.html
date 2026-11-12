@@ -109,6 +109,7 @@
 </section>
 <section id="pending-status" class="notice" aria-label="Pending work" role="status" hidden>
 </section>
+<input type="file" id="legacy-article-file" accept="application/json,.json" aria-label="Original article recovery file" hidden>
 <p id="activity-status" class="sr-only" role="status" aria-live="polite">
 </p>
 <div class="workspace-grid">
@@ -159,11 +160,11 @@
 <input id="decision-search" type="search" placeholder="Find a decision…" aria-label="Search decisions">
 <button id="clear-search" class="icon-button" type="button" aria-label="Clear search" hidden>×</button>
 </div>
-<div id="decision-tabs" class="decision-tabs" aria-label="Saved decisions">
+<div id="decision-tabs" class="decision-tabs" role="group" aria-label="Saved decisions">
 </div>
 <p id="archive-progress" class="form-hint" role="status" hidden></p>
 <button id="load-more-decisions" class="button ghost small" type="button" hidden>Load more decisions</button>
-<div id="decision-content" class="decision-content">
+<div id="decision-content" class="decision-content" tabindex="0" role="region" aria-label="Decision and replies">
 <div class="archive-empty">
 <div class="empty-orbit">
 <img src="/static/brand.svg" alt="" width="64" height="64">
@@ -264,7 +265,7 @@
 <p id="telegram-destination"></p>
 <button type="button" id="telegram-confirm" class="button primary" hidden>Confirm this destination</button>
 <button type="button" id="telegram-disconnect" class="text-button" hidden>Disconnect Telegram and end its handoffs</button>
-<pre id="telegram-preview" class="source-details" hidden></pre>
+<pre id="telegram-preview" class="source-details" tabindex="0" role="region" aria-label="Telegram message preview" hidden></pre>
 <p id="telegram-scope" hidden>Only this decision summary is sent. Reply to its bot message to continue the same thread. Delivered copies may remain in Telegram after you end the handoff.</p>
 <button type="button" id="telegram-send" class="button primary" hidden>Send this decision</button>
 <div id="telegram-deliveries"></div>

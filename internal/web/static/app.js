@@ -229,12 +229,14 @@ function renderApp() {
   renderArchive();
   renderGuide();
   const outstanding = state.pending_operations || [];
-  const pending = outstanding.filter((op) => op.state !== "failed");
-  const failed = outstanding.filter((op) => op.state === "failed");
+  const pending = outstanding.filter((op) => op.state !== "failed" && !op.needs_original);
+  const legacy = outstanding.filter(op => op.needs_original);
+  const failed = outstanding.filter((op) => op.state === "failed" && !op.needs_original);
   const deliveries = state.pending_deliveries || 0;
   $("#pending-status").hidden = !outstanding.length && !deliveries;
   $("#pending-status").innerHTML = (pending.length ? `<p><strong>${pending.length} queued decision${pending.length === 1 ? "" : "s"} or repl${pending.length === 1 ? "y" : "ies"}.</strong> Kept on this device; saving will resume when the archive connects. ${pending.map((op) => esc(op.subject || "Earlier draft")).join(" · ")}</p>` : "") + (deliveries ? `<p><strong>Saved; ${deliveries} live-room announcement${deliveries === 1 ? "" : "s"} pending.</strong> The archive already has your work.</p>` : "");
   $("#pending-status").innerHTML += failed.map((op) => `<p><strong>Not saved: ${esc(op.subject || "Earlier draft")}.</strong> The submitted draft is kept on this device. <button type="button" class="button secondary small" data-retry-operation="${esc(op.id)}">Retry saved draft</button></p>`).join("");
+  $("#pending-status").innerHTML += legacy.map(op => `<p><strong>Original article needed.</strong> This older operation did not store its full draft. <a href="/api/operations/template?id=${encodeURIComponent(op.id)}" download>Download recovery template</a>, fill it with the exact original title, body and context, then <button type="button" class="button secondary small" data-recover-original="${esc(op.id)}">Restore original article</button>. The stored hash must match; missing text cannot be recreated.</p>`).join("");
   $("#trace-lines").innerHTML = state.trace.slice(-14).map((t) => `<div class="trace-line"><span>${esc(clock(t.time))}</span><span class="protocol ${t.protocol === "NNTP" ? "nntp" : "irc"}">${esc(t.protocol)}</span><span class="detail">${t.direction === "out" ? "→" : "←"} ${esc(t.detail)}</span></div>`).join("");
 }
 function renderLive() {
@@ -375,6 +377,13 @@ if (page === "app") {
   $("#decision-tabs").addEventListener("click", (event) => {
     const tab = event.target.closest("[data-thread-id]");
     if (tab) { setActive(tab.dataset.threadId); renderArchive(); }
+  });
+  let legacyOperation = "";
+  $("#pending-status").addEventListener("click", event => { const button = event.target.closest("[data-recover-original]"); if (button) { legacyOperation=button.dataset.recoverOriginal; $("#legacy-article-file").value=""; $("#legacy-article-file").click(); } });
+  $("#legacy-article-file").addEventListener("change", async event => {
+    const file=event.target.files[0]; if (!file) return;
+    try { if (file.size>128*1024) throw new Error("Recovery file is too large."); const draft=JSON.parse(await file.text()); await post("/api/operations/recover",{operation_id:legacyOperation,draft}); toast("Original article verified. Recovery resumed."); await refresh(); }
+    catch (error) { toast(error.message,true); }
   });
   $("#decision-search").addEventListener("input", (event) => { currentFilter = event.target.value; archiveVisible = 50; renderArchive(); });
   $("#load-more-decisions").addEventListener("click", async () => {

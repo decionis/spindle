@@ -46,10 +46,54 @@ func run(args []string) error {
 	case "tui":
 		f := flag.NewFlagSet("tui", flag.ContinueOnError)
 		base := f.String("url", "http://127.0.0.1:7331", "workspace URL")
+		drafts := f.String("drafts", "", "private terminal draft file (default: per-workspace user cache)")
 		if err := f.Parse(args[1:]); err != nil {
 			return err
 		}
-		return tui.Run(*base)
+		return tui.RunWithDrafts(*base, *drafts)
+	case "recover":
+		f := flag.NewFlagSet("recover", flag.ContinueOnError)
+		base := f.String("url", "http://127.0.0.1:7331", "workspace URL")
+		id := f.String("id", "", "original operation ID")
+		file := f.String("file", "", "completed original-article JSON template")
+		if err := f.Parse(args[1:]); err != nil {
+			return err
+		}
+		if *id == "" || *file == "" {
+			return errors.New("recover requires --id and --file; download the template from browser recovery details")
+		}
+		input, err := os.Open(*file)
+		if err != nil {
+			return err
+		}
+		defer input.Close()
+		var draft workspace.LegacyDraft
+		if err := json.NewDecoder(io.LimitReader(input, 128*1024)).Decode(&draft); err != nil {
+			return err
+		}
+		body, err := json.Marshal(map[string]any{"operation_id": *id, "draft": draft})
+		if err != nil {
+			return err
+		}
+		httpClient, err := client.New(*base)
+		if err != nil {
+			return err
+		}
+		r, err := http.NewRequest("POST", strings.TrimRight(*base, "/")+"/api/operations/recover", strings.NewReader(string(body)))
+		if err != nil {
+			return err
+		}
+		r.Header.Set("Content-Type", "application/json")
+		response, err := httpClient.Do(r)
+		if err != nil {
+			return err
+		}
+		defer response.Body.Close()
+		if response.StatusCode >= 400 {
+			return fmt.Errorf("recovery rejected (%s); original content and hash must match", response.Status)
+		}
+		_, err = io.Copy(os.Stdout, response.Body)
+		return err
 	case "ascii":
 		f := flag.NewFlagSet("ascii", flag.ContinueOnError)
 		width := f.Int("width", 60, "output columns (8-160)")
@@ -276,7 +320,7 @@ func serve(mode string, args []string) error {
 	record, _ := json.MarshalIndent(details, "", "  ")
 	fmt.Printf("Spindle is running. %s\n%s\n\nCtrl+C to stop.\n", map[bool]string{true: "Local protocol lab; fictional sample conversations.", false: "Gateway using supplied endpoints."}[mode == "demo"], record)
 	if *terminal {
-		return tui.Run(base)
+		return tui.RunWithDrafts(base, filepath.Join(*data, "tui-drafts.json"))
 	}
 	select {
 	case <-ctx.Done():

@@ -31,10 +31,11 @@ func (e *QueuedError) Error() string {
 func (e *QueuedError) Unwrap() error { return ErrUnavailable }
 
 type PendingOperation struct {
-	ID        string `json:"id"`
-	MessageID string `json:"message_id"`
-	Subject   string `json:"subject"`
-	State     string `json:"state"`
+	NeedsOriginal bool   `json:"needs_original,omitempty"`
+	ID            string `json:"id"`
+	MessageID     string `json:"message_id"`
+	Subject       string `json:"subject"`
+	State         string `json:"state"`
 }
 
 type pendingArticle struct {
@@ -80,9 +81,10 @@ func (w *Workspace) Resurrect(ctx context.Context, operationID string, ids []str
 		return w.executeOperation(ctx, old)
 	}
 
-	w.mu.Lock()
-	messages := append([]domain.Message(nil), w.data.Messages...)
-	w.mu.Unlock()
+	messages, err := w.db.SourceMessages(ctx, w.config.WorkspaceID, receiptNetwork(w.config), keys)
+	if err != nil {
+		return domain.Article{}, err
+	}
 	var body strings.Builder
 	body.WriteString(strings.TrimSpace(summary))
 	body.WriteString("\n\n--- Context from " + domain.Channel + " ---\n")
@@ -94,7 +96,7 @@ func (w *Workspace) Resurrect(ctx context.Context, operationID string, ids []str
 		}
 	}
 	if len(ordered) != len(ids) {
-		return domain.Article{}, errors.New("a selected message is no longer in the live cache")
+		return domain.Article{}, errors.New("a selected message was not received by this workspace")
 	}
 	a := domain.Article{ID: messageID, Subject: strings.TrimSpace(title), Author: w.config.Nick,
 		Group: domain.Group, Time: time.Now().UTC().Truncate(time.Second), Body: strings.TrimSpace(body.String()),
@@ -319,7 +321,12 @@ func (w *Workspace) recoverPending(ctx context.Context) {
 	}
 	for _, op := range ops {
 		if op.Payload == "" {
-			w.setNotice("An older pending decision needs its original draft submitted again.")
+			if a, err := w.news.Article(ctx, op.MessageID); err == nil {
+				if _, err = w.restoreLegacy(ctx, op, a, ""); err == nil {
+					continue
+				}
+			}
+			w.setNotice("An older pending decision needs its original article. Open recovery details in the browser.")
 			continue
 		}
 		if _, err = w.executeOperation(ctx, op); err != nil {
@@ -373,10 +380,13 @@ func (w *Workspace) deliverPending(ctx context.Context) {
 		request := strings.TrimSuffix(strings.TrimPrefix(domain.ArticleID("announcement", d.WorkspaceID, d.OperationID), "<"), "@spindle.local>")
 		w.mu.Lock()
 		c, online := w.irc, w.ircOnline
-		acknowledged := slices.ContainsFunc(w.data.Messages, func(m domain.Message) bool {
-			return m.RequestID == request && m.Author == w.config.Nick && m.Text == text
-		})
 		w.mu.Unlock()
+		receipt, receiptErr := w.db.ChatReceipt(ctx, w.config.WorkspaceID, receiptNetwork(w.config), request)
+		acknowledged := receiptErr == nil && receipt.Text == text
+		if receiptErr != nil && !errors.Is(receiptErr, store.ErrNotFound) {
+			w.setNotice("Could not read the announcement receipt ledger.")
+			return
+		}
 		if !acknowledged {
 			if !online || c == nil {
 				return // Pending count stays visible independently of archive status.
@@ -412,7 +422,7 @@ func (w *Workspace) updatePending() {
 	for _, op := range ops {
 		var p pendingArticle
 		_ = json.Unmarshal([]byte(op.Payload), &p)
-		pending = append(pending, PendingOperation{ID: op.ID, MessageID: op.MessageID, Subject: p.Article.Subject, State: op.State})
+		pending = append(pending, PendingOperation{ID: op.ID, MessageID: op.MessageID, Subject: p.Article.Subject, State: op.State, NeedsOriginal: op.Payload == ""})
 	}
 	w.mu.Lock()
 	defer w.mu.Unlock()

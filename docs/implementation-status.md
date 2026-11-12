@@ -2,6 +2,16 @@
 
 Updated 12 November 2026.
 
+## Follow-up 5/5 — durable client recovery and terminal verification
+
+Own-message receipts and received source context now persist in SQLite independently of the 200-message live window. Kept terminal drafts persist in a private file bound to the gateway and workspace, including the original retry ID, selected sources and reply target. Submission waits for local persistence; truncated acknowledgements retain an immutable retry draft. Old outbox rows without payloads can confirm the original NNTP article or restore a supplied original whose legacy hash matches.
+
+The actual PTY journey found and fixed an immediate-save/reply race. It checks 80×24 ASCII/NO_COLOR, 120×36 color, resizing, draft/process restart, source selection, reply and simulator continuation, source scrolling, export, search, gateway restart and Ctrl+C. Captured terminal cells are rendered to PNG under ignored `work/terminal-demo/`. See [terminal verification](terminal-verification.md).
+
+Browser checks now include axe audits and explicit Telegram confirmation/uncertain-delivery retry. They found and fixed an invalid ARIA label, keyboard-inaccessible scrolling regions and lost focus when a background reply replaced a dialog's originating button. All 14 browser journeys pass (27.6 seconds), as do the actual PTY journey, Go race suite, vet, headless demo and independent Ergo/INN2 checks. Current browser/terminal evidence and their limits are recorded in the verification guide; the CI workflow runs both on every PR.
+
+The baseline and first four follow-ups have passed hosted CI. These are stacked review changesets; they have not been merged. See [five-PR work split](remaining-work.md).
+
 ## Follow-up 4/5 — incremental archive
 
 Removed the 512-article limit, added bounded NNTP pages and an atomic persisted cursor, and indexed thread assembly with visible missing-root reconciliation. The HTTP archive endpoint pages/searches by Message-ID and the browser renders tabs in batches. Race tests pass with a 1,026-article archive, restart, sparse ranges and failed cache writes. All 12 browser journeys and independent Ergo/INN2 interoperability pass. See [archive synchronization](archive-sync.md) for behavior and the retained full-cache boundary. PRs #8 and #9 also passed hosted CI.
@@ -55,8 +65,9 @@ Initial verification attempts ran out of local disk space; after clearing genera
 - Authenticated Ergo/INN2 interoperability is now demonstrated by follow-up 1/5; hosted browser/device sessions are implemented by follow-up 2/5.
 - Phone continuation supports one-use scoped HTTPS sessions as well as the local simulator. Telegram pairing and a live Desktop round trip are implemented and observed in follow-up 3/5.
 - Archive reads now use bounded pages with a persisted cursor and orphan reconciliation; the local offline cache remains a complete retained view.
-- Chat retries deduplicate from the bounded local receipt cache; transport-level exactly-once delivery is not promised.
-- Browser drafts survive reloads in one tab; unsent TUI drafts survive mode switches only within the running UI. Legacy pending operations created before full payload storage need their original draft submitted again.
+- Confirmed chat retries deduplicate from a durable SQLite ledger after live-cache eviction and restart. IRC delivery without a received/persisted echo can still be uncertain; transport-level exactly-once delivery is not promised.
+- Browser drafts survive reloads in one tab; TUI drafts survive process restart in private device storage. Legacy pending operations can verify the remote original or restore exact original content against their stored hash. Lost text cannot be reconstructed.
+- The local source journal retains received messages without automatic expiry so old selected drafts remain usable. It currently has no retention-management UI. Archive cache reads retain the full locally known archive, as documented in follow-up 4/5.
 - User studies, independent accessibility review and submission materials are not complete.
 
 

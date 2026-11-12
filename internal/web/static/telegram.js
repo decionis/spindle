@@ -34,7 +34,7 @@ async function telegramAction(action) {
   finally { telegramBusy = false; for (const button of $("#telegram-dialog").querySelectorAll("button")) button.disabled = false; if (telegramState?.deliveries?.some(d => d.root_id === telegramThread && d.state !== "revoked")) $("#telegram-send").disabled = true; }
 }
 async function openTelegram(thread, source) {
-  telegramThread = thread; telegramReturnFocus = source; telegramSignature = "";
+  telegramThread = thread; telegramReturnFocus = source.id; telegramSignature = "";
   $("#telegram-preview").hidden = !thread; $("#telegram-scope").hidden = !thread;
   $("#telegram-dialog").showModal();
   await telegramAction(async () => { if (thread) $("#telegram-preview").textContent = (await telegramGet(`/api/telegram/preview?id=${encodeURIComponent(thread)}`)).text; });
@@ -42,7 +42,7 @@ async function openTelegram(thread, source) {
 $("#telegram-settings").addEventListener("click",event => openTelegram("",event.currentTarget));
 $("#decision-content").addEventListener("click",event => { const button = event.target.closest("#telegram-handoff"); if (button) openTelegram(activeID,button); });
 $("#close-telegram").addEventListener("click",()=>$("#telegram-dialog").close());
-$("#telegram-dialog").addEventListener("close",()=>telegramReturnFocus?.focus());
+$("#telegram-dialog").addEventListener("close",()=>document.getElementById(telegramReturnFocus)?.focus());
 $("#telegram-pair").addEventListener("click",()=>telegramAction(async()=>{
   const value = await post("/api/telegram/pair",{});
   $("#telegram-pair-link").innerHTML = `<a href="${esc(value.url)}" target="_blank" rel="noopener noreferrer">Open @${esc(telegramState.bot)} and press Start</a>. Then confirm the destination here. This link expires in ten minutes.`;
