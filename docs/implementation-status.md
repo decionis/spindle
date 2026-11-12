@@ -10,7 +10,7 @@ The actual PTY journey found and fixed an immediate-save/reply race. It checks 8
 
 Browser checks now include axe audits and explicit Telegram confirmation/uncertain-delivery retry. They found and fixed an invalid ARIA label, keyboard-inaccessible scrolling regions and lost focus when a background reply replaced a dialog's originating button. All 14 browser journeys pass (27.6 seconds), as do the actual PTY journey, Go race suite, vet, headless demo and independent Ergo/INN2 checks. Current browser/terminal evidence and their limits are recorded in the verification guide; the CI workflow runs both on every PR.
 
-The baseline and first four follow-ups have passed hosted CI. These are stacked review changesets; they have not been merged. See [five-PR work split](remaining-work.md).
+The baseline and all five follow-ups passed hosted CI. GitHub records #6–#10 as merged; #7–#10 landed in their parent feature branches. PR #11 targets `master` and includes the full follow-up implementation. Local `master` was fast-forwarded to the merged baseline at `accbfae`. See [five-PR work split](remaining-work.md).
 
 ## Follow-up 4/5 — incremental archive
 
