@@ -383,8 +383,8 @@ func (w *Workspace) Revoke(ticket string) error {
 	return nil
 }
 
-// PhoneState exposes only the explicitly selected thread to the simulator.
-// It is still a loopback demo, not authentication for a hosted gateway.
+// PhoneState exposes only the explicitly selected live handoff. Hosted
+// authentication and provider identity checks are enforced by their adapters.
 func (w *Workspace) PhoneState(ticket string) (PhoneSnapshot, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
