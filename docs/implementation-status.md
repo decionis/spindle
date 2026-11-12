@@ -134,6 +134,46 @@ All tests use the labeled LOCAL SIMULATOR path (`origin: "phone-simulator"`). Te
 - Telegram Bot API: pairing, long polling, webhook, update deduplication
 - Unrelated-chat and wrong-thread filtering for provider updates
 
+## Media rendering (P5 — complete, 12 November 2026)
+
+**14 tests added** (`internal/media/media_test.go`, all pass):
+
+| Test | Criterion | Result |
+|---|---|---|
+| PNG/JPEG/GIF produce output | Valid images render non-empty output | PASS |
+| NO_COLOR no escapes | ASCII ramp only, no ANSI bytes | PASS |
+| TrueColor escapes present | `\x1b[` appears in truecolor output | PASS |
+| No control seep-through | Control bytes from metadata absent | PASS |
+| Width bounds (8–160) | Outside range → error; at limits → valid | PASS |
+| Oversized bytes (>10 MiB) | Error before decode | PASS |
+| Oversized dimensions (>4096) | Error via crafted PNG IHDR | PASS |
+| Corrupt data | Error, never panic | PASS |
+| Aspect ratio | Height proportional; 1–100 lines | PASS |
+
+Terminal sharing (asciicast) not implemented — out of competition-critical path scope.
+
+## P6 — Validation tooling (complete, 12 November 2026)
+
+**5 measurement tests** (`internal/measure/measure_test.go`, all pass):
+
+| Metric | Observed (loopback, Apple M-series) | Target |
+|---|---|---|
+| Cold start | ~26 ms | < 3 s |
+| Send latency | ~10 ms | < 1 s |
+| Resurrect latency | ~29 ms | < 2 s |
+| Independent NNTP reader | confirmed | readable |
+| Reconnect: offline state surfaced | confirmed | < 5 s |
+
+P6 user study requires human participants — run separately before submission.
+
+## P7 — Submission README and demo script (complete, 12 November 2026)
+
+- `README.md`: install, architecture, test table, measured performance, Kiro evidence, gaps
+- `scripts/demo.sh`: 12-step smoke test; `bash scripts/demo.sh --headless` exits 0
+
+**Outstanding (owner):**
+- Record YouTube demo, add LICENSE, publish public repository, run P6 user study, add Telegram test account, run against independent Ergo + INN2 servers, fill Devpost fields.
+
 ### Not done / not claimed
 
 No live Telegram or other messaging integration has been configured or tested. No messages sent to external people. The Kiro configuration is prepared material; this session is the first actual Kiro execution session. Design mockups are illustrations of intended behavior, not screenshots of a validated application. The local protocol fixture must remain labeled as a fixture.
