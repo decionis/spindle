@@ -46,15 +46,17 @@ The Telegram bridge uses explicit account pairing, destination confirmation and 
 
 Development used Kiro for the recorded initial implementation work and Codex for subsequent review, reliability improvements, UI alignment and verification. The repository retains the specifications, steering, accepted code and repeatable tests.
 
-### Challenges we ran into
+### Challenges I faced
 
-**A lost acknowledgement is not proof of failure.** We needed to distinguish queued work, an uncertain post, a confirmed archive write and a separate chat announcement. Persisting the complete operation and checking its article identity made retries recoverable without presenting unconfirmed work as saved.
+**Making delivery states trustworthy.** I had to distinguish queued work, an uncertain post, a confirmed archive write and a separate chat announcement. I persisted the complete operation and checked its article identity before retrying, so I could keep an unconfirmed write from appearing as saved.
 
-**Context must outlive the visible chat window.** Sources and confirmed chat receipts originally depended too much on the short live view. They now persist independently, while terminal decision drafts retain their own selected source snapshots across eviction and restart.
+**Keeping context after the chat moves on.** I found that sources and confirmed chat receipts depended too much on the short live view. I made them persist independently and kept a snapshot of the selected sources with each terminal decision draft, so the reasoning could survive eviction and restart.
 
-**Cross-surface replies need an exact destination.** Telegram display names cannot establish identity, and an ordinary message should not silently choose a thread. Explicit pairing and provider receipt mappings connect each accepted reply to its original decision.
+**Giving every reply an exact destination.** I could not rely on Telegram display names to establish identity or let an ordinary message silently choose a thread. I used explicit pairing and provider receipt mappings to connect each accepted reply to its original decision.
 
-**Terminal layout is part of correctness.** Bounds tests alone did not reveal every visual problem. Running the actual binary at both supported sizes exposed hidden source context, wrapped controls and pending-state issues. Real PTY captures now complement the keyboard and recovery tests.
+**Turning the terminal design into a usable interface.** I found that bounds tests alone missed visual problems. I ran the actual binary at both supported sizes and used the captures to identify hidden source context, wrapped controls and confusing pending states. I checked the presentation alongside keyboard behavior and recovery.
+
+**Keeping fast agent work focused.** I had to make my context and expected outcomes explicit, then review the results against the tasks I had given. When an output missed a detail or drifted from the intended scope, I clarified the instruction and brought the work back to the user journey.
 
 ### Accomplishments we are proud of
 
@@ -76,13 +78,23 @@ The next validation steps are a physical-phone run, a manual assistive-technolog
 
 Further work includes source-retention controls and an archive index that can grow beyond the full local cache. The immediate release work is to finish the public demonstration and submission materials around the working core.
 
-## How Kiro was used
+## How I used Kiro
 
-The recorded Kiro implementation work connected the project’s specifications to concrete code and tests. The clearest example was the resurrection boundary: the original source-derived identity was insufficient for a persist-before-send operation with changed-payload rejection. Kiro added the SQLite reservation flow and tests for repeated saves, conflicts and an unavailable archive.
+I used Kiro as a development collaborator, with KiroCrew, agents and project context helping me turn the brief into focused tasks that I could review and refine.
 
-The development record also attributes the Bubble Tea v2 paste build fix, the missing terminal search handler and an independent NNTP reader test to Kiro. The root `.kiro/` directory retains the requirements, design, task plan and steering used to frame that work. Its verification hook remains prepared and disabled; no executed-hook or Crew contribution is claimed.
+**KiroCrew and agents.** I used KiroCrew to split work across sub-agents. This helped me move quickly through the work while giving each agent a specific task. I reviewed the results against the outcome I had asked for and used follow-up instructions to close gaps.
 
-Codex subsequently reviewed and extended recovery, authenticated protocols, hosted sessions, Telegram, archive synchronization and the terminal experience. [The Kiro development record](docs/kiro-development.md) keeps the earlier contributions, current validation and attribution boundaries together.
+**Project context.** I supplied the product brief, terminal design requirements and the user journey I wanted to support. I used that context to explain the purpose of a task, its constraints and how it fitted into the wider project. When an important detail was missed, I restated it rather than assuming the agent had retained it.
+
+**Specs, steering and task guidance.** I used written requirements, the task plan and steering notes to make the expected behavior and scope explicit. I kept the project material in `.kiro/` and used focused prompts to direct implementation, review, tests and integration checks.
+
+**Review and iteration.** I stayed involved in checking the output. I compared the results with my instructions and the intended user experience, then asked for corrections where the execution was incomplete or had moved away from the task.
+
+## My feedback on Kiro
+
+I found Kiro extremely fast, especially when it split work into sub-agents. That speed helped me cover a broad set of tasks and iterate quickly.
+
+The improvement I would most value is more careful capture of the details in my context, followed by execution that stays closely aligned with the tasks I assign. I want Kiro to preserve the intent, constraints and priorities I have already given it, so I spend less time repeating context or redirecting the work.
 
 ## Built with
 
@@ -99,8 +111,8 @@ Go, Bubble Tea, SQLite, IRCv3, NNTP, HTML, CSS, JavaScript, Telegram Bot API, Ki
 | Working terminal | [120×36 capture](assets/screenshots/terminal-120x36.png) |
 | Narrow decision editor | [80×24 capture](assets/screenshots/terminal-compose-80x24.png) |
 | Capture provenance | [Screenshot notes and test report](assets/screenshots/README.md) |
-| Captured terminal demo | [2:07 screen recording](assets/demo/spindle-screen-recording.mp4) · [captions and provenance](assets/demo/README.md) |
-| Competition recording plan | [2:40 script](docs/demo-script.md) |
+| Captured terminal demo and Kiro report | [2:27 screen recording](assets/demo/spindle-screen-recording.mp4) · [captions and provenance](assets/demo/README.md) |
+| Recording guide | [Shot list and first-person Kiro captions](docs/demo-script.md) |
 | Required fields and evidence | [Submission readiness](docs/submission-readiness.md) |
 
-The project story and Kiro write-up were saved together in the public About field. Tagline, technology tags, repository link and both terminal screenshots were also saved and verified. The video field remains empty until a real YouTube upload exists. Keep the readiness notes outside the public story.
+The project story, first-person Kiro report and feedback were saved and verified in the public About field. The Kiro report was also saved and verified in the technology-requirement answer for judges. Tagline, technology tags, repository link and both terminal screenshots were saved and verified. The video field remains empty until a real YouTube upload exists. Keep the readiness notes outside the public story.

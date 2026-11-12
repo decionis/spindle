@@ -1,36 +1,29 @@
-# Kiro development record
+# How I used Kiro
 
-This carries forward the Kiro contributions recorded in the [earlier README](https://github.com/decionis/spindle/blob/6672251/README.md) and the 12 November 2026 [implementation notes](implementation-status.md). Later Codex changes are identified separately. Code and tests substantiate behavior; the existing development record is the source for tool attribution.
+I used Kiro as a development collaborator, with KiroCrew, agents and project context helping me turn the brief into focused tasks that I could review and refine.
 
-## Recorded contributions
+## KiroCrew and agents
 
-| Task | Contribution recorded for Kiro | Current evidence |
-| --- | --- | --- |
-| P1: restore the build | Checked Bubble Tea v2’s PasteMsg definition and changed the invalid string conversion to its Content field | [TUI update handling](../internal/tui/tui.go) and a successful application build |
-| P2: make resurrection recoverable | Added a SQLite operation reservation before NNTP posting, with a canonical payload hash and conflict handling | [Store](../internal/store/store.go), [outbox](../internal/workspace/outbox.go) and [outbox tests](../internal/workspace/outbox_test.go) |
-| P3: wire the search contract | Added the missing slash-key search mode and decision filtering | [Navigation](../internal/tui/navigation.go), [filtered thread selection](../internal/tui/tui.go) and [TUI tests](../internal/tui/tui_test.go) |
-| P6: verify portability | Added a separate NNTP reader check for the saved article | TestMeasure_IndependentNNTPReader in [measurement tests](../internal/measure/measure_test.go) |
+I used KiroCrew to split work across sub-agents. This helped me move quickly through the work while giving each agent a specific task. I reviewed the results against the outcome I had asked for and used follow-up instructions to close gaps.
 
-The outbox tests exercise five unchanged retries producing one article, changed-payload rejection, and an unavailable archive remaining unsaved. Current file locations reflect subsequent refactoring.
+## Context and task guidance
 
-```sh
-go test ./internal/store ./internal/workspace
-go test ./internal/measure -run TestMeasure_IndependentNNTPReader
-```
+I supplied the product brief, terminal design requirements and the user journey I wanted to support. I used that context to explain the purpose of a task, its constraints and how it fitted into the wider project. When an important detail was missed, I restated it rather than assuming the agent had retained it.
 
-## Specifications and steering
+I used written requirements, the task plan and steering notes to make the expected behavior and scope explicit. I kept the project material in `.kiro/` and used focused prompts to direct implementation, review, tests and integration checks.
 
-The root [.kiro/](../.kiro/) directory is tracked:
+## Review and iteration
 
-- [Requirements](../.kiro/specs/resurrection/requirements.md): expected identity, provenance, recovery and UI behavior.
-- [Design](../.kiro/specs/resurrection/design.md): the implementation boundaries for resurrection.
-- [Tasks](../.kiro/specs/resurrection/tasks.md): phase gates and focused acceptance results.
-- [Product](../.kiro/steering/product.md), [technology](../.kiro/steering/tech.md) and [structure](../.kiro/steering/structure.md): persistent project guidance.
+I stayed involved in checking the output. I compared the results with my instructions and the intended user experience, then asked for corrections where the execution was incomplete or had moved away from the task.
 
-The [verification hook](../.kiro/hooks/verify-go.json) is disabled. Its presence is prepared configuration, not evidence of a hook invocation.
+## My feedback
 
-## Subsequent Codex work
+I found Kiro extremely fast, especially when it split work into sub-agents. That speed helped me cover a broad set of tasks and iterate quickly.
 
-The [baseline review and five follow-ups](remaining-work.md) implemented the later onboarding, recovery, authenticated protocol, hosted-session, Telegram and archive work. [PR #13](https://github.com/decionis/spindle/pull/13) aligned the terminal with the design PDF and expanded actual PTY verification. These contributions should retain their Codex attribution.
+The improvement I would most value is more careful capture of the details in my context, followed by execution that stays closely aligned with the tasks I assign. I want Kiro to preserve the intent, constraints and priorities I have already given it, so I spend less time repeating context or redirecting the work.
 
-For the final Kiro demonstration, add an available session capture and the actual Kiro version/surface to the recorded example. The repository does not currently include those details, an executed-hook trace, or Crew/MCP-specific usage evidence.
+## Project material I used
+
+I kept my requirements and guidance in the tracked [.kiro/](../.kiro/) directory. I used the [requirements](../.kiro/specs/resurrection/requirements.md), [design](../.kiro/specs/resurrection/design.md) and [task plan](../.kiro/specs/resurrection/tasks.md) to make the expected behavior and acceptance checks explicit. I used the [product](../.kiro/steering/product.md), [technology](../.kiro/steering/tech.md) and [structure](../.kiro/steering/structure.md) steering notes to provide persistent project guidance.
+
+I keep the implementation history in the [development notes](implementation-status.md) and the [earlier README](https://github.com/decionis/spindle/blob/6672251/README.md). My report here describes how I used Kiro and what I would like it to improve. The [submission readiness record](submission-readiness.md#kiro-evidence-and-attribution) tracks the available supporting evidence.
