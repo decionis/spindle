@@ -107,6 +107,20 @@ var requestIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{8,80}$`)
 func ValidMessageID(id string) bool { return len(id) <= 240 && messageIDPattern.MatchString(id) }
 func ValidRequestID(id string) bool { return requestIDPattern.MatchString(id) }
 
+// IRC message IDs are opaque server values, not our client request IDs. Base64
+// punctuation and case must survive capture, NNTP headers and retries intact.
+func ValidSourceID(id string) bool {
+	if len(id) == 0 || len(id) > 240 {
+		return false
+	}
+	for _, b := range []byte(id) {
+		if b < 33 || b > 126 {
+			return false
+		}
+	}
+	return true
+}
+
 func NewID() string {
 	var b [16]byte
 	if _, err := rand.Read(b[:]); err != nil {

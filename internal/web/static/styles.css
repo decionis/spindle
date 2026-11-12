@@ -11,3 +11,43 @@ dialog{background:#172125;color:var(--text);border:1px solid #46564a;border-radi
 @media(max-width:900px){.hero{grid-template-columns:1fr;padding:58px 0 70px;gap:50px}.hero h1{font-size:65px;letter-spacing:-3px}.hero-art{max-width:490px;width:100%;margin:auto}.hero-copy{max-width:650px}.hero-description br{display:none}.orbit-one{width:440px;height:440px}.orbit-two{width:380px;height:380px}.how-section{gap:8%;grid-template-columns:1fr 1.2fr}.section-intro h2{font-size:38px}.app-shell{grid-template-columns:1fr}.sidebar{display:none}.workspace-main{padding:0 22px}.workspace-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.app-topbar{height:64px}.workspace-title{margin-top:25px}.messages{max-height:440px}.workspace-label{display:none}.message-text{font-size:11px}.closing-strip{gap:20px;padding:24px}.landing-footer{gap:24px}.preview-lines{font-size:12px}.preview-decision h2{font-size:25px}}
 @media(max-width:620px){.landing-wrap{padding:0 24px}.landing-header{height:87px}.landing-header .brand{font-size:25px}.landing-header nav{gap:10px}.landing-header nav>a:first-child{display:none}.landing-header .button{font-size:11px;padding:8px 10px}.hero{padding-top:50px}.hero h1{font-size:48px;letter-spacing:-2.5px}.hero-copy>.eyebrow{font-size:8px;letter-spacing:1px}.hero-description{font-size:15px;margin:24px 0}.hero-actions{gap:14px}.hero-actions .button{font-size:12px;padding:12px 15px}.mini-note{font-size:10px}.install-command{font-size:10px;gap:9px}.hero-art{padding-left:0;min-height:385px}.preview-terminal{width:96%}.preview-lines{font-size:9px;padding:19px 16px}.preview-selection{font-size:8px}.preview-decision{padding:19px;margin-left:7%;width:93%}.preview-decision h2{font-size:22px}.preview-decision p{font-size:10px}.preview-decision .eyebrow{font-size:8px}.decision-foot{font-size:8px;gap:8px;margin-top:18px}.art-caption{font-size:7px;margin-left:0}.orbit-one{width:290px;height:290px;left:10px}.orbit-two{width:250px;height:250px;left:30px;top:20px}.how-section{grid-template-columns:1fr;gap:36px;padding:43px 0}.section-intro h2{font-size:38px}.section-intro>p{font-size:13px}.closing-strip{align-items:flex-start;flex-direction:column;padding:22px;margin-bottom:36px}.closing-strip p{font-size:14px}.landing-footer{flex-direction:column;gap:10px;font-size:8px}.workspace-main{padding:0 14px}.app-topbar{height:57px}.breadcrumb{font-size:7px}.slash{margin:0 7px}.app-topbar strong{font-size:11px}.topbar-right .button{font-size:9px;gap:5px;padding:6px}.workspace-title{align-items:flex-start;margin:25px 1px 22px;gap:12px}.workspace-title h1{font-size:25px}.workspace-title .eyebrow{font-size:7px;letter-spacing:.8px}.connection-states{padding-top:4px;gap:7px}.connection{font-size:7px;white-space:nowrap}.workspace-grid{grid-template-columns:1fr;gap:17px}.messages{max-height:445px;min-height:200px}.message-text{font-size:12px}.message-row{grid-template-columns:17px 26px minmax(0,1fr);gap:9px;padding:11px 9px}.message-avatar{width:26px;height:26px}.message-meta .message-time{font-size:8px}.selection-bar{padding:12px 17px}.selection-bar>span{font-size:9px}.day-divider>span:last-child{display:block;font-size:6px}.archive-empty{min-height:320px}.archive-panel{min-height:420px}.decision-content{max-height:520px}.panel-heading{padding:19px}.panel-heading p{font-size:10px}.archive-footer{font-size:8px}.app-footer{font-size:7px;line-height:1.9}.protocol-log{padding:15px}.protocol-log header{display:block}.protocol-log p{margin-top:9px;font-size:10px}.trace-line{font-size:8px;gap:7px}.trace-line>span:first-child{display:none}.trace-line .protocol{width:30px}.dialog-actions{align-items:flex-start;flex-direction:column-reverse}.dialog-actions .button{width:100%}.resurrect-dialog{padding:21px}.resurrect-dialog h2{font-size:26px}.toast{font-size:11px}.phone-dialog{width:calc(100vw - 20px);max-width:403px;padding:12px}.phone-dialog iframe{height:67vh}.sidebar-story{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* First-use guidance and readable, keyboard-accessible workspace controls. */
+.decision-card h3:focus-visible{outline:2px solid var(--green);outline-offset:4px}
+.onboarding{padding:22px;margin-bottom:22px;background:var(--surface)}
+.guide-heading,.guide-actions{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.guide-heading h2{font-size:24px;margin:7px 0 12px;font-weight:500}
+.guide-heading .eyebrow{font-size:11px;color:var(--green)}
+.onboarding>p,.guide-actions p{font-size:13px;color:var(--muted);max-width:720px}
+.guide-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;list-style:none;margin:20px 0;padding:0}
+.guide-steps li{border-left:2px solid var(--border);padding-left:12px;font-size:13px}
+.guide-steps strong,.guide-steps span{display:block}.guide-steps span{color:var(--muted);margin-top:5px}
+.guide-steps li.complete{border-color:var(--green)}.guide-steps li.complete strong{color:var(--green)}
+.guide-actions{justify-content:flex-start}.guide-actions .button{flex-shrink:0}
+.form-error{font-size:13px!important;line-height:1.6;color:#ffd1ac!important;margin-top:12px!important;clear:both;overflow-wrap:anywhere}
+.source-preview-message{font-size:13px;margin:12px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.source-preview-message strong{color:var(--text)}
+#pending-status{font-size:13px;overflow-wrap:anywhere}#pending-status p+p{margin-top:6px}
+.button,.button.small,.icon-button,.text-button{min-height:44px;min-width:44px}
+.button.small,.decision-actions .button,.topbar-right .button,.text-button{font-size:12px}
+.icon-button{display:inline-flex;align-items:center;justify-content:center}
+.composer input{min-height:48px;padding-right:62px;font-size:14px}
+.composer .send-button{width:44px;height:44px;right:23px;top:17px;font-size:22px}
+.composer>p,.composer kbd,.app-footer,.archive-footer,.panel-heading p{font-size:12px}
+.message-row{min-height:60px;align-items:start}.message-row input{min-width:20px;min-height:20px;margin-top:4px}
+.message-text,.decision-body,.reply-item>p{font-size:14px;line-height:1.75}
+.message-meta,.message-meta .message-time,.message-origin,.selection-bar>span{font-size:12px}
+.search-box{min-height:48px}.search-box input{font-size:14px;min-height:44px}.search-box .icon-button{padding:0}
+.decision-tab{min-height:44px;font-size:12px;max-width:260px}
+.reply-form label,.phone-form label,.resurrect-dialog label{font-size:14px}
+.reply-form textarea,.phone-form textarea,.resurrect-dialog input,.resurrect-dialog textarea{font-size:14px}
+.form-hint,.source-details summary,.source-details pre,.dialog-actions>span,.connection{font-size:12px}
+.source-details summary{min-height:44px;display:list-item;padding-top:10px}
+.phone-header .tiny-tag{font-size:10px;white-space:normal}.phone-intro>p,.phone-proof{font-size:13px}
+.phone-intro>.eyebrow,.phone-context .eyebrow{font-size:11px}.phone-context .decision-body,.phone-context .reply-item p{font-size:14px}
+.phone-view>.text-button,.phone-dialog>.form-hint{font-size:12px}
+.archive-empty>p:not(.eyebrow){font-size:14px}.archive-empty .eyebrow,.empty-flow{font-size:12px}
+.resurrect-dialog{max-height:calc(100dvh - 32px);overflow:auto}.phone-dialog .dialog-top .eyebrow{font-size:12px;letter-spacing:.5px}
+.notice{font-size:13px}.topbar-right{flex-wrap:wrap}.app-topbar{min-height:72px;height:auto;padding:12px 0}
+@media(max-width:1180px){.workspace-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.selection-bar{flex-wrap:wrap;gap:8px}}
+@media(max-width:768px){.workspace-grid{grid-template-columns:minmax(0,1fr)}.guide-steps{grid-template-columns:1fr;gap:14px}.guide-heading{align-items:flex-start}.guide-heading .text-button{flex-shrink:0}.guide-actions{align-items:flex-start;flex-direction:column;gap:10px}.onboarding{padding:18px}.workspace-title{align-items:flex-start;flex-direction:column;gap:14px}.connection-states{flex-direction:row;flex-wrap:wrap;gap:14px}.app-topbar .breadcrumb,.app-topbar .slash{display:none}.topbar-right{gap:2px}.workspace-title .eyebrow{font-size:11px}.guide-heading .eyebrow{font-size:10px}.app-footer{font-size:12px;line-height:2}.decision-actions{gap:4px}.phone-dialog{max-width:calc(100vw - 20px)}}

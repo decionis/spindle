@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"spindle.local/spindle/internal/domain"
 	"spindle.local/spindle/internal/wire"
 	"spindle.local/spindle/internal/workspace"
 )
@@ -26,6 +27,14 @@ func Handler(w *workspace.Workspace) http.Handler {
 	mux.HandleFunc("GET /api/state", func(rw http.ResponseWriter, r *http.Request) { reply(rw, 200, w.Snapshot()) })
 	mux.HandleFunc("GET /api/health", func(rw http.ResponseWriter, r *http.Request) {
 		reply(rw, 200, map[string]string{"status": "ok", "name": "Spindle"})
+	})
+	mux.HandleFunc("GET /api/handoff", func(rw http.ResponseWriter, r *http.Request) {
+		state, err := w.PhoneState(r.URL.Query().Get("ticket"))
+		if err != nil {
+			reply(rw, http.StatusGone, map[string]string{"error": err.Error()})
+			return
+		}
+		reply(rw, http.StatusOK, state)
 	})
 	mux.HandleFunc("POST /api/messages", func(rw http.ResponseWriter, r *http.Request) {
 		var in struct {
@@ -71,6 +80,18 @@ func Handler(w *workspace.Workspace) http.Handler {
 		ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
 		defer cancel()
 		value, err := w.Reply(ctx, in.ThreadID, in.Text, in.RequestID)
+		finish(rw, value, err)
+	})
+	mux.HandleFunc("POST /api/operations/retry", func(rw http.ResponseWriter, r *http.Request) {
+		var in struct {
+			OperationID string `json:"operation_id"`
+		}
+		if !decode(rw, r, &in) {
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
+		defer cancel()
+		value, err := w.RetryOperation(ctx, in.OperationID)
 		finish(rw, value, err)
 	})
 	mux.HandleFunc("POST /api/handoff", func(rw http.ResponseWriter, r *http.Request) {
@@ -217,6 +238,16 @@ func decode(rw http.ResponseWriter, r *http.Request, value any) bool {
 func finish(rw http.ResponseWriter, value any, err error) {
 	if err == nil {
 		reply(rw, 200, value)
+		return
+	}
+	var queued *workspace.QueuedError
+	if errors.As(err, &queued) {
+		article, _ := value.(domain.Article)
+		reply(rw, http.StatusAccepted, struct {
+			domain.Article
+			State       string `json:"state"`
+			OperationID string `json:"operation_id"`
+		}{article, "queued", queued.OperationID})
 		return
 	}
 	status := 400

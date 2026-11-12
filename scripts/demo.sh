@@ -15,14 +15,16 @@ set -euo pipefail
 HEADLESS=false
 [[ "${1:-}" == "--headless" ]] && HEADLESS=true
 
-BINARY="./spindle"
 DATA_DIR="$(mktemp -d)"
-PORT="17331"
-BASE="http://127.0.0.1:${PORT}"
+BINARY="${DATA_DIR}/spindle"
+BASE=""
 PID=""
 
 cleanup() {
-  [[ -n "$PID" ]] && kill "$PID" 2>/dev/null || true
+  if [[ -n "$PID" ]]; then
+    kill "$PID" 2>/dev/null || true
+    wait "$PID" 2>/dev/null || true
+  fi
   rm -rf "$DATA_DIR"
 }
 trap cleanup EXIT
@@ -40,14 +42,18 @@ ok "$("$BINARY" version)"
 
 # ── 1. Start demo server ──────────────────────────────────────────────────────
 step "Start demo server (local protocol lab)"
-"$BINARY" demo --addr "127.0.0.1:${PORT}" --data "$DATA_DIR" &
-PID=$!
-# Wait for the server to become ready.
-for i in $(seq 1 20); do
-  sleep 0.3
-  if curl -sf "${BASE}/api/health" > /dev/null 2>&1; then break; fi
-  if [[ $i -eq 20 ]]; then fail "server did not start within 6 s"; fi
-done
+start_gateway() {
+  "$BINARY" demo --addr "127.0.0.1:0" --data "$DATA_DIR" > "$DATA_DIR/gateway.log" 2>&1 &
+  PID=$!
+  for i in $(seq 1 20); do
+    sleep 0.3
+    kill -0 "$PID" 2>/dev/null || fail "gateway exited; see $DATA_DIR/gateway.log"
+    BASE=$(python3 -c 'import re,sys; text=open(sys.argv[1]).read(); match=re.search(r"\"workspace\":\s*\"([^\"]+)/app\"",text); print(match.group(1) if match else "")' "$DATA_DIR/gateway.log")
+    if [[ -n "$BASE" ]] && curl -sf "${BASE}/api/health" > /dev/null; then return; fi
+  done
+  fail "gateway did not become ready within 6 s"
+}
+start_gateway
 ok "server listening on ${BASE}"
 
 # ── 2. Health check ───────────────────────────────────────────────────────────
@@ -153,16 +159,11 @@ ok "archive intact: $THREAD_COUNT thread(s)"
 
 # ── 12. Restart recovery ──────────────────────────────────────────────────────
 step "Restart recovery: kill server, restart, verify cache"
-kill "$PID" 2>/dev/null; PID=""
-sleep 0.5
+kill "$PID" 2>/dev/null
+wait "$PID" 2>/dev/null || true
+PID=""
 
-"$BINARY" demo --addr "127.0.0.1:${PORT}" --data "$DATA_DIR" &
-PID=$!
-for i in $(seq 1 20); do
-  sleep 0.3
-  if curl -sf "${BASE}/api/health" > /dev/null 2>&1; then break; fi
-  if [[ $i -eq 20 ]]; then fail "server did not restart within 6 s"; fi
-done
+start_gateway
 ok "server restarted"
 
 STATE2=$(curl -sf "${BASE}/api/state" -H "X-Spindle-Client: 1")

@@ -20,6 +20,8 @@ import (
 
 const MaxArticleBytes = 64 * 1024
 
+var ErrArticleNotFound = errors.New("article not found")
+
 func EncodeArticle(a domain.Article) []byte {
 	var b bytes.Buffer
 	fmt.Fprintf(&b, "From: %s <member@spindle.local>\r\nSubject: %s\r\nNewsgroups: %s\r\nDate: %s\r\nMessage-ID: %s\r\nPath: spindle.local!not-for-mail\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\nX-Spindle-Origin: %s\r\n", mime.QEncoding.Encode("utf-8", a.Author), mime.QEncoding.Encode("utf-8", a.Subject), a.Group, a.Time.Format(time.RFC1123Z), a.ID, a.Origin)
@@ -27,7 +29,11 @@ func EncodeArticle(a domain.Article) []byte {
 		fmt.Fprintf(&b, "References: %s\r\n", strings.Join(a.References, " "))
 	}
 	if len(a.SourceIDs) > 0 {
-		fmt.Fprintf(&b, "X-Spindle-Source-IDs: %s\r\n", strings.Join(a.SourceIDs, " "))
+		b.WriteString("X-Spindle-Source-IDs:")
+		for _, id := range a.SourceIDs {
+			fmt.Fprintf(&b, "\r\n %s", id)
+		}
+		b.WriteString("\r\n")
 	}
 	b.WriteString("\r\n")
 	q := quotedprintable.NewWriter(&b)
@@ -115,7 +121,7 @@ func ValidateArticle(a domain.Article) error {
 		}
 	}
 	for _, id := range a.SourceIDs {
-		if !domain.ValidRequestID(id) {
+		if !domain.ValidSourceID(id) {
 			return errors.New("invalid source ID")
 		}
 	}
@@ -178,6 +184,39 @@ func (n NNTP) Post(ctx context.Context, a domain.Article) error {
 	}
 	n.trace("in", "240 article stored · "+a.ID)
 	return nil
+}
+
+// Article verifies an intended Message-ID directly, including after a lost
+// POST acknowledgement. A missing article is distinct from an offline server.
+func (n NNTP) Article(ctx context.Context, id string) (domain.Article, error) {
+	if !domain.ValidMessageID(id) {
+		return domain.Article{}, errors.New("invalid Message-ID")
+	}
+	p, err := n.connect(ctx)
+	if err != nil {
+		return domain.Article{}, err
+	}
+	defer p.Close()
+	n.trace("out", "ARTICLE "+id)
+	if err = p.PrintfLine("ARTICLE %s", id); err != nil {
+		return domain.Article{}, err
+	}
+	if _, _, err = p.ReadCodeLine(220); err != nil {
+		var response *textproto.Error
+		if errors.As(err, &response) && response.Code == 430 {
+			return domain.Article{}, ErrArticleNotFound
+		}
+		return domain.Article{}, err
+	}
+	raw, err := io.ReadAll(io.LimitReader(p.DotReader(), MaxArticleBytes+1))
+	if err != nil {
+		return domain.Article{}, err
+	}
+	a, err := DecodeArticle(raw)
+	if err == nil && a.ID != id {
+		return domain.Article{}, errors.New("NNTP returned a different Message-ID")
+	}
+	return a, err
 }
 
 func (n NNTP) Articles(ctx context.Context) ([]domain.Article, error) {

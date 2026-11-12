@@ -14,10 +14,10 @@ One action: **Resurrect**. Select 1–12 messages from a live IRC room, write th
 
 ```
 # start the local demo (lab IRC + NNTP fixture, fictional sample team)
-spindle demo --tui
+./spindle demo --tui
 
 # connect to real servers
-spindle serve --irc ircs://irc.example.com:6697 \
+./spindle serve --irc ircs://irc.example.com:6697 \
               --nntp nntps://news.example.com:563 \
               --nick yourname
 ```
@@ -28,7 +28,7 @@ The gateway runs at `http://127.0.0.1:7331` by default. Open `/app` in a browser
 
 ## Install
 
-**Requires Go 1.22 or later.**
+**Requires Go 1.26 or later**, matching `go.mod`. Browser development tests additionally use Node.js 20 or later; CI uses Node.js 22.
 
 ```sh
 git clone https://github.com/decionis/spindle.git
@@ -38,6 +38,16 @@ go build -o spindle ./cmd/spindle
 ```
 
 No external runtime, CGO, or system libraries are required. `modernc.org/sqlite` is a pure-Go SQLite driver included in `go.sum`.
+
+## Your first decision
+
+1. Run `./spindle demo` and open the workspace URL it prints. The guide uses a clearly labeled fictional sample team; no external messaging account is required.
+2. Choose **Choose sample messages**, or select 1–12 messages yourself. Open **Resurrect**, review the selected sources, then write a title and decision in your own words.
+3. Save the decision. Add a reply, export Markdown, or choose **Open phone simulator** to continue just that thread. **End this handoff** revokes the simulator link.
+
+Chat, decision, and per-thread reply drafts survive reloads in the same browser tab. Closing an unsent decision keeps it; **Discard draft** removes it. If a response is lost, retry the unchanged draft to check its original operation instead of creating a duplicate.
+
+Submitted archive writes are persisted before sending. An unavailable archive returns **queued**, and the gateway verifies/retries on reconnect or restart. Failed queued drafts stay visible for explicit retry. **Saved; announcement pending** means the archive succeeded while the separate chat receipt is still outstanding. In the TUI, Esc keeps a draft for the current UI session; Ctrl+X discards it.
 
 ---
 
@@ -100,20 +110,33 @@ No external runtime, CGO, or system libraries are required. `modernc.org/sqlite`
 go test ./...
 ```
 
-42 tests across 5 packages, all pass in ~5 s on a loopback fixture.
+The Go suite includes unit tests and real loopback IRC/NNTP integration tests. The complete chat → decision → reply → phone simulator → export → restart flow is in `integration_tests/`.
 
-| Package | Tests | What they cover |
-|---|---|---|
-| `internal/wire` | 5 | IRC server ID, NNTP round-trip, restart cache, missing caps, MIME/CRLF |
-| `internal/store` | 6 | Idempotent reserve, conflict detection, state transitions, delivery queue |
-| `internal/workspace` | 14 | 5-retry dedup, payload conflict, phone reply dedup, restart, handoff |
-| `internal/web` | 8 | Security headers, 403, 409, SSE, export, idempotent message |
-| `internal/media` | 14 | PNG/JPEG/GIF render, NO\_COLOR, escapes, bounds, corrupt input |
-| `internal/measure` | 5 | Cold start, Send latency, Resurrect latency, independent reader, reconnect |
+```sh
+go test ./integration_tests -count=1
+go test -race ./...
+go vet ./...
 
+# Browser journey tests; each test starts its own gateway and private fixture data.
+npm ci
+npx playwright install chromium
+npm run test:browser
+```
+
+If browser downloads are unavailable and Chrome is installed, run `PLAYWRIGHT_CHANNEL=chrome npm run test:browser`. Node and Playwright are development dependencies; the shipped gateway remains a single Go executable.
+
+| Area | Meaningful checks |
+| --- | --- |
+| Protocol and storage | Opaque IRC IDs, MIME/dot-stuffing, durable payloads, migration, workspace isolation |
+| Recovery | Lost ACK verified before repost, interrupted posting, source eviction, reconnect, separate announcement delivery |
+| Complete journey | Chat deduplication, decision/reply identity, scoped simulator, revocation, Markdown export, restart |
+| Terminal | Keyboard routing, filtered reply targets, draft retention, 80×24 and 120×36 layouts |
+| Browser | First-use guide, source review, lost-response retry, reload, per-thread drafts, offline recovery, focus, 390–1440 px layouts |
+
+Current observed results and remaining limits are in [implementation status](docs/implementation-status.md).
 ---
 
-## Measured performance (loopback lab, Apple M-series)
+## Earlier performance measurements (loopback lab, Apple M-series)
 
 | Metric | Observed | Target |
 |---|---|---|
@@ -122,7 +145,7 @@ go test ./...
 | Resurrect latency (NNTP post + refresh) | ~29 ms | < 2 s |
 | Independent NNTP reader | ✓ confirmed | article readable |
 
-> Targets are design goals, not performance claims. These are loopback measurements. Run `go test ./internal/measure/... -v` to reproduce.
+> Targets are design goals, not performance claims. These are earlier loopback measurements; the current review does not refresh this benchmark table. Run `go test ./internal/measure/... -v` to reproduce.
 
 ---
 
@@ -179,6 +202,7 @@ Kiro wrote `TestMeasure_IndependentNNTPReader`: a bare `wire.NNTP` client (not g
 
 ```
 cmd/spindle/        — entry point: demo, serve, tui, snapshot, export, ascii
+integration_tests/  — full protocol journey and Playwright browser tests
 internal/
   domain/           — portable model: Message, Article, Thread, Handoff
   wire/             — IRC (IRCv3 + CAP) and NNTP adapters
