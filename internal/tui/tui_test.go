@@ -79,8 +79,9 @@ func TestDraftCancelResumeAndFailedRetryKeepIdentity(t *testing.T) {
 	m, _ = key(m, tea.KeyEscape, "")
 	m, _ = key(m, tea.KeyTab, "")
 	m = press(m, "h")
-	next, _ = m.Update(actionMsg{mode: "handoff", body: []byte(`{"id":"ticket-id"}`)})
+	next, _ = m.Update(actionMsg{mode: "handoff", body: []byte(`{"id":"ticket-id","thread_id":"<newer@spindle.local>"}`)})
 	m = next.(model)
+	m, _ = key(m, tea.KeyEscape, "") // Return from the phone-link view.
 	m = press(m, "c")
 	if m.buffer != "återförsök 🌱" {
 		t.Fatal("handoff erased unrelated chat draft")
@@ -101,7 +102,7 @@ func TestDecisionDraftKeepsSourcesAndQueuedIsNotSaved(t *testing.T) {
 	if m.mode != "summary" || m.title != "Keep retries safe" || m.requestID != id || len(m.sourceIDs) != 1 {
 		t.Fatal("decision draft changed after closing")
 	}
-	next, _ := m.Update(actionMsg{mode: "resurrect", body: []byte(`{"state":"queued"}`)})
+	next, _ := m.Update(actionMsg{mode: "resurrect", body: []byte(`{"id":"<queued@test>","state":"queued"}`)})
 	m = next.(model)
 	if !strings.Contains(m.notice, "Queued") || strings.Contains(m.notice, "saved") {
 		t.Fatalf("misleading queued state: %s", m.notice)

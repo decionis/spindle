@@ -2,6 +2,12 @@
 
 Updated 12 November 2026.
 
+## Terminal alignment with the design PDF
+
+The terminal now follows PDF pages 8 and 14–16: the room/live/decision layout, shared palette, text focus and saved-source cues, retained selected context above the editor, cursor editing, explicit multiline chat, title/body navigation, scoped handoff confirmation and private Markdown export. Drafts remain visible during a pending send; source previews survive live-cache eviction and terminal restart. Queued, checking, saved-with-announcement-pending, offline and revoked states remain distinct.
+
+The expanded actual PTY journey covers 80×24 and 120×36 in color and ASCII/NO_COLOR, including three retained sources, two replies, export and gateway restart. [Terminal verification](terminal-verification.md) records the commands, captures and evidence limits.
+
 ## Follow-up 5/5 — durable client recovery and terminal verification
 
 Own-message receipts and received source context now persist in SQLite independently of the 200-message live window. Kept terminal drafts persist in a private file bound to the gateway and workspace, including the original retry ID, selected sources and reply target. Submission waits for local persistence; truncated acknowledgements retain an immutable retry draft. Old outbox rows without payloads can confirm the original NNTP article or restore a supplied original whose legacy hash matches.
@@ -10,7 +16,7 @@ The actual PTY journey found and fixed an immediate-save/reply race. It checks 8
 
 Browser checks now include axe audits and explicit Telegram confirmation/uncertain-delivery retry. They found and fixed an invalid ARIA label, keyboard-inaccessible scrolling regions and lost focus when a background reply replaced a dialog's originating button. All 14 browser journeys pass (27.6 seconds), as do the actual PTY journey, Go race suite, vet, headless demo and independent Ergo/INN2 checks. Current browser/terminal evidence and their limits are recorded in the verification guide; the CI workflow runs both on every PR.
 
-The baseline and first four follow-ups have passed hosted CI. These are stacked review changesets; they have not been merged. See [five-PR work split](remaining-work.md).
+The baseline and all five follow-ups passed hosted CI and are integrated into `master`. See [five-PR work split](remaining-work.md).
 
 ## Follow-up 4/5 — incremental archive
 
@@ -177,7 +183,7 @@ Run: `go test ./internal/wire/... -v -timeout 30s` — all 5 tests pass in ~1 s.
 ### Remaining P3 gaps
 
 - Resolved: Bubble Tea Update/View can be tested without a TTY; keyboard target, draft and layout tests were added.
-- No multi-width layout capture (80×24 and 120×36 correctness requires visual inspection)
+- Resolved: real 80×24 and 120×36 PTY captures, including selected-context composition, were visually compared with the PDF. The current harness also interprets the terminal’s scrolling-region commands and cell background colors.
 - Browser focus and journey coverage added with Playwright; see current verification results.
 - Browser checks cover primary control bounds at 390, 768, 1280 and 1440 px; independent accessibility review remains open.
 

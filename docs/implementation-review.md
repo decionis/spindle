@@ -29,7 +29,7 @@ Run `go build -o bin/spindle ./cmd/spindle`, then `./bin/spindle demo`. Open the
 6. Open the local phone simulator, reply to the selected thread, end the handoff and export Markdown.
 7. Restart the gateway using the same data directory; confirmed articles, tickets and submitted operations retain their identity.
 
-The browser's unsubmitted drafts live in session storage. The gateway's submitted operations live in the private SQLite outbox. The terminal keeps unsubmitted drafts in its running UI session. Those are separate lifetimes, and the interface/documentation identifies them.
+The browser's unsubmitted drafts live in session storage. The gateway's submitted operations live in the private SQLite outbox. The terminal now keeps unsubmitted drafts in a private file bound to the gateway and workspace, including both decision fields and selected source snapshots; see [client recovery](client-recovery.md). Those are separate lifetimes, and the interface/documentation identifies them.
 
 ## Verification commands
 

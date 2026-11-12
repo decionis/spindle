@@ -1,0 +1,172 @@
+package tui
+
+import (
+	"slices"
+
+	tea "charm.land/bubbletea/v2"
+	"spindle.local/spindle/internal/domain"
+)
+
+func (m *model) navigate(key string) {
+	switch key {
+	case "tab":
+		m.pane = 1 - m.pane
+		if m.pane == 0 && m.liveFollow {
+			m.cursor = max(0, len(m.state.Messages)-1)
+			m.unread = 0
+		}
+	case "down", "j", "up", "k", "home", "end":
+		delta := 1
+		if key == "up" || key == "k" {
+			delta = -1
+		}
+		if m.pane == 0 {
+			index := m.cursor + delta
+			if key == "home" {
+				index = 0
+			}
+			if key == "end" {
+				index = len(m.state.Messages) - 1
+			}
+			m.positionLive(index)
+			m.liveFollow = m.cursor == len(m.state.Messages)-1
+			if m.liveFollow {
+				m.unread = 0
+			}
+		} else {
+			m.threadCursor = max(0, min(m.threadCursor+delta, len(m.filteredThreads())-1))
+			if key == "home" {
+				m.threadCursor = 0
+			}
+			if key == "end" {
+				m.threadCursor = max(0, len(m.filteredThreads())-1)
+			}
+			m.detailOffset = 0
+		}
+	case "pgdown", "pgup":
+		step := max(1, m.panelHeight()-7)
+		if key == "pgup" {
+			step = -step
+		}
+		if m.decisionInput() {
+			m.contextOffset = max(0, m.contextOffset+step)
+		} else if m.pane == 1 {
+			m.detailOffset = max(0, m.detailOffset+step)
+		} else {
+			m.scrollLive(step)
+		}
+	}
+}
+
+func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
+	m.navigate(key)
+	switch key {
+	case "q":
+		return m, tea.Quit
+	case "space", " ":
+		if m.pane == 0 && m.cursor >= 0 && m.cursor < len(m.state.Messages) {
+			item := m.state.Messages[m.cursor]
+			if m.selected[item.ID] {
+				delete(m.selected, item.ID)
+				m.selectedContext = slices.DeleteFunc(m.selectedContext, func(old domain.Message) bool { return old.ID == item.ID })
+			} else if len(m.selected) < 12 {
+				_, offsets, _, start := m.liveViewport()
+				if m.liveFollow && m.cursor < len(offsets) {
+					m.liveOffset = start - offsets[m.cursor]
+				}
+				if m.selected == nil {
+					m.selected = map[string]bool{}
+				}
+				m.selected[item.ID] = true
+				m.selectedContext = append(m.selectedContext, item)
+				m.liveFollow = false
+			} else {
+				m.notice = "12 sources selected. Clear one with Space before adding another."
+			}
+		}
+	case "c":
+		m.input("chat")
+	case "r":
+		if len(m.selected) == 0 && m.drafts["decision"].mode == "" {
+			m.notice = "Select 1–12 messages with Space, then press r."
+		} else {
+			m.input("title")
+		}
+	case "a":
+		if t := m.active(); t != nil && !t.MissingRoot {
+			m.input("reply")
+		} else {
+			m.notice = "Select an available decision before replying."
+		}
+	case "h":
+		if t := m.active(); t != nil && !t.MissingRoot {
+			m.overlay, m.overlayTarget, m.overlayTitle, m.overlayOffset = "handoff", t.Root.ID, t.Root.Subject, 0
+			m.notice = ""
+		} else {
+			m.notice = "Select an available decision before creating a handoff."
+		}
+	case "p":
+		if m.ticket != "" && !m.state.Hosted {
+			m.input("phone")
+		} else {
+			m.notice = "Press h on a decision to create a local phone handoff."
+		}
+	case "s":
+		m.showSources = !m.showSources
+		m.detailOffset = 0
+	case "e":
+		if t := m.active(); t != nil && !t.MissingRoot {
+			m.overlay, m.overlayTarget, m.overlayTitle, m.exportPath, m.overlayOffset = "export", t.Root.ID, t.Root.Subject, "", 0
+			m.busy, m.busyMode = true, "export"
+			return m, m.exportThread(t.Root.ID)
+		}
+	case "/":
+		m.input("search")
+	case "?":
+		m.overlay, m.overlayOffset = "help", 0
+	case "esc":
+		m.selected, m.selectedContext = map[string]bool{}, nil
+		m.filter = ""
+		m.detailOffset, m.liveOffset = 0, 0
+		m.notice = "Selection and search cleared. Kept drafts are unchanged."
+	}
+	return m, nil
+}
+
+func (m model) overlayKey(key string) (tea.Model, tea.Cmd) {
+	if key == "esc" {
+		m.overlay = ""
+		return m, nil
+	}
+	if key == "pgup" {
+		m.overlayOffset = max(0, m.overlayOffset-max(1, m.panelHeight()-7))
+	}
+	if key == "pgdown" {
+		m.overlayOffset += max(1, m.panelHeight()-7)
+	}
+	if m.busy {
+		return m, nil
+	}
+	switch m.overlay {
+	case "handoff":
+		if key == "enter" {
+			m.busy, m.busyMode = true, "handoff"
+			return m, m.post("/api/handoff", map[string]string{"thread_id": m.overlayTarget}, "handoff")
+		}
+	case "handoff-link":
+		if key == "p" && !m.state.Hosted {
+			m.overlay = ""
+			m.input("phone")
+		}
+		if key == "x" && m.ticket != "" {
+			m.busy, m.busyMode = true, "revoke"
+			return m, m.post("/api/handoff/revoke", map[string]string{"ticket_id": m.ticket}, "revoke")
+		}
+	case "export":
+		if key == "enter" && m.exportPath == "" {
+			m.busy, m.busyMode = true, "export"
+			return m, m.exportThread(m.overlayTarget)
+		}
+	}
+	return m, nil
+}

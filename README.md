@@ -58,9 +58,11 @@ go build -o bin/spindle ./cmd/spindle
 bin/spindle demo --tui --addr 127.0.0.1:0 --data work/terminal-demo-live
 ```
 
-At 120×36 cells the TUI shows room navigation, live messages and the decision pane. At 80×24 it shows one pane with a visible Tab switch. Use j/k or arrows to move, Space to select sources, r to write a decision, a to reply, h for handoff, / to search, and Ctrl+C to exit. Ordinary letters type while a composer is active; Esc keeps its draft. PageUp/PageDown scroll decision details and sources.
+At 120×36 cells the TUI follows the PDF’s room rail, live messages and decision pane. At 80×24 it shows one pane with a visible Tab switch. Use j/k or arrows to move, Space to select sources, c to chat, r to write a decision, a to reply, h to review a handoff, / to search, and Ctrl+C to exit. Home/End move to the first/latest message; PageUp/PageDown scroll the focused conversation or source context.
 
-Set `NO_COLOR=1 SPINDLE_ASCII=1` for plain terminal output. To connect a separate TUI to a running gateway, use `bin/spindle tui --url http://127.0.0.1:7331`; `--drafts /private/path/drafts.json` selects its draft file. The [terminal verification guide](docs/terminal-verification.md) maps the real PTY run to `brief.design.md` and explains the generated captures.
+While composing, ordinary letters type and arrows edit at the cursor. Ctrl+J inserts a newline (Shift+Enter also works when supported by the terminal). Tab switches a decision’s title/body while its selected sources stay visible. Enter submits; Esc keeps the draft. A handoff requires Enter after reviewing its destination and scope. Press e on a decision to save a private Markdown export; the TUI shows its path.
+
+Set `NO_COLOR=1 SPINDLE_ASCII=1` for plain terminal output. To connect a separate TUI to a running gateway, use `bin/spindle tui --url http://127.0.0.1:7331`; `--drafts /private/path/drafts.json` selects its draft file. The [terminal verification guide](docs/terminal-verification.md) maps the real PTY run to `brief.design.pdf` and explains the generated captures.
 
 ---
 
@@ -148,7 +150,7 @@ If browser downloads are unavailable and Chrome is installed, run `PLAYWRIGHT_CH
 | Protocol and storage | Opaque IRC IDs, MIME/dot-stuffing, durable payloads, migration, workspace isolation |
 | Recovery | Lost ACK verified before repost, interrupted posting, durable chat/source receipts after eviction, legacy original-hash restoration, separate announcement delivery |
 | Complete journey | Chat deduplication, decision/reply identity, scoped simulator, revocation, Markdown export, restart |
-| Terminal | Actual PTY journey, private draft restart, malformed acknowledgements, immediate replies, resize, ASCII/NO_COLOR, scrolling, gateway restart and Ctrl+C |
+| Terminal | Actual PTY journey, selected source previews, Unicode cursor editing, multiline retry, private draft restart/export, handoff confirmation, malformed acknowledgements, resize, ASCII/NO_COLOR and gateway restart |
 | Browser | First-use guide, source review, retries, per-thread drafts, offline recovery, hosted sessions, Telegram confirmation, focus, axe accessibility checks, 390–1440 px layouts |
 
 Current observed results and remaining limits are in [implementation status](docs/implementation-status.md).

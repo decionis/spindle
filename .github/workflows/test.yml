@@ -35,9 +35,10 @@ jobs:
       - run: python -m pip install -r scripts/terminal-requirements.txt
       - run: python scripts/test-terminal.py
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
           name: journey-test-results
+          retention-days: 7
           path: |
             test-results/
             work/terminal-demo/

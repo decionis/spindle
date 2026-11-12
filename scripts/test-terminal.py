@@ -14,6 +14,7 @@ import pty
 import re
 import select
 import signal
+import stat
 import struct
 import subprocess
 import tempfile
@@ -32,6 +33,29 @@ OUTPUT.mkdir(parents=True, exist_ok=True)
 ENV = dict(os.environ)
 for key in ("SPINDLE_ACCESS_TOKEN", "SPINDLE_CA_CERT"):
     ENV.pop(key, None)
+
+
+class TerminalScreen(pyte.Screen):
+    # Bubble Tea uses standard CSI S/T scrolling within DECSTBM margins.
+    # pyte 0.8.2 omits these two commands; ignoring them leaves stale cells.
+    def scroll_up(self, count=1):
+        y = self.cursor.y
+        self.cursor.y = (self.margins.bottom if self.margins else self.lines-1)
+        for _ in range(min(count or 1, self.lines)):
+            self.index()
+        self.cursor.y = y
+
+    def scroll_down(self, count=1):
+        y = self.cursor.y
+        self.cursor.y = (self.margins.top if self.margins else 0)
+        for _ in range(min(count or 1, self.lines)):
+            self.reverse_index()
+        self.cursor.y = y
+
+
+class TerminalStream(pyte.Stream):
+    csi = dict(pyte.Stream.csi, S="scroll_up", T="scroll_down")
+    events = pyte.Stream.events | frozenset(("scroll_up", "scroll_down"))
 
 
 class Gateway:
@@ -69,8 +93,8 @@ class Gateway:
 class Terminal:
     def __init__(self, url, drafts, width=80, height=24, plain=True):
         self.width, self.height = width, height
-        self.screen = pyte.Screen(width, height)
-        self.stream = pyte.Stream(self.screen)
+        self.screen = TerminalScreen(width, height)
+        self.stream = TerminalStream(self.screen)
         self.decoder = codecs.getincrementaldecoder("utf8")("replace")
         self.raw = bytearray()
         self.closed = False
@@ -84,7 +108,7 @@ class Terminal:
         if self.pid == 0:
             os.execve(str(BINARY), [str(BINARY), "tui", "--url", url, "--drafts", str(drafts)], env)
         self.resize(width, height)
-        self.expect("[LIVE]")
+        self.expect("#build-room")
 
     @property
     def text(self):
@@ -138,13 +162,25 @@ class Terminal:
         font_path = next((p for p in candidates if Path(p).exists()), None)
         font = ImageFont.truetype(font_path, 16) if font_path else ImageFont.load_default(size=16)
         cell_width, cell_height = 10, 23
-        image = Image.new("RGB", (self.width*cell_width+32, self.height*cell_height+32), "#101814")
+        image = Image.new("RGB", (self.width*cell_width+32, self.height*cell_height+32), "#0e171a")
         draw = ImageDraw.Draw(image)
-        colors = {"default":"#d8e1db", "black":"#101814", "white":"#eeeeee", "green":"#9ab476", "yellow":"#dcca89", "magenta":"#c8b8ee", "cyan":"#83bfc2", "red":"#dd8980", "blue":"#90aeca"}
+        colors = {"black":"#0e171a", "white":"#e8eee5", "green":"#c3f58a", "yellow":"#f0bd89", "magenta":"#c8b8ee", "cyan":"#83bfc2", "red":"#dd8980", "blue":"#90aeca"}
+        def cell_color(value, fallback):
+            return colors.get(value, "#"+value if re.fullmatch(r"[0-9a-fA-F]{6}", value) else fallback)
+        def cell_colors(char):
+            foreground = cell_color(char.fg, "#e8eee5")
+            background = cell_color(char.bg, "#0e171a")
+            return (background, foreground) if char.reverse else (foreground, background)
+        # Paint backgrounds first so the following cell cannot erase a wide glyph.
+        for row in range(self.height):
+            for column in range(self.width):
+                _, background = cell_colors(self.screen.buffer[row][column])
+                x, y = 16+column*cell_width, 16+row*cell_height
+                draw.rectangle((x, y, x+cell_width-1, y+cell_height-1), fill=background)
         for row in range(self.height):
             for column in range(self.width):
                 char = self.screen.buffer[row][column]
-                foreground = colors.get(char.fg, "#"+char.fg if re.fullmatch(r"[0-9a-fA-F]{6}",char.fg) else "#d8e1db")
+                foreground, _ = cell_colors(char)
                 draw.text((16+column*cell_width,16+row*cell_height),char.data,font=font,fill=foreground)
         image.save(OUTPUT / f"{name}.png")
 
@@ -183,79 +219,148 @@ def wait_state(gateway, terminal, predicate):
 
 def main():
     with tempfile.TemporaryDirectory(prefix="spindle-terminal-") as directory:
-        data=Path(directory)/"workspace"
-        drafts=Path(directory)/"drafts.json"
-        gateway=Gateway(data)
-        terminal=None
+        data = Path(directory)/"workspace"
+        drafts = Path(directory)/"drafts.json"
+        gateway = Gateway(data)
+        terminal = None
         try:
-            terminal=Terminal(gateway.url,drafts)
+            terminal = Terminal(gateway.url, drafts)
             terminal.expect("mira")
+            terminal.expect("[LIVE]")
             terminal.capture("terminal-80x24")
             assert not any(c in terminal.text for c in "╭╮╰╯█")
             assert b"38;2" not in terminal.raw and b"48;2" not in terminal.raw
+
+            # Ordinary command letters, cursor insertion, and explicit newline.
             terminal.send("c")
-            draft="crha/ remain ordinary text"
-            terminal.send(draft)
+            draft = "crha/ remain ordinary text"
+            terminal.send(draft + "\nSecond line")
+            terminal.send("\x1b[H")
+            terminal.send("Edited: ")
+            terminal.send("\x1b[F")
+            second_line = "Edited: Second line"
             terminal.expect(draft)
+            terminal.expect(second_line)
             terminal.send("\x1b")
             terminal.expect("Draft kept")
             terminal.stop()
-            terminal=Terminal(gateway.url,drafts)
+            terminal = Terminal(gateway.url, drafts)
             terminal.send("c")
             terminal.expect(draft)
+            terminal.expect(second_line)
             terminal.send("\r")
-            wait_state(gateway,terminal,lambda s:sum(m["text"]==draft for m in s["messages"])==1)
-            terminal.send(" j r")
+            wait_state(gateway, terminal, lambda s: all(sum(m["text"] == line for m in s["messages"]) == 1 for line in (draft, second_line)))
+            terminal.expect("2 message lines delivered")
+
+            # Begin on the decision pane; composing must bring sources into view.
+            terminal.send("\x1b[H j j \tr")
             terminal.expect("Decision title")
-            terminal.send("Terminal demo decision\r")
+            terminal.expect("SELECTED CONTEXT")
+            terminal.expect("3 sources")
+            terminal.send("Keep deploy retries idempotent\r")
             terminal.expect("Decision and why")
-            terminal.send("Keep the original key across retries.\r")
-            state=wait_state(gateway,terminal,lambda s:any(t["root"]["subject"]=="Terminal demo decision" for t in s["threads"]))
-            root=next(t["root"] for t in state["threads"] if t["root"]["subject"]=="Terminal demo decision")
-            terminal.expect("Decision resurrected")
+            terminal.send("Reuse the original key.\nThree attempts with backoff.")
+            terminal.send("\t")
+            terminal.expect("Decision title")
+            terminal.send("\t")
+            terminal.expect("Three attempts with backoff.")
+            terminal.capture("terminal-compose-80x24")
+            terminal.resize(120, 36)
+            terminal.expect("ROOMS")
+            terminal.expect("SELECTED CONTEXT")
+            terminal.capture("terminal-compose-120x36-ascii")
+
+            # Pause only this isolated gateway to inspect a real pending request.
+            os.kill(gateway.process.pid, signal.SIGSTOP)
+            try:
+                terminal.send("\r")
+                terminal.expect("Saving decision")
+                terminal.expect("Three attempts with backoff.")
+                terminal.expect("SELECTED CONTEXT")
+                terminal.capture("terminal-pending-120x36-ascii")
+            finally:
+                os.kill(gateway.process.pid, signal.SIGCONT)
+            state = wait_state(gateway, terminal, lambda s: any(t["root"]["subject"] == "Keep deploy retries idempotent" for t in s["threads"]))
+            root = next(t["root"] for t in state["threads"] if t["root"]["subject"] == "Keep deploy retries idempotent")
+            assert len(root["source_ids"]) == 3
+            terminal.expect("Decision saved")
             terminal.send("aA terminal reply remains attached.\r")
-            wait_state(gateway,terminal,lambda s:len(s["threads"][0]["replies"])==1)
+            wait_state(gateway, terminal, lambda s: len(s["threads"][0]["replies"]) == 1)
+            terminal.expect("Reply saved")
+
+            # Reviewing or cancelling a handoff must not create one.
             terminal.send("h")
-            terminal.expect("Phone simulator")
+            terminal.expect("CONTINUE THIS DECISION")
+            terminal.expect("Local phone simulator")
+            assert not gateway.state()["handoffs"]
+            terminal.send("\x1b")
+            assert not gateway.state()["handoffs"]
+            terminal.send("h\r")
+            terminal.expect("LOCAL PHONE SIMULATOR")
+            terminal.expect("/phone?ticket=")
             terminal.send("pTerminal simulator continuation.\r")
-            wait_state(gateway,terminal,lambda s:len(s["threads"][0]["replies"])==2)
-            terminal.resize(120,36)
-            terminal.expect("WORKSPACE")
+            wait_state(gateway, terminal, lambda s: len(s["threads"][0]["replies"]) == 2)
+            terminal.expect("Reply saved")
             terminal.capture("terminal-resized-120x36-ascii")
             terminal.stop()
-            terminal=Terminal(gateway.url,drafts,120,36,plain=False)
+
+            terminal = Terminal(gateway.url, drafts, 120, 36, plain=False)
+            terminal.send("\x1b[H j j ")
+            terminal.expect("[saved]")
+            terminal.expect("Keep deploy retries idempotent")
+            terminal.capture("terminal-120x36")
+            terminal.send("rKeep the decision context visible\rA new draft keeps selected sources in view.")
+            terminal.expect("SELECTED CONTEXT")
+            terminal.capture("terminal-compose-120x36")
+            terminal.resize(80, 24)
+            terminal.expect("SELECTED CONTEXT")
+            terminal.expect("A new draft keeps selected sources in view.")
+            terminal.capture("terminal-compose-80x24-color")
+            terminal.send("\x1b")
+            terminal.resize(120, 36)
             terminal.send("\t")
             terminal.expect("* DECISIONS")
-            terminal.expect("Terminal demo decision")
-            terminal.capture("terminal-120x36")
             terminal.send("s")
-            for _ in range(3):
-                if "ORIGINAL CONVERSATION" in terminal.text:
-                    break
-                terminal.send("\x1b[6~")
             terminal.expect("ORIGINAL CONVERSATION")
+            terminal.send("\x1b[6~")
+            terminal.capture("terminal-sources-120x36")
             terminal.send("e")
-            terminal.expect("Export:")
-            with urllib.request.urlopen(gateway.url+"/api/export?id="+urllib.parse.quote(root["id"])) as response:
-                markdown=response.read().decode()
+            terminal.expect("Saved on this device:")
+            terminal.capture("terminal-export-120x36")
+            exported = list((drafts.parent/"exports").glob("*.md"))
+            assert len(exported) == 1
+            assert stat.S_IMODE(exported[0].stat().st_mode) == 0o600
+            markdown = exported[0].read_text()
             assert root["id"] in markdown and "Terminal simulator continuation." in markdown
-            terminal.send("/terminal demo\r")
-            terminal.expect("Terminal demo decision")
-            port=gateway.port
+            assert "A terminal reply remains attached." in markdown
+            assert "Context from #build-room" in markdown
+            assert "Could that deploy twice?" in markdown and "idempotency key" in markdown
+            terminal.send("\x1b")
+            terminal.send("/keep deploy\r")
+            terminal.expect("Search: keep deploy")
+
+            port = gateway.port
+            terminal.send("cDraft through disconnect")
             gateway.stop()
             terminal.expect("Workspace offline")
-            terminal.send("cDraft through disconnect")
             terminal.expect("Draft through disconnect")
-            gateway=Gateway(data,port)
+            terminal.capture("terminal-offline-120x36")
+            gateway = Gateway(data, port)
             terminal.pump(1.5)
             terminal.expect("Draft through disconnect")
+            assert not any(m["text"] == "Draft through disconnect" for m in gateway.state()["messages"])
             terminal.send("\r")
-            state=wait_state(gateway,terminal,lambda s:any(m["text"]=="Draft through disconnect" for m in s["messages"]))
-            thread=next(t for t in state["threads"] if t["root"]["id"]==root["id"])
-            assert len(thread["replies"])==2
-            report={"result":"PASS","sizes":["80x24 ASCII + NO_COLOR","resize to 120x36","120x36 color"],"root_id":root["id"],"replies":len(thread["replies"]),"checks":["ordinary compose keys","draft restart","source selection","decision","reply","phone simulator","source scrolling","export","search","gateway disconnect/restart","Ctrl+C cleanup"]}
-            (OUTPUT/"report.json").write_text(json.dumps(report,indent=2)+"\n")
-            print(json.dumps(report,indent=2))
+            state = wait_state(gateway, terminal, lambda s: any(m["text"] == "Draft through disconnect" for m in s["messages"]))
+            thread = next(t for t in state["threads"] if t["root"]["id"] == root["id"])
+            assert len(thread["replies"]) == 2
+            report = {
+                "result": "PASS",
+                "sizes": ["80x24 ASCII + NO_COLOR", "resize to 120x36", "120x36 color", "80x24 color compose"],
+                "root_id": root["id"], "sources": len(root["source_ids"]), "replies": len(thread["replies"]),
+                "checks": ["ordinary compose keys", "cursor insertion", "explicit multiline chat", "draft restart", "selected context in composer", "decision title/body navigation", "pending draft visibility", "saved source markers", "reply", "handoff review/cancel/confirm", "phone simulator", "source scrolling", "private Markdown export", "search", "gateway disconnect/restart", "Ctrl+C cleanup"],
+            }
+            (OUTPUT/"report.json").write_text(json.dumps(report, indent=2)+"\n")
+            print(json.dumps(report, indent=2))
         finally:
             if terminal is not None:
                 terminal.stop()
