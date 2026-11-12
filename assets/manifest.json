@@ -1,0 +1,89 @@
+{
+  "version": "1.0",
+  "date": "2026-11-12",
+  "status": "Original design assets; mockups are intended behavior, not validated application screenshots.",
+  "contrast": {
+    "body_on_ink": 15.39,
+    "muted_on_ink": 7.9,
+    "primary_button": 14.49,
+    "violet_on_ink": 9.99
+  },
+  "files": [
+    {
+      "path": "assets/README.md",
+      "bytes": 3411
+    },
+    {
+      "path": "assets/brand/brand-board.svg",
+      "bytes": 6222
+    },
+    {
+      "path": "assets/brand/favicon.svg",
+      "bytes": 1314
+    },
+    {
+      "path": "assets/brand/social-card.svg",
+      "bytes": 3443
+    },
+    {
+      "path": "assets/brand/spindle-logo-ink.svg",
+      "bytes": 1510
+    },
+    {
+      "path": "assets/brand/spindle-logo.svg",
+      "bytes": 1514
+    },
+    {
+      "path": "assets/brand/spindle-mark-ink.svg",
+      "bytes": 1141
+    },
+    {
+      "path": "assets/brand/spindle-mark.svg",
+      "bytes": 1143
+    },
+    {
+      "path": "assets/brand/tokens.css",
+      "bytes": 514
+    },
+    {
+      "path": "assets/brand/tokens.json",
+      "bytes": 727
+    },
+    {
+      "path": "assets/design/architecture.svg",
+      "bytes": 11571
+    },
+    {
+      "path": "assets/design/lifecycle.svg",
+      "bytes": 7967
+    },
+    {
+      "path": "assets/design/media-pipeline.svg",
+      "bytes": 8704
+    },
+    {
+      "path": "assets/design/sharing-pipeline.svg",
+      "bytes": 8746
+    },
+    {
+      "path": "assets/design/ui-phone.svg",
+      "bytes": 13817
+    },
+    {
+      "path": "assets/design/ui-terminal.svg",
+      "bytes": 6760
+    },
+    {
+      "path": "assets/design/ui-website.svg",
+      "bytes": 8148
+    },
+    {
+      "path": "assets/design/ui-workspace.svg",
+      "bytes": 14018
+    },
+    {
+      "path": "assets/index.html",
+      "bytes": 6337
+    }
+  ]
+}

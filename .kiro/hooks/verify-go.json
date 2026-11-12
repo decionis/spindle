@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Verify the Go phase before handoff",
+      "description": "Prepared configuration. Disabled during the documentation phase; verify and enable in the installed Kiro version when implementation resumes.",
+      "enabled": false,
+      "trigger": "Stop",
+      "timeout": 60,
+      "action": {
+        "type": "command",
+        "command": "go test ./... && go vet ./..."
+      }
+    }
+  ]
+}

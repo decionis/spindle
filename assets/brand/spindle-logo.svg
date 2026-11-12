@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg role="img" aria-label="spindle-logo" width="320" height="82" preserveAspectRatio="xMinYMin meet" viewBox="0 0 320 82" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="320" height="82"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-82)" style="clip-path: url(#clip)">
+		<g transform="">
+			<path d="M 19 67.333333 L 39.583333 67.333333 C 71.25 67.333333 71.25 42 39.583333 42 L 19 42 C -3.166667 42 -3.166667 16.666667 19 16.666667 L 57 16.666667 M 19 67.333333 L 19 16.666667 M 57 67.333333 L 57 16.666667 " style="stroke: rgb(76%,96%,54%); stroke-linecap: round; stroke-width: 5.066666666666666; fill: none; fill-rule: evenodd;"/>
+			<circle cx="19.0" cy="42.0" r="5.858333333333333" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<circle cx="57.0" cy="42.0" r="5.858333333333333" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="91" y="22.160000000000004" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 51px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,44) scale(1,-1)">spindle</text>
+		</g>
+	</g>
+</svg>

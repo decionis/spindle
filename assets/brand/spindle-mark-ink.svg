@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg role="img" aria-label="spindle-mark-ink" width="48" height="48" preserveAspectRatio="xMinYMin meet" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="48" height="48"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-48)" style="clip-path: url(#clip)">
+		<g transform="">
+			<path d="M 12 40 L 25 40 C 45 40 45 24 25 24 L 12 24 C -2 24 -2 8 12 8 L 36 8 M 12 40 L 12 8 M 36 40 L 36 8 " style="stroke: rgb(5%,9%,10%); stroke-linecap: round; stroke-width: 3.2; fill: none; fill-rule: evenodd;"/>
+			<circle cx="12.0" cy="24.0" r="3.7" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<circle cx="36.0" cy="24.0" r="3.7" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+		</g>
+	</g>
+</svg>

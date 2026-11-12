@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg role="img" aria-label="Spindle target architecture" width="1200" height="650" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1200 650" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="1200" height="650"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-650)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="0" width="1200" height="650" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<text x="40" y="612.24" style="font-family: DejaVu Sans Mono, monospace; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,1224) scale(1,-1)">ONE PERSONAL GATEWAY / INDEPENDENT PROTOCOL SERVICES</text>
+			<rect x="40" y="385" width="230" height="120" rx="10" ry="10" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="60" y="467.52" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 22px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,935) scale(1,-1)">Terminal UI</text>
+			<text x="60" y="437.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,874) scale(1,-1)">Keyboard-first live room</text>
+			<text x="60" y="415.2" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,830) scale(1,-1)">and decision reading.</text>
+			<rect x="40" y="210" width="230" height="120" rx="10" ry="10" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="60" y="292.52" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 22px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,585) scale(1,-1)">Browser / phone</text>
+			<text x="60" y="262.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,524) scale(1,-1)">Accessible reading,</text>
+			<text x="60" y="240.20000000000002" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,480) scale(1,-1)">drafting and</text>
+			<text x="60" y="218.00000000000003" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,436) scale(1,-1)">selected-thread handoff.</text>
+			<rect x="380" y="170" width="370" height="365" rx="12" ry="12" style="stroke: rgb(37%,45%,30%); stroke-linecap: butt; stroke-width: 1; fill: rgb(13%,18%,17%); fill-rule: evenodd;"/>
+			<path d="M 414.5 506.333333 L 426.958333 506.333333 C 446.125 506.333333 446.125 491 426.958333 491 L 414.5 491 C 401.083333 491 401.083333 475.666667 414.5 475.666667 L 437.5 475.666667 M 414.5 506.333333 L 414.5 475.666667 M 437.5 506.333333 L 437.5 475.666667 " style="stroke: rgb(76%,96%,54%); stroke-linecap: round; stroke-width: 3.066666666666667; fill: none; fill-rule: evenodd;"/>
+			<circle cx="414.5" cy="491.0" r="3.545833333333334" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<circle cx="437.5" cy="491.0" r="3.545833333333334" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="461" y="477.4208" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 35.88px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,954) scale(1,-1)">spindle</text>
+			<rect x="636" y="478" width="84.2255859375" height="24" rx="4" ry="4" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="645" y="486.76" style="font-family: DejaVu Sans Mono, monospace; font-size: 11px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,973) scale(1,-1)">GO GATEWAY</text>
+			<path d="M 403,432 L 727,432 Z" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="407" y="403.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 16px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,807) scale(1,-1)">Commands + authenticated identity</text>
+			<path d="M 403,375 L 727,375 Z" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="407" y="346.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 16px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,693) scale(1,-1)">Operation ledger + pending state</text>
+			<path d="M 403,318 L 727,318 Z" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="407" y="289.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 16px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,579) scale(1,-1)">Source provenance + reply mapping</text>
+			<path d="M 403,261 L 727,261 Z" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="407" y="232.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 16px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,465) scale(1,-1)">Connection supervisors</text>
+			<rect x="865" y="452" width="295" height="120" rx="10" ry="10" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<circle cx="889" cy="542" r="4" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="904" y="534.68" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 23px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,1069) scale(1,-1)">IRCv3</text>
+			<text x="887" y="494.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,988) scale(1,-1)">Live messages / server receipts</text>
+			<rect x="865" y="265" width="295" height="120" rx="10" ry="10" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<circle cx="889" cy="355" r="4" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(78%,72%,93%); fill-rule: evenodd;"/>
+			<text x="904" y="347.68" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 23px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,695) scale(1,-1)">Private NNTP</text>
+			<text x="887" y="307.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,614) scale(1,-1)">Durable articles / References</text>
+			<rect x="865" y="78" width="295" height="120" rx="10" ry="10" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<circle cx="889" cy="168" r="4" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(94%,74%,53%); fill-rule: evenodd;"/>
+			<text x="904" y="160.68" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 23px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,321) scale(1,-1)">Telegram Bot API</text>
+			<text x="887" y="120.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,240) scale(1,-1)">Paired, selected-thread delivery</text>
+			<path d="M 270,443 L 380,443 Z" style="stroke: rgb(76%,96%,54%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="380 443, 372 438, 372 448" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="296.1015625" y="456.92" style="font-family: DejaVu Sans Mono, monospace; font-size: 12px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,913) scale(1,-1)">commands</text>
+			<path d="M 270,272 L 380,272 Z" style="stroke: rgb(76%,96%,54%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="380 272, 372 267, 372 277" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="292.4892578125" y="285.92" style="font-family: DejaVu Sans Mono, monospace; font-size: 12px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,571) scale(1,-1)">HTTPS/SSE</text>
+			<path d="M 750,512 L 865,512 Z" style="stroke: rgb(76%,96%,54%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="865 512, 857 507, 857 517" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="796.6630859375" y="525.92" style="font-family: DejaVu Sans Mono, monospace; font-size: 12px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,1051) scale(1,-1)">TLS</text>
+			<path d="M 750,326 L 865,326 Z" style="stroke: rgb(78%,72%,93%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="865 326, 857 321, 857 331" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(78%,72%,93%); fill-rule: evenodd;"/>
+			<text x="796.6630859375" y="339.92" style="font-family: DejaVu Sans Mono, monospace; font-size: 12px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,679) scale(1,-1)">TLS</text>
+			<path d="M 750,195 L 825,195 Z" style="stroke: rgb(94%,74%,53%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="825 195, 817 190, 817 200" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(94%,74%,53%); fill-rule: evenodd;"/>
+			<path d="M 825,195 L 825,140 Z" style="stroke: rgb(94%,74%,53%); stroke-linecap: butt; stroke-width: 2;"/>
+			<path d="M 825,140 L 865,140 Z" style="stroke: rgb(94%,74%,53%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="865 140, 857 135, 857 145" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(94%,74%,53%); fill-rule: evenodd;"/>
+			<rect x="410" y="34" width="310" height="76" rx="9" ry="9" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="432" y="76.36" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 21px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,152) scale(1,-1)">SQLite cache + outbox</text>
+			<text x="432" y="52.92" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 12px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,105) scale(1,-1)">Not the authority for posted articles</text>
+			<path d="M 565,170 L 565,110 Z" style="stroke: rgb(76%,96%,54%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="565 110, 560 118, 570 118" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="40" y="43.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,86) scale(1,-1)">LOCAL: loopback fixtures</text>
+			<text x="40" y="19.92" style="font-family: DejaVu Sans Mono, monospace; font-size: 12px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,39) scale(1,-1)">HOSTED: HTTPS + device authentication</text>
+		</g>
+	</g>
+</svg>

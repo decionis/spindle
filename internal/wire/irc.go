@@ -1,0 +1,313 @@
+package wire
+
+import (
+	"bufio"
+	"context"
+	"crypto/tls"
+	"errors"
+	"fmt"
+	"net"
+	"net/url"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"spindle.local/spindle/internal/domain"
+)
+
+type TraceFunc func(protocol, direction, detail string)
+
+// Dial only permits plaintext over loopback. Remote endpoints require TLS;
+// certificate verification is never disabled.
+func Dial(ctx context.Context, endpoint string) (net.Conn, error) {
+	u, err := url.Parse(endpoint)
+	if err != nil || u.Host == "" || u.User != nil {
+		return nil, errors.New("use an irc(s):// or nntp(s)://host:port endpoint without credentials")
+	}
+	d := net.Dialer{Timeout: 4 * time.Second}
+	switch u.Scheme {
+	case "ircs", "nntps":
+		return (&tls.Dialer{NetDialer: &d, Config: &tls.Config{MinVersion: tls.VersionTLS12}}).DialContext(ctx, "tcp", u.Host)
+	case "irc", "nntp":
+		host, _, e := net.SplitHostPort(u.Host)
+		if e != nil {
+			return nil, e
+		}
+		ip := net.ParseIP(host)
+		if ip == nil || !ip.IsLoopback() {
+			return nil, errors.New("plaintext protocols are restricted to numeric loopback addresses")
+		}
+		return d.DialContext(ctx, "tcp", u.Host)
+	default:
+		return nil, errors.New("unsupported protocol scheme")
+	}
+}
+
+type IRCLine struct {
+	Tags    map[string]string
+	Prefix  string
+	Command string
+	Params  []string
+}
+
+func ParseIRC(raw string) (IRCLine, error) {
+	m := IRCLine{Tags: map[string]string{}}
+	if len(raw) > 8192 || strings.ContainsAny(raw, "\r\n\x00") {
+		return m, errors.New("invalid IRC line")
+	}
+	if strings.HasPrefix(raw, "@") {
+		tags, rest, ok := strings.Cut(raw, " ")
+		if !ok {
+			return m, errors.New("missing IRC command")
+		}
+		for _, tag := range strings.Split(tags[1:], ";") {
+			k, v, _ := strings.Cut(tag, "=")
+			m.Tags[k] = unescapeTag(v)
+		}
+		raw = strings.TrimLeft(rest, " ")
+	}
+	if strings.HasPrefix(raw, ":") {
+		prefix, rest, ok := strings.Cut(raw, " ")
+		if !ok {
+			return m, errors.New("missing IRC command")
+		}
+		m.Prefix, raw = prefix[1:], strings.TrimLeft(rest, " ")
+	}
+	command, rest, _ := strings.Cut(raw, " ")
+	m.Command = strings.ToUpper(command)
+	if m.Command == "" {
+		return m, errors.New("missing IRC command")
+	}
+	for rest != "" {
+		rest = strings.TrimLeft(rest, " ")
+		if strings.HasPrefix(rest, ":") {
+			m.Params = append(m.Params, rest[1:])
+			break
+		}
+		part, tail, _ := strings.Cut(rest, " ")
+		if part != "" {
+			m.Params = append(m.Params, part)
+		}
+		rest = tail
+	}
+	return m, nil
+}
+
+func escapeTag(s string) string {
+	return strings.NewReplacer("\\", "\\\\", ";", "\\:", " ", "\\s", "\r", "\\r", "\n", "\\n").Replace(s)
+}
+
+func unescapeTag(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		if s[i] != '\\' {
+			b.WriteByte(s[i])
+			continue
+		}
+		i++
+		if i == len(s) {
+			break
+		}
+		switch s[i] {
+		case ':':
+			b.WriteByte(';')
+		case 's':
+			b.WriteByte(' ')
+		case 'r':
+			b.WriteByte('\r')
+		case 'n':
+			b.WriteByte('\n')
+		default:
+			b.WriteByte(s[i])
+		}
+	}
+	return b.String()
+}
+
+var nickPattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_-]{0,24}$`)
+
+func ValidNick(nick string) bool { return nickPattern.MatchString(nick) }
+
+type IRCClient struct {
+	conn         net.Conn
+	nick         string
+	trace        TraceFunc
+	onMessage    func(domain.Message)
+	onDisconnect func(error)
+	writeMu      sync.Mutex
+	mu           sync.Mutex
+	pending      map[string]chan domain.Message
+	ready        chan error
+	done         chan struct{}
+}
+
+func ConnectIRC(ctx context.Context, endpoint, nick string, trace TraceFunc, receive func(domain.Message), disconnected func(error)) (*IRCClient, error) {
+	if !ValidNick(nick) {
+		return nil, errors.New("invalid IRC nickname")
+	}
+	conn, err := Dial(ctx, endpoint)
+	if err != nil {
+		return nil, err
+	}
+	c := &IRCClient{conn: conn, nick: nick, trace: trace, onMessage: receive, onDisconnect: disconnected, pending: map[string]chan domain.Message{}, ready: make(chan error, 1), done: make(chan struct{})}
+	go c.read()
+	for _, line := range []string{"CAP LS 302", "NICK " + nick, "USER " + nick + " 0 * :Spindle client"} {
+		if err := c.write(line); err != nil {
+			c.Close()
+			return nil, err
+		}
+	}
+	select {
+	case err := <-c.ready:
+		if err != nil {
+			c.Close()
+			return nil, err
+		}
+		return c, nil
+	case <-ctx.Done():
+		c.Close()
+		return nil, ctx.Err()
+	case <-time.After(5 * time.Second):
+		c.Close()
+		return nil, errors.New("IRC registration timed out")
+	}
+}
+
+func (c *IRCClient) write(line string) error {
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
+	if strings.ContainsAny(line, "\r\n\x00") {
+		return errors.New("invalid IRC command")
+	}
+	_ = c.conn.SetWriteDeadline(time.Now().Add(4 * time.Second))
+	_, err := fmt.Fprintf(c.conn, "%s\r\n", line)
+	return err
+}
+
+func (c *IRCClient) read() {
+	defer close(c.done)
+	scanner := bufio.NewScanner(c.conn)
+	scanner.Buffer(make([]byte, 1024), 8192)
+	for scanner.Scan() {
+		m, err := ParseIRC(scanner.Text())
+		if err != nil {
+			continue
+		}
+		switch m.Command {
+		case "PING":
+			if len(m.Params) > 0 {
+				_ = c.write("PONG :" + m.Params[len(m.Params)-1])
+			}
+		case "CAP":
+			if len(m.Params) < 3 {
+				continue
+			}
+			switch m.Params[1] {
+			case "LS":
+				caps := " " + m.Params[len(m.Params)-1] + " "
+				if !strings.Contains(caps, " message-tags ") || !strings.Contains(caps, " echo-message ") {
+					select {
+					case c.ready <- errors.New("IRC server must support message-tags and echo-message"):
+					default:
+					}
+					return
+				}
+				_ = c.write("CAP REQ :message-tags server-time echo-message")
+			case "ACK":
+				_ = c.write("CAP END")
+			case "NAK":
+				select {
+				case c.ready <- errors.New("IRC capability negotiation rejected"):
+				default:
+				}
+				return
+			}
+		case "001":
+			_ = c.write("JOIN " + domain.Channel)
+		case "366":
+			select {
+			case c.ready <- nil:
+			default:
+			}
+		case "433", "474", "475":
+			select {
+			case c.ready <- fmt.Errorf("IRC registration rejected (%s)", m.Command):
+			default:
+			}
+		case "PRIVMSG":
+			if len(m.Params) < 2 || m.Params[0] != domain.Channel || m.Tags["msgid"] == "" {
+				continue
+			}
+			author, _, _ := strings.Cut(m.Prefix, "!")
+			at, err := time.Parse(time.RFC3339Nano, m.Tags["time"])
+			if err != nil {
+				at = time.Now().UTC()
+			}
+			origin := m.Tags["+spindle.local/origin"]
+			if origin == "" {
+				origin = "irc"
+			}
+			msg := domain.Message{ID: m.Tags["msgid"], Author: domain.Clean(author), Channel: domain.Channel, Text: domain.Clean(m.Params[1]), Time: at, Origin: origin, ReplyTo: m.Tags["+reply"], RequestID: m.Tags["+spindle.local/request"]}
+			if c.trace != nil {
+				c.trace("IRC", "in", "PRIVMSG "+domain.Channel+" · msgid="+msg.ID)
+			}
+			if c.onMessage != nil {
+				c.onMessage(msg)
+			}
+			if author == c.nick && msg.RequestID != "" {
+				c.mu.Lock()
+				ch := c.pending[msg.RequestID]
+				c.mu.Unlock()
+				if ch != nil {
+					select {
+					case ch <- msg:
+					default:
+					}
+				}
+			}
+		}
+	}
+	err := scanner.Err()
+	if err == nil {
+		err = errors.New("IRC connection closed")
+	}
+	select {
+	case c.ready <- err:
+	default:
+	}
+	if c.onDisconnect != nil {
+		c.onDisconnect(err)
+	}
+}
+
+func (c *IRCClient) Send(ctx context.Context, text, origin, requestID string) (domain.Message, error) {
+	if err := domain.ValidateText(text, 360, false); err != nil {
+		return domain.Message{}, err
+	}
+	if !domain.ValidRequestID(requestID) {
+		return domain.Message{}, errors.New("invalid request ID")
+	}
+	ch := make(chan domain.Message, 1)
+	c.mu.Lock()
+	c.pending[requestID] = ch
+	c.mu.Unlock()
+	defer func() { c.mu.Lock(); delete(c.pending, requestID); c.mu.Unlock() }()
+	line := "@+spindle.local/request=" + escapeTag(requestID) + ";+spindle.local/origin=" + escapeTag(origin) + " PRIVMSG " + domain.Channel + " :" + text
+	if c.trace != nil {
+		c.trace("IRC", "out", "PRIVMSG "+domain.Channel+" · awaiting server receipt")
+	}
+	if err := c.write(line); err != nil {
+		return domain.Message{}, err
+	}
+	select {
+	case m := <-ch:
+		return m, nil
+	case <-ctx.Done():
+		return domain.Message{}, ctx.Err()
+	case <-c.done:
+		return domain.Message{}, errors.New("IRC disconnected before acknowledgement")
+	}
+}
+
+func (c *IRCClient) Close() { _ = c.conn.Close(); <-c.done }

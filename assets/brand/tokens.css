@@ -1,0 +1,18 @@
+:root {
+  --spindle-ink: #0E171A;
+  --spindle-panel: #141F22;
+  --spindle-raised: #22302C;
+  --spindle-border: #2B393A;
+  --spindle-text: #E8EEE5;
+  --spindle-muted: #A0AEAA;
+  --spindle-green: #C3F58A;
+  --spindle-violet: #C8B8EE;
+  --spindle-amber: #F0BD89;
+  --spindle-paper: #F3F3EB;
+  --spindle-font-sans: Inter, system-ui, sans-serif;
+  --spindle-font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --spindle-space: 4px;
+  --spindle-radius: 8px;
+  --spindle-target: 44px;
+  --spindle-focus-width: 2px;
+}

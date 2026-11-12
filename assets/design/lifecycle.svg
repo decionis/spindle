@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg role="img" aria-label="Spindle operation lifecycle" width="1200" height="430" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1200 430" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="1200" height="430"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-430)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="0" width="1200" height="430" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<text x="35" y="390.24" style="font-family: DejaVu Sans Mono, monospace; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,780) scale(1,-1)">THE SAME OPERATION ID SURVIVES EVERY RETRY</text>
+			<rect x="35" y="166" width="205" height="161" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="53" y="299.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,598) scale(1,-1)">01</text>
+			<text x="53" y="259.0" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 25px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,518) scale(1,-1)">Draft</text>
+			<text x="53" y="225.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,450) scale(1,-1)">Selected sources +</text>
+			<text x="53" y="204.52" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,409) scale(1,-1)">human-written decision</text>
+			<path d="M 240,247 L 266,247 Z" style="stroke: rgb(76%,96%,54%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="266 247, 258 242, 258 252" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<rect x="270" y="166" width="205" height="161" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="288" y="299.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,598) scale(1,-1)">02</text>
+			<text x="288" y="259.0" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 25px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,518) scale(1,-1)">Queued</text>
+			<text x="288" y="225.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,450) scale(1,-1)">Operation + payload</text>
+			<text x="288" y="204.52" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,409) scale(1,-1)">saved locally</text>
+			<path d="M 475,247 L 501,247 Z" style="stroke: rgb(76%,96%,54%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="501 247, 493 242, 493 252" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<rect x="505" y="166" width="205" height="161" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="523" y="299.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,598) scale(1,-1)">03</text>
+			<text x="523" y="259.0" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 25px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,518) scale(1,-1)">Posting</text>
+			<text x="523" y="225.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,450) scale(1,-1)">Intended Message-ID</text>
+			<text x="523" y="204.52" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,409) scale(1,-1)">sent over NNTP</text>
+			<path d="M 710,247 L 736,247 Z" style="stroke: rgb(76%,96%,54%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="736 247, 728 242, 728 252" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<rect x="740" y="166" width="205" height="161" rx="8" ry="8" style="stroke: rgb(76%,96%,54%); stroke-linecap: butt; stroke-width: 1; fill: rgb(13%,18%,17%); fill-rule: evenodd;"/>
+			<text x="758" y="299.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,598) scale(1,-1)">04</text>
+			<text x="758" y="259.0" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 25px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,518) scale(1,-1)">Confirmed</text>
+			<text x="758" y="225.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,450) scale(1,-1)">NNTP receipt or</text>
+			<text x="758" y="204.52" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,409) scale(1,-1)">verified article</text>
+			<path d="M 945,247 L 971,247 Z" style="stroke: rgb(76%,96%,54%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="971 247, 963 242, 963 252" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<rect x="975" y="166" width="205" height="161" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="993" y="299.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,598) scale(1,-1)">05</text>
+			<text x="993" y="259.0" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 25px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,518) scale(1,-1)">Announce</text>
+			<text x="993" y="225.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,450) scale(1,-1)">IRC / phone delivery</text>
+			<text x="993" y="204.52" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,409) scale(1,-1)">tracked separately</text>
+			<path d="M 608,166 L 608,104 Z" style="stroke: rgb(94%,74%,53%); stroke-linecap: butt; stroke-width: 2;"/>
+			<path d="M 608,104 L 372,104 Z" style="stroke: rgb(94%,74%,53%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="372 104, 380 99, 380 109" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(94%,74%,53%); fill-rule: evenodd;"/>
+			<text x="367.181640625" y="117.92" style="font-family: DejaVu Sans Mono, monospace; font-size: 12px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,235) scale(1,-1)">uncertain? verify before reposting</text>
+			<path d="M 372,104 L 372,166 Z" style="stroke: rgb(94%,74%,53%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="372 166, 367 158, 377 158" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(94%,74%,53%); fill-rule: evenodd;"/>
+			<text x="35" y="39.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 16px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,79) scale(1,-1)">Saved article + failed announcement = a saved decision with a pending delivery.</text>
+		</g>
+	</g>
+</svg>

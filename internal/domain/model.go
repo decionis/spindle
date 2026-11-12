@@ -1,0 +1,196 @@
+// Package domain contains the portable conversation model. No UI or protocol
+// adapter owns the identity of a decision.
+package domain
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
+)
+
+const Group = "spindle.decisions"
+const Channel = "#build-room"
+
+type Message struct {
+	ID        string    `json:"id"`
+	Author    string    `json:"author"`
+	Channel   string    `json:"channel"`
+	Text      string    `json:"text"`
+	Time      time.Time `json:"time"`
+	Origin    string    `json:"origin"`
+	ReplyTo   string    `json:"reply_to,omitempty"`
+	RequestID string    `json:"request_id,omitempty"`
+}
+
+type Article struct {
+	ID         string    `json:"id"`
+	Subject    string    `json:"subject"`
+	Author     string    `json:"author"`
+	Body       string    `json:"body"`
+	Group      string    `json:"group"`
+	Time       time.Time `json:"time"`
+	References []string  `json:"references"`
+	SourceIDs  []string  `json:"source_ids"`
+	Origin     string    `json:"origin"`
+}
+
+type Thread struct {
+	Root    Article   `json:"root"`
+	Replies []Article `json:"replies"`
+}
+
+type Handoff struct {
+	ID       string    `json:"id"`
+	ThreadID string    `json:"thread_id"`
+	Status   string    `json:"status"`
+	Time     time.Time `json:"time"`
+}
+
+type Trace struct {
+	Protocol  string    `json:"protocol"`
+	Direction string    `json:"direction"`
+	Detail    string    `json:"detail"`
+	Time      time.Time `json:"time"`
+}
+
+// Clean strips terminal control characters at the trust boundary. Renderers
+// must still escape HTML separately; this is not an HTML sanitizer.
+func Clean(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r == '\n' || r == '\t' {
+			return r
+		}
+		if unicode.IsControl(r) || (r >= 0x202a && r <= 0x202e) || (r >= 0x2066 && r <= 0x2069) {
+			return -1
+		}
+		return r
+	}, s)
+}
+
+func ValidateText(s string, maxBytes int, multiline bool) error {
+	if !utf8.ValidString(s) || strings.TrimSpace(s) == "" {
+		return errors.New("text must contain valid UTF-8")
+	}
+	if len(s) > maxBytes {
+		return fmt.Errorf("text must be at most %d bytes", maxBytes)
+	}
+	if Clean(s) != s || strings.ContainsRune(s, '\r') || (!multiline && strings.ContainsAny(s, "\n\t")) {
+		return errors.New("text contains unsupported control characters")
+	}
+	return nil
+}
+
+var messageIDPattern = regexp.MustCompile(`^<[A-Za-z0-9._-]+@[A-Za-z0-9.-]+>$`)
+var requestIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{8,80}$`)
+
+func ValidMessageID(id string) bool { return len(id) <= 240 && messageIDPattern.MatchString(id) }
+func ValidRequestID(id string) bool { return requestIDPattern.MatchString(id) }
+
+func NewID() string {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		panic(err)
+	}
+	return hex.EncodeToString(b[:])
+}
+
+func ArticleID(kind string, keys ...string) string {
+	sum := sha256.Sum256([]byte(kind + "\x00" + strings.Join(keys, "\x00")))
+	return "<" + hex.EncodeToString(sum[:20]) + "@spindle.local>"
+}
+
+// RootID is independent of selection order and title edits. Retrying the same
+// selection cannot silently create a second decision.
+func RootID(ids []string) string {
+	keys := append([]string(nil), ids...)
+	sort.Strings(keys)
+	return ArticleID("resurrect:"+Group, keys...)
+}
+
+func Threads(articles []Article) []Thread {
+	result := make([]Thread, 0)
+	for _, a := range articles {
+		if len(a.References) != 0 {
+			continue
+		}
+		t := Thread{Root: a, Replies: []Article{}}
+		for _, reply := range articles {
+			if len(reply.References) > 0 && reply.References[0] == a.ID {
+				t.Replies = append(t.Replies, reply)
+			}
+		}
+		sort.SliceStable(t.Replies, func(i, j int) bool { return t.Replies[i].Time.Before(t.Replies[j].Time) })
+		result = append(result, t)
+	}
+	sort.SliceStable(result, func(i, j int) bool { return result[i].Root.Time.After(result[j].Root.Time) })
+	return result
+}
+
+// SaveJSON publishes a complete snapshot after fsync. The enclosing component
+// serializes writers and only updates its in-memory state after this succeeds.
+func SaveJSON(path string, value any) error {
+	if path == "" {
+		return nil
+	}
+	data, err := json.MarshalIndent(value, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err = os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(filepath.Dir(path), ".spindle-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	if err = f.Chmod(0600); err == nil {
+		_, err = f.Write(data)
+	}
+	if err == nil {
+		err = f.Sync()
+	}
+	closeErr := f.Close()
+	if err != nil {
+		return err
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	if err = os.Rename(f.Name(), path); err != nil {
+		return err
+	}
+	if dir, e := os.Open(filepath.Dir(path)); e == nil {
+		defer dir.Close()
+		return dir.Sync()
+	}
+	return nil
+}
+
+func LoadJSON(path string, value any) error {
+	if path == "" {
+		return nil
+	}
+	b, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(b, value); err != nil {
+		return fmt.Errorf("read %s: %w (file preserved)", path, err)
+	}
+	return nil
+}

@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg role="img" aria-label="Spindle mobile handoff flow design mockup" width="1200" height="660" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1200 660" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="1200" height="660"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-660)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="0" width="1200" height="660" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<text x="47" y="625.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,1250) scale(1,-1)">01 / CHOOSE THE SCOPE</text>
+			<rect x="45" y="49" width="315" height="543" rx="27" ry="27" style="stroke: rgb(32%,39%,28%); stroke-linecap: butt; stroke-width: 2; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<rect x="155" y="573" width="96" height="7" rx="4" ry="4" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<path d="M 74.5 548 L 82.625 548 C 95.125 548 95.125 538 82.625 538 L 74.5 538 C 65.75 538 65.75 528 74.5 528 L 89.5 528 M 74.5 548 L 74.5 528 M 89.5 548 L 89.5 528 " style="stroke: rgb(76%,96%,54%); stroke-linecap: round; stroke-width: 2.0; fill: none; fill-rule: evenodd;"/>
+			<circle cx="74.5" cy="538.0" r="2.3125" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<circle cx="89.5" cy="538.0" r="2.3125" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="109" y="529.144" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 23.400000000000002px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,1058) scale(1,-1)">spindle</text>
+			<rect x="244" y="523" width="89" height="24" rx="4" ry="4" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="253" y="531.76" style="font-family: DejaVu Sans Mono, monospace; font-size: 11px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,1063) scale(1,-1)">MOCKUP</text>
+			<text x="68" y="471.0" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 25px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,942) scale(1,-1)">Continue on phone</text>
+			<text x="68" y="427.08" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 13px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,854) scale(1,-1)">Share one decision with</text>
+			<rect x="68" y="341" width="268" height="67" rx="7" ry="7" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(13%,18%,17%); fill-rule: evenodd;"/>
+			<text x="84" y="381.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,762) scale(1,-1)">Your paired Telegram chat</text>
+			<text x="84" y="359.76" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 11px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,719) scale(1,-1)">Confirmed personal test account</text>
+			<text x="68" y="307.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,614) scale(1,-1)">Keep deploy retries idempotent</text>
+			<text x="68" y="282.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,564) scale(1,-1)">3 source messages included</text>
+			<rect x="68" y="113" width="268" height="43" rx="7" ry="7" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="84" y="129.74" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 14px;fill: rgb(5%,9%,10%); stroke:none;" transform="translate(0,259) scale(1,-1)">Share this decision ↗</text>
+			<text x="68" y="80.76" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 11px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,161) scale(1,-1)">No automatic channel forwarding.</text>
+			<text x="444" y="625.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,1250) scale(1,-1)">02 / PICK UP THE THREAD</text>
+			<rect x="442" y="49" width="315" height="543" rx="27" ry="27" style="stroke: rgb(32%,39%,28%); stroke-linecap: butt; stroke-width: 2; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<rect x="552" y="573" width="96" height="7" rx="4" ry="4" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<path d="M 471.5 548 L 479.625 548 C 492.125 548 492.125 538 479.625 538 L 471.5 538 C 462.75 538 462.75 528 471.5 528 L 486.5 528 M 471.5 548 L 471.5 528 M 486.5 548 L 486.5 528 " style="stroke: rgb(76%,96%,54%); stroke-linecap: round; stroke-width: 2.0; fill: none; fill-rule: evenodd;"/>
+			<circle cx="471.5" cy="538.0" r="2.3125" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<circle cx="486.5" cy="538.0" r="2.3125" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="506" y="529.144" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 23.400000000000002px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,1058) scale(1,-1)">spindle</text>
+			<rect x="641" y="523" width="89" height="24" rx="4" ry="4" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="650" y="531.76" style="font-family: DejaVu Sans Mono, monospace; font-size: 11px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,1063) scale(1,-1)">MOCKUP</text>
+			<text x="465" y="471.0" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 25px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,942) scale(1,-1)">Same thread.</text>
+			<text x="465" y="440.0" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 25px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,880) scale(1,-1)">A little more room.</text>
+			<rect x="465" y="265" width="268" height="142" rx="8" ry="8" style="stroke: rgb(31%,39%,27%); stroke-linecap: butt; stroke-width: 1; fill: rgb(13%,20%,14%); fill-rule: evenodd;"/>
+			<text x="480" y="381.6" style="font-family: DejaVu Sans Mono, monospace; font-size: 10px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,763) scale(1,-1)">SAVED DECISION</text>
+			<text x="480" y="350.88" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 18px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,701) scale(1,-1)">Keep deploy retries</text>
+			<text x="480" y="326.88" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 18px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,653) scale(1,-1)">idempotent</text>
+			<text x="480" y="303.08" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 13px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,606) scale(1,-1)">Reuse the key. Three attempts.</text>
+			<text x="465" y="235.08" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 13px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,470) scale(1,-1)">Your reply</text>
+			<rect x="465" y="161" width="268" height="60" rx="5" ry="5" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<text x="477" y="197.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,394) scale(1,-1)">Also test a delayed success</text>
+			<text x="477" y="177.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,354) scale(1,-1)">receipt.</text>
+			<rect x="465" y="94" width="268" height="42" rx="7" ry="7" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="481" y="110.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 14px;fill: rgb(5%,9%,10%); stroke:none;" transform="translate(0,220) scale(1,-1)">Reply to this thread ↗</text>
+			<text x="465" y="68.76" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 11px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,137) scale(1,-1)">Same root. Original context intact.</text>
+			<text x="841" y="625.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,1250) scale(1,-1)">03 / SEE THE RECEIPT</text>
+			<rect x="839" y="49" width="315" height="543" rx="27" ry="27" style="stroke: rgb(32%,39%,28%); stroke-linecap: butt; stroke-width: 2; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<rect x="949" y="573" width="96" height="7" rx="4" ry="4" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<path d="M 868.5 548 L 876.625 548 C 889.125 548 889.125 538 876.625 538 L 868.5 538 C 859.75 538 859.75 528 868.5 528 L 883.5 528 M 868.5 548 L 868.5 528 M 883.5 548 L 883.5 528 " style="stroke: rgb(76%,96%,54%); stroke-linecap: round; stroke-width: 2.0; fill: none; fill-rule: evenodd;"/>
+			<circle cx="868.5" cy="538.0" r="2.3125" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<circle cx="883.5" cy="538.0" r="2.3125" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="903" y="529.144" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 23.400000000000002px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,1058) scale(1,-1)">spindle</text>
+			<rect x="1038" y="523" width="89" height="24" rx="4" ry="4" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="1047" y="531.76" style="font-family: DejaVu Sans Mono, monospace; font-size: 11px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,1063) scale(1,-1)">MOCKUP</text>
+			<text x="862" y="471.0" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 25px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,942) scale(1,-1)">The reply made it</text>
+			<text x="862" y="440.0" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 25px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,880) scale(1,-1)">back.</text>
+			<rect x="862" y="227" width="268" height="174" rx="8" ry="8" style="stroke: rgb(37%,48%,30%); stroke-linecap: butt; stroke-width: 1; fill: rgb(13%,20%,14%); fill-rule: evenodd;"/>
+			<text x="878" y="373.76" style="font-family: DejaVu Sans Mono, monospace; font-size: 11px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,747) scale(1,-1)">REPLY SAVED</text>
+			<text x="878" y="336.88" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 18px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,673) scale(1,-1)">Also test a delayed</text>
+			<text x="878" y="309.88" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 18px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,619) scale(1,-1)">success receipt.</text>
+			<text x="878" y="267.76" style="font-family: DejaVu Sans Mono, monospace; font-size: 11px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,535) scale(1,-1)">References → original decision</text>
+			<text x="862" y="203.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,406) scale(1,-1)">One phone reply appears in the</text>
+			<text x="862" y="183.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,366) scale(1,-1)">terminal. The original NNTP thread</text>
+			<text x="862" y="163.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,326) scale(1,-1)">stays intact.</text>
+			<rect x="862" y="92" width="268" height="43" rx="7" ry="7" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(13%,18%,17%); fill-rule: evenodd;"/>
+			<text x="878" y="108.74" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 14px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,217) scale(1,-1)">End this handoff</text>
+			<text x="862" y="69.6" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 10px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,139) scale(1,-1)">Archive retained. Future delivery stops.</text>
+			<text x="45" y="15.92" style="font-family: DejaVu Sans Mono, monospace; font-size: 12px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,31) scale(1,-1)">Design intent: real integration must be verified. A local simulator must be labeled as a simulator.</text>
+		</g>
+	</g>
+</svg>

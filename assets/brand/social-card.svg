@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg role="img" aria-label="Spindle social preview design" width="1200" height="630" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="1200" height="630"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-630)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="0" width="1200" height="630" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<path d="M 74 577.666667 L 89.166667 577.666667 C 112.5 577.666667 112.5 559 89.166667 559 L 74 559 C 57.666667 559 57.666667 540.333333 74 540.333333 L 102 540.333333 M 74 577.666667 L 74 540.333333 M 102 577.666667 L 102 540.333333 " style="stroke: rgb(76%,96%,54%); stroke-linecap: round; stroke-width: 3.733333333333334; fill: none; fill-rule: evenodd;"/>
+			<circle cx="74.0" cy="559.0" r="4.316666666666667" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<circle cx="102.0" cy="559.0" r="4.316666666666667" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="128" y="542.4688" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 43.68px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,1084) scale(1,-1)">spindle</text>
+			<text x="63" y="395.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 66px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,791) scale(1,-1)">Good conversations</text>
+			<text x="63" y="313.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 66px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,627) scale(1,-1)">deserve a second life.</text>
+			<text x="67" y="219.84" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 24px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,439) scale(1,-1)">IRC energy. Usenet memory. A thread that follows you.</text>
+			<path d="M 984.25 495.166667 L 1034.354167 495.166667 C 1111.4375 495.166667 1111.4375 433.5 1034.354167 433.5 L 984.25 433.5 C 930.291667 433.5 930.291667 371.833333 984.25 371.833333 L 1076.75 371.833333 M 984.25 495.166667 L 984.25 371.833333 M 1076.75 495.166667 L 1076.75 371.833333 " style="stroke: rgb(76%,96%,54%); stroke-linecap: round; stroke-width: 12.333333333333334; fill: none; fill-rule: evenodd;"/>
+			<circle cx="984.25" cy="433.5" r="14.260416666666666" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<circle cx="1076.75" cy="433.5" r="14.260416666666666" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<path d="M 62,122 L 1138,122 Z" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="65" y="76.56" style="font-family: DejaVu Sans Mono, monospace; font-size: 16px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,153) scale(1,-1)">SPINDLE / DEVELOPER CONVERSATIONS, RESURRECTED</text>
+		</g>
+	</g>
+</svg>
