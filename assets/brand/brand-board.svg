@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg role="img" aria-label="Spindle brand palette and identity" width="1200" height="455" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1200 455" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="1200" height="455"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-455)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="0" width="1200" height="455" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<path d="M 55.75 411.5 L 76.0625 411.5 C 107.3125 411.5 107.3125 386.5 76.0625 386.5 L 55.75 386.5 C 33.875 386.5 33.875 361.5 55.75 361.5 L 93.25 361.5 M 55.75 411.5 L 55.75 361.5 M 93.25 411.5 L 93.25 361.5 " style="stroke: rgb(76%,96%,54%); stroke-linecap: round; stroke-width: 5.0; fill: none; fill-rule: evenodd;"/>
+			<circle cx="55.75" cy="386.5" r="5.78125" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<circle cx="93.25" cy="386.5" r="5.78125" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="124" y="364.36" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 58.5px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,728) scale(1,-1)">spindle</text>
+			<text x="752" y="378.32" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 27px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,756) scale(1,-1)">A calm, living phosphor.</text>
+			<text x="755" y="347.76" style="font-family: DejaVu Sans Mono, monospace; font-size: 11px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,695) scale(1,-1)">OLD PROTOCOLS. NEW POSSIBILITIES.</text>
+			<rect x="36" y="191" width="168" height="90" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<text x="36" y="155.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 16px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,311) scale(1,-1)">Ink</text>
+			<text x="36" y="129.24" style="font-family: DejaVu Sans Mono, monospace; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,258) scale(1,-1)">#0E171A</text>
+			<rect x="231" y="191" width="168" height="90" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="231" y="155.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 16px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,311) scale(1,-1)">Surface</text>
+			<text x="231" y="129.24" style="font-family: DejaVu Sans Mono, monospace; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,258) scale(1,-1)">#141F22</text>
+			<rect x="426" y="191" width="168" height="90" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(90%,93%,89%); fill-rule: evenodd;"/>
+			<text x="426" y="155.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 16px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,311) scale(1,-1)">Bone</text>
+			<text x="426" y="129.24" style="font-family: DejaVu Sans Mono, monospace; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,258) scale(1,-1)">#E8EEE5</text>
+			<rect x="621" y="191" width="168" height="90" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="621" y="155.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 16px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,311) scale(1,-1)">Living green</text>
+			<text x="621" y="129.24" style="font-family: DejaVu Sans Mono, monospace; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,258) scale(1,-1)">#C3F58A</text>
+			<rect x="816" y="191" width="168" height="90" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(78%,72%,93%); fill-rule: evenodd;"/>
+			<text x="816" y="155.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 16px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,311) scale(1,-1)">Memory violet</text>
+			<text x="816" y="129.24" style="font-family: DejaVu Sans Mono, monospace; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,258) scale(1,-1)">#C8B8EE</text>
+			<rect x="1011" y="191" width="168" height="90" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(94%,74%,53%); fill-rule: evenodd;"/>
+			<text x="1011" y="155.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 16px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,311) scale(1,-1)">Warm amber</text>
+			<text x="1011" y="129.24" style="font-family: DejaVu Sans Mono, monospace; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,258) scale(1,-1)">#F0BD89</text>
+			<path d="M 36,95 L 1168,95 Z" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="37" y="53.519999999999996" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 22px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,107) scale(1,-1)">Aa  Inter / system sans</text>
+			<text x="472" y="53.72" style="font-family: DejaVu Sans Mono, monospace; font-size: 17px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,107) scale(1,-1)">$ JetBrains Mono / system mono</text>
+			<text x="38" y="15.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,30) scale(1,-1)">4 px rhythm · 8 px radius · 44 px targets · visible focus · no color-only status</text>
+		</g>
+	</g>
+</svg>

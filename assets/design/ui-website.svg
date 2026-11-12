@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg role="img" aria-label="Spindle website design mockup" width="1200" height="720" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1200 720" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="1200" height="720"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-720)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="0" width="1200" height="720" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<path d="M 65 681.666667 L 76.916667 681.666667 C 95.25 681.666667 95.25 667 76.916667 667 L 65 667 C 52.166667 667 52.166667 652.333333 65 652.333333 L 87 652.333333 M 65 681.666667 L 65 652.333333 M 87 681.666667 L 87 652.333333 " style="stroke: rgb(76%,96%,54%); stroke-linecap: round; stroke-width: 2.9333333333333336; fill: none; fill-rule: evenodd;"/>
+			<circle cx="65.0" cy="667.0" r="3.3916666666666666" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<circle cx="87.0" cy="667.0" r="3.3916666666666666" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="110" y="654.0112" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 34.32px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,1308) scale(1,-1)">spindle</text>
+			<text x="841" y="658.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,1316) scale(1,-1)">How it works</text>
+			<rect x="985" y="644" width="164" height="40" rx="7" ry="7" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(13%,18%,17%); fill-rule: evenodd;"/>
+			<text x="1001" y="659.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 14px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,1318) scale(1,-1)">Open workspace</text>
+			<path d="M 50,618 L 1150,618 Z" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1;"/>
+			<circle cx="57" cy="560" r="4" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="71" y="557.92" style="font-family: DejaVu Sans Mono, monospace; font-size: 12px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,1115) scale(1,-1)">OLD PROTOCOLS. NEW POSSIBILITIES.</text>
+			<text x="50" y="483.16" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 51px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,966) scale(1,-1)">Good conversations</text>
+			<text x="50" y="416.16" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 51px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,832) scale(1,-1)">deserve a</text>
+			<text x="50" y="349.16" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 51px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,698) scale(1,-1)">second life.</text>
+			<text x="54" y="284.04" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 19px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,568) scale(1,-1)">Chat in the moment. Keep the decision.</text>
+			<text x="54" y="255.04" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 19px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,510) scale(1,-1)">Pick up the thread, wherever you are.</text>
+			<rect x="54" y="163" width="246" height="48" rx="7" ry="7" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<text x="70" y="182.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-weight:700; font-size: 14px;fill: rgb(5%,9%,10%); stroke:none;" transform="translate(0,364) scale(1,-1)">Try the working demo ↗</text>
+			<text x="54" y="125.24" style="font-family: DejaVu Sans Mono, monospace; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,250) scale(1,-1)">$ go run ./cmd/spindle demo --tui</text>
+			<rect x="665" y="366" width="482" height="196" rx="9" ry="9" style="stroke: rgb(27%,34%,29%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="684" y="534.92" style="font-family: DejaVu Sans Mono, monospace; font-size: 12px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,1069) scale(1,-1)">● ● ●     #build-room</text>
+			<path d="M 665,513 L 1147,513 Z" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="688" y="480.24" style="font-family: DejaVu Sans Mono, monospace; font-size: 14px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,960) scale(1,-1)">mira</text>
+			<text x="752" y="481.08" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 13px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,962) scale(1,-1)">Could the retry deploy twice?</text>
+			<text x="688" y="443.24" style="font-family: DejaVu Sans Mono, monospace; font-size: 14px;fill: rgb(78%,72%,93%); stroke:none;" transform="translate(0,886) scale(1,-1)">sol</text>
+			<text x="752" y="444.08" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 13px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,888) scale(1,-1)">Keep the same idempotency key.</text>
+			<text x="688" y="406.24" style="font-family: DejaVu Sans Mono, monospace; font-size: 14px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,812) scale(1,-1)">mira</text>
+			<text x="752" y="407.08" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 13px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,814) scale(1,-1)">Save the why for the next person.</text>
+			<path d="M 1066,365 L 1066,318 Z" style="stroke: rgb(76%,96%,54%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="1066 318, 1061 326, 1071 326" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<rect x="717" y="141" width="430" height="176" rx="9" ry="9" style="stroke: rgb(39%,48%,29%); stroke-linecap: butt; stroke-width: 1; fill: rgb(14%,19%,14%); fill-rule: evenodd;"/>
+			<text x="739" y="287.76" style="font-family: DejaVu Sans Mono, monospace; font-size: 11px;fill: rgb(76%,96%,54%); stroke:none;" transform="translate(0,575) scale(1,-1)">A DECISION WITH ITS SOURCES</text>
+			<text x="739" y="244.0" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 25px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,488) scale(1,-1)">Keep retries idempotent.</text>
+			<text x="739" y="210.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,420) scale(1,-1)">The original conversation stays attached.</text>
+			<text x="739" y="187.24" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,374) scale(1,-1)">The next reply stays in the same thread.</text>
+			<path d="M 50,74 L 1150,74 Z" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1;"/>
+			<text x="54" y="39.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,78) scale(1,-1)">01  TALK IT THROUGH</text>
+			<text x="449" y="39.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,78) scale(1,-1)">02  KEEP WHAT MATTERS</text>
+			<text x="847" y="39.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,78) scale(1,-1)">03  PICK UP THE THREAD</text>
+		</g>
+	</g>
+</svg>

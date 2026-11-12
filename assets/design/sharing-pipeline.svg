@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg role="img" aria-label="Read-only terminal sharing pipeline" width="1200" height="470" preserveAspectRatio="xMinYMin meet" viewBox="0 0 1200 470" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="1200" height="470"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-470)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="0" width="1200" height="470" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<text x="35" y="431.24" style="font-family: DejaVu Sans Mono, monospace; font-size: 14px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,862) scale(1,-1)">READ-ONLY TERMINAL SHARING / OPTIONAL PHASE P5</text>
+			<rect x="35" y="158" width="205" height="212" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="52" y="342.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(78%,72%,93%); stroke:none;" transform="translate(0,684) scale(1,-1)">01</text>
+			<text x="52" y="298.68" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 23px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,597) scale(1,-1)">Choose</text>
+			<text x="52" y="260.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,520) scale(1,-1)">Explicit session,</text>
+			<text x="52" y="238.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,476) scale(1,-1)">audience and visible</text>
+			<text x="52" y="216.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,432) scale(1,-1)">start control.</text>
+			<path d="M 240,265 L 266,265 Z" style="stroke: rgb(78%,72%,93%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="266 265, 258 260, 258 270" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(78%,72%,93%); fill-rule: evenodd;"/>
+			<rect x="270" y="158" width="205" height="212" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="287" y="342.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(78%,72%,93%); stroke:none;" transform="translate(0,684) scale(1,-1)">02</text>
+			<text x="287" y="298.68" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 23px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,597) scale(1,-1)">Capture</text>
+			<text x="287" y="260.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,520) scale(1,-1)">Read-only output and</text>
+			<text x="287" y="238.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,476) scale(1,-1)">timestamps. No</text>
+			<text x="287" y="216.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,432) scale(1,-1)">remote input.</text>
+			<path d="M 475,265 L 501,265 Z" style="stroke: rgb(78%,72%,93%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="501 265, 493 260, 493 270" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(78%,72%,93%); fill-rule: evenodd;"/>
+			<rect x="505" y="158" width="205" height="212" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="522" y="342.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(78%,72%,93%); stroke:none;" transform="translate(0,684) scale(1,-1)">03</text>
+			<text x="522" y="298.68" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 23px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,597) scale(1,-1)">Interpret</text>
+			<text x="522" y="260.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,520) scale(1,-1)">Isolated emulator. Do</text>
+			<text x="522" y="238.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,476) scale(1,-1)">not pass through raw</text>
+			<text x="522" y="216.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,432) scale(1,-1)">escapes.</text>
+			<path d="M 710,265 L 736,265 Z" style="stroke: rgb(78%,72%,93%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="736 265, 728 260, 728 270" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(78%,72%,93%); fill-rule: evenodd;"/>
+			<rect x="740" y="158" width="205" height="212" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="757" y="342.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(78%,72%,93%); stroke:none;" transform="translate(0,684) scale(1,-1)">04</text>
+			<text x="757" y="298.68" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 23px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,597) scale(1,-1)">Deliver</text>
+			<text x="757" y="260.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,520) scale(1,-1)">Authenticated stream,</text>
+			<text x="757" y="238.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,476) scale(1,-1)">expiry and</text>
+			<text x="757" y="216.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,432) scale(1,-1)">backpressure.</text>
+			<path d="M 945,265 L 971,265 Z" style="stroke: rgb(78%,72%,93%); stroke-linecap: butt; stroke-width: 2;"/>
+			<polygon points="971 265, 963 260, 963 270" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(78%,72%,93%); fill-rule: evenodd;"/>
+			<rect x="975" y="158" width="205" height="212" rx="8" ry="8" style="stroke: rgb(16%,22%,22%); stroke-linecap: butt; stroke-width: 1; fill: rgb(7%,12%,13%); fill-rule: evenodd;"/>
+			<text x="992" y="342.08" style="font-family: DejaVu Sans Mono, monospace; font-size: 13px;fill: rgb(78%,72%,93%); stroke:none;" transform="translate(0,684) scale(1,-1)">05</text>
+			<text x="992" y="298.68" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 23px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,597) scale(1,-1)">Stop / keep</text>
+			<text x="992" y="260.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,520) scale(1,-1)">End the stream.</text>
+			<text x="992" y="238.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,476) scale(1,-1)">Attach an optional</text>
+			<text x="992" y="216.4" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 15px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,432) scale(1,-1)">recording envelope.</text>
+			<rect x="35" y="51" width="1145" height="71" rx="8" ry="8" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(13%,18%,17%); fill-rule: evenodd;"/>
+			<text x="57" y="95.76" style="font-family: DejaVu Sans Mono, monospace; font-size: 11px;fill: rgb(78%,72%,93%); stroke:none;" transform="translate(0,191) scale(1,-1)">READ-ONLY BY DESIGN</text>
+			<text x="57" y="67.56" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 16px;fill: rgb(90%,93%,89%); stroke:none;" transform="translate(0,135) scale(1,-1)">Explicit consent · one publisher · scoped viewers · visible stop · no autoplay</text>
+			<text x="35" y="15.92" style="font-family: DejaVu Sans, Arial, sans-serif; font-size: 12px;fill: rgb(62%,68%,66%); stroke:none;" transform="translate(0,31) scale(1,-1)">Proposed limits and behavior require measurement and validation; this diagram is not a feature claim.</text>
+		</g>
+	</g>
+</svg>

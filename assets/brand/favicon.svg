@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE svg
+  PUBLIC '-//W3C//DTD SVG 1.0//EN'
+  'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg role="img" aria-label="Spindle favicon" width="64" height="64" preserveAspectRatio="xMinYMin meet" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" version="1.0" fill-rule="evenodd" xmlns:xlink="http://www.w3.org/1999/xlink">
+	<title>...</title>
+	<desc>...</desc>
+	<clipPath id="clip">
+		<rect x="0" y="0" width="64" height="64"/>
+	</clipPath>
+	<g id="group" transform="scale(1,-1) translate(0,-64)" style="clip-path: url(#clip)">
+		<g transform="">
+			<rect x="0" y="0" width="64" height="64" rx="14" ry="14" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(5%,9%,10%); fill-rule: evenodd;"/>
+			<path d="M 20 48 L 33 48 C 53 48 53 32 33 32 L 20 32 C 6 32 6 16 20 16 L 44 16 M 20 48 L 20 16 M 44 48 L 44 16 " style="stroke: rgb(76%,96%,54%); stroke-linecap: round; stroke-width: 3.2; fill: none; fill-rule: evenodd;"/>
+			<circle cx="20.0" cy="32.0" r="3.7" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+			<circle cx="44.0" cy="32.0" r="3.7" style="stroke: none; stroke-linecap: butt; stroke-width: 1; fill: rgb(76%,96%,54%); fill-rule: evenodd;"/>
+		</g>
+	</g>
+</svg>
