@@ -22,6 +22,7 @@ import (
 	"spindle.local/spindle/internal/client"
 	"spindle.local/spindle/internal/lab"
 	"spindle.local/spindle/internal/media"
+	"spindle.local/spindle/internal/telegram"
 	"spindle.local/spindle/internal/tui"
 	"spindle.local/spindle/internal/web"
 	"spindle.local/spindle/internal/wire"
@@ -127,6 +128,8 @@ func serve(mode string, args []string) error {
 	publicURL := f.String("public-url", "", "explicit HTTPS origin for hosted owner/device sessions")
 	tlsCert := f.String("tls-cert", "", "HTTPS certificate chain PEM")
 	tlsKey := f.String("tls-key", "", "HTTPS private key PEM")
+	telegramEnabled := f.Bool("telegram", false, "enable opt-in Telegram pairing using environment credentials")
+	telegramConfig := f.String("telegram-config", "", "enable Telegram using a private env-style configuration file")
 	if err := f.Parse(args); err != nil {
 		return err
 	}
@@ -209,6 +212,34 @@ func serve(mode string, args []string) error {
 		return err
 	}
 	defer w.Close()
+	var bridge *telegram.Bridge
+	if *telegramEnabled || *telegramConfig != "" {
+		token, username, err := telegram.ReadConfig(*telegramConfig)
+		if err != nil {
+			return err
+		}
+		api, err := telegram.NewAPI(token, "")
+		if err != nil {
+			return err
+		}
+		checkCtx, stop := context.WithTimeout(ctx, 10*time.Second)
+		bot, err := api.Me(checkCtx)
+		stop()
+		if err != nil {
+			return err
+		}
+		if username != "" && !strings.EqualFold(username, bot.Username) {
+			return errors.New("Telegram bot does not match the configured username")
+		}
+		bridge, err = telegram.Open(ctx, telegram.Config{API: api, Journal: w, Bot: bot, Thread: w.ProviderThread, Reply: w.TelegramReply, Revoke: w.Revoke})
+		if err != nil {
+			return err
+		}
+		bridgeCtx, stopBridge := context.WithCancel(ctx)
+		bridgeDone := make(chan struct{})
+		go func() { defer close(bridgeDone); bridge.Run(bridgeCtx) }()
+		defer func() { stopBridge(); <-bridgeDone }()
+	}
 	if mode == "demo" && len(w.Snapshot().Messages) == 0 {
 		seedCtx, stop := context.WithTimeout(ctx, 10*time.Second)
 		err := lab.Seed(seedCtx, *ircEndpoint)
@@ -225,7 +256,7 @@ func serve(mode string, args []string) error {
 	if *publicURL != "" {
 		base = strings.TrimRight(*publicURL, "/")
 	}
-	handler, err := web.NewHandler(w, web.Config{PublicURL: *publicURL, OwnerToken: os.Getenv("SPINDLE_OWNER_TOKEN"), SessionsPath: filepath.Join(*data, "sessions.json")})
+	handler, err := web.NewHandler(w, web.Config{PublicURL: *publicURL, OwnerToken: os.Getenv("SPINDLE_OWNER_TOKEN"), SessionsPath: filepath.Join(*data, "sessions.json"), Telegram: bridge})
 	if err != nil {
 		_ = listener.Close()
 		return err

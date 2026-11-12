@@ -2,6 +2,10 @@
 
 Updated 12 November 2026.
 
+## Follow-up 3/5 — Telegram
+
+Added explicit private-account pairing, owner confirmation, exact summary preview, provider receipt routing, persisted inbound cursor/update journal, stable reply operations, rate-limit recovery and honest uncertain delivery. Go race integration tests and all 10 browser journeys pass. A real browser → Telegram Desktop → NNTP → IRC round trip was observed using the newly created SpindleBot; the handoff was then revoked. See [Telegram setup and evidence](telegram.md). A physical-phone test remains distinct from this Desktop observation.
+
 ## Follow-up 2/5 — hosted owner and device sessions
 
 Added explicit HTTPS deployment, owner sign-in, expiring hashed sessions, CSRF checks, bounded login attempts and one-use phone links. Devices receive only the chosen thread and lose access immediately when the handoff ends. CLI/TUI credentials require verified HTTPS and stay at the configured origin. Session persistence, replay, cross-thread denial, revocation and TLS credential containment pass Go race tests. The nine existing browser journeys still pass; the new separate-browser HTTPS journey is verified with this changeset.
@@ -45,7 +49,7 @@ Initial verification attempts ran out of local disk space; after clearing genera
 ### Remaining product boundaries
 
 - Authenticated Ergo/INN2 interoperability is now demonstrated by follow-up 1/5; hosted browser/device sessions are implemented by follow-up 2/5.
-- Phone continuation supports one-use scoped HTTPS sessions as well as the local simulator. Telegram pairing, provider updates and real-device delivery are next.
+- Phone continuation supports one-use scoped HTTPS sessions as well as the local simulator. Telegram pairing and a live Desktop round trip are implemented and observed in follow-up 3/5.
 - The archive client still limits reads to 512 articles. Orphan reference display and large-archive pagination remain open.
 - Chat retries deduplicate from the bounded local receipt cache; transport-level exactly-once delivery is not promised.
 - Browser drafts survive reloads in one tab; unsent TUI drafts survive mode switches only within the running UI. Legacy pending operations created before full payload storage need their original draft submitted again.

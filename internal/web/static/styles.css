@@ -51,3 +51,10 @@ dialog{background:#172125;color:var(--text);border:1px solid #46564a;border-radi
 .notice{font-size:13px}.topbar-right{flex-wrap:wrap}.app-topbar{min-height:72px;height:auto;padding:12px 0}
 @media(max-width:1180px){.workspace-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.selection-bar{flex-wrap:wrap;gap:8px}}
 @media(max-width:768px){.workspace-grid{grid-template-columns:minmax(0,1fr)}.guide-steps{grid-template-columns:1fr;gap:14px}.guide-heading{align-items:flex-start}.guide-heading .text-button{flex-shrink:0}.guide-actions{align-items:flex-start;flex-direction:column;gap:10px}.onboarding{padding:18px}.workspace-title{align-items:flex-start;flex-direction:column;gap:14px}.connection-states{flex-direction:row;flex-wrap:wrap;gap:14px}.app-topbar .breadcrumb,.app-topbar .slash{display:none}.topbar-right{gap:2px}.workspace-title .eyebrow{font-size:11px}.guide-heading .eyebrow{font-size:10px}.app-footer{font-size:12px;line-height:2}.decision-actions{gap:4px}.phone-dialog{max-width:calc(100vw - 20px)}}
+
+.telegram-dialog { width: min(640px, calc(100vw - 32px)); max-height: 90vh; overflow: auto; }
+.telegram-dialog pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 16px; max-height: 32vh; overflow: auto; }
+.telegram-dialog > p { margin-block: 16px; }
+.telegram-delivery { border-top: 1px solid var(--border); padding-block: 16px; }
+.telegram-delivery label { display: block; margin-block: 12px; }
+#device-link { width: 100%; min-height: 44px; margin-block: 12px; }

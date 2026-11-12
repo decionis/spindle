@@ -61,6 +61,7 @@
 <div class="topbar-right">
 <span class="tiny-tag" id="environment-label">CONNECTING</span>
 <button type="button" class="button ghost small" id="sign-out" hidden>Sign out</button>
+<button type="button" class="button ghost small" id="telegram-settings">Telegram</button>
 <button type="button" class="button ghost small" id="show-guide" aria-controls="onboarding">Getting started</button>
 <button class="button ghost small" id="toggle-log" aria-expanded="false" aria-controls="protocol-log">Connection details <span>⌘</span>
 </button>
@@ -252,6 +253,22 @@
 </div>
 <p id="phone-dialog-hint" class="form-hint">Local simulator. External messaging is not connected.</p>
 </dialog>
+<dialog id="telegram-dialog" class="telegram-dialog" aria-labelledby="telegram-title">
+<div class="dialog-top"><h2 id="telegram-title">Continue in Telegram</h2><button type="button" id="close-telegram" class="icon-button" aria-label="Close Telegram">×</button></div>
+<p id="telegram-status" role="status">Checking the connection…</p>
+<p id="telegram-setup" hidden>Start the gateway with a private bot configuration using <code>--telegram-config /private/telegram.env</code>. See the Telegram setup guide in the repository.</p>
+<button type="button" id="telegram-pair" class="button secondary" hidden>Pair my Telegram account</button>
+<p id="telegram-pair-link" hidden></p>
+<p id="telegram-destination"></p>
+<button type="button" id="telegram-confirm" class="button primary" hidden>Confirm this destination</button>
+<button type="button" id="telegram-disconnect" class="text-button" hidden>Disconnect Telegram and end its handoffs</button>
+<pre id="telegram-preview" class="source-details" hidden></pre>
+<p id="telegram-scope" hidden>Only this decision summary is sent. Reply to its bot message to continue the same thread. Delivered copies may remain in Telegram after you end the handoff.</p>
+<button type="button" id="telegram-send" class="button primary" hidden>Send this decision</button>
+<div id="telegram-deliveries"></div>
+<p id="telegram-error" class="form-error" role="alert" hidden></p>
+</dialog>
+<script src="/static/telegram.js" defer></script>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden>
 </div>
 </body>

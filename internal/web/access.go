@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"spindle.local/spindle/internal/access"
+	"spindle.local/spindle/internal/telegram"
 	"spindle.local/spindle/internal/workspace"
 )
 
@@ -18,6 +19,7 @@ type Config struct {
 	PublicURL    string
 	OwnerToken   string
 	SessionsPath string
+	Telegram     *telegram.Bridge
 }
 
 type guard struct {

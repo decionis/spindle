@@ -123,6 +123,12 @@ CREATE TABLE IF NOT EXISTS deliveries (
     created_at   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_deliveries_state ON deliveries(state);
+CREATE TABLE IF NOT EXISTS provider_journals (
+ workspace_id TEXT NOT NULL,
+ provider TEXT NOT NULL,
+ payload BLOB NOT NULL,
+ PRIMARY KEY (workspace_id, provider)
+);
 `)
 	if err != nil {
 		return err

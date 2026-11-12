@@ -32,6 +32,7 @@ func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
 	}
 	mux := http.NewServeMux()
 	guard.routes(mux)
+	telegramRoutes(mux, w, config.Telegram)
 	mux.HandleFunc("GET /api/state", func(rw http.ResponseWriter, r *http.Request) { reply(rw, 200, w.Snapshot()) })
 	mux.HandleFunc("GET /api/health", func(rw http.ResponseWriter, r *http.Request) {
 		reply(rw, 200, map[string]string{"status": "ok", "name": "Spindle"})
