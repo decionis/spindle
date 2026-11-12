@@ -1,6 +1,6 @@
 # Starter architecture and implementation contracts
 
-Supports brief.design.md D04-D06. This is reference design material for P1/P2, not a claim that the application implements these contracts.
+Supports brief.design.md D04-D06. The interfaces below are reference design material. The current [revision record](../revision-one.md#source-identity-and-compatibility) documents implemented network/event/account identities, source migration and portable provenance.
 
 ## Deployment boundary
 

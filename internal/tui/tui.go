@@ -2,6 +2,7 @@ package tui
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -28,6 +29,17 @@ type model struct {
 	draftKey, replyTarget                          string
 	pendingActive                                  string
 	sourceIDs                                      []string
+	sourceEvents                                   bool
+	attachments                                    []domain.MediaRef
+	unreadItems                                    map[string]bool
+	mediaCancel                                    context.CancelFunc
+	mediaGeneration                                uint64
+	mediaIndex                                     int
+	mediaText, mediaError                          string
+	mediaSource                                    string
+	mediaLoading                                   bool
+	attachPath, attachAlt                          string
+	attachAltField                                 bool
 	showSources                                    bool
 	draftPath                                      string
 	draftWriter                                    *draftWriter
@@ -51,6 +63,8 @@ type model struct {
 type inputDraft struct {
 	mode, buffer, title, requestID, target string
 	sources                                []string
+	sourceEvents                           bool
+	attachments                            []domain.MediaRef
 	frozen                                 bool
 	summary                                string
 	context                                []domain.Message
@@ -170,7 +184,7 @@ func (m *model) keepDraft() {
 	m.drafts[m.draftKey] = inputDraft{
 		mode: m.mode, buffer: m.buffer, title: m.title, requestID: m.requestID,
 		target: m.replyTarget, sources: append([]string(nil), m.sourceIDs...), frozen: m.frozen,
-		summary: m.summary, context: append([]domain.Message(nil), m.sourceContext...),
+		sourceEvents: m.sourceEvents, attachments: append([]domain.MediaRef(nil), m.attachments...), summary: m.summary, context: append([]domain.Message(nil), m.sourceContext...),
 	}
 }
 
@@ -179,6 +193,8 @@ func (m *model) input(mode string) {
 	m.draftKey, m.replyTarget = mode, ""
 	m.title, m.summary, m.sourceContext = "", "", nil
 	m.sourceIDs = nil
+	m.sourceEvents = false
+	m.attachments = nil
 	if mode == "reply" {
 		if thread := m.active(); thread != nil {
 			m.replyTarget = thread.Root.ID
@@ -196,6 +212,8 @@ func (m *model) input(mode string) {
 		m.mode, m.buffer, m.title, m.summary = draft.mode, draft.buffer, draft.title, draft.summary
 		m.requestID, m.replyTarget, m.sourceIDs = draft.requestID, draft.target, append([]string(nil), draft.sources...)
 		m.sourceContext = append([]domain.Message(nil), draft.context...)
+		m.sourceEvents = draft.sourceEvents
+		m.attachments = append([]domain.MediaRef(nil), draft.attachments...)
 		m.frozen = draft.frozen
 		m.notice = "Draft restored."
 	} else {
@@ -204,8 +222,18 @@ func (m *model) input(mode string) {
 		m.notice = ""
 		if mode == "title" {
 			m.sourceContext = m.selectionContext()
+			m.sourceEvents = true
 			for _, message := range m.sourceContext {
-				m.sourceIDs = append(m.sourceIDs, message.ID)
+				if message.EventID == "" {
+					m.sourceEvents = false
+				}
+			}
+			for _, message := range m.sourceContext {
+				id := message.ID
+				if m.sourceEvents {
+					id = message.EventID
+				}
+				m.sourceIDs = append(m.sourceIDs, id)
 			}
 		}
 	}
@@ -215,7 +243,7 @@ func (m *model) input(mode string) {
 	if len(m.sourceContext) == 0 && len(m.sourceIDs) > 0 {
 		for _, id := range m.sourceIDs {
 			for _, message := range m.state.Messages {
-				if message.ID == id {
+				if (m.sourceEvents && message.EventID == id) || (!m.sourceEvents && message.ID == id) {
 					m.sourceContext = append(m.sourceContext, message)
 					break
 				}
@@ -234,7 +262,7 @@ func (m *model) input(mode string) {
 func (m model) Update(message tea.Msg) (next tea.Model, command tea.Cmd) {
 	defer func() {
 		switch message.(type) {
-		case tea.KeyPressMsg, tea.PasteMsg, actionMsg:
+		case tea.KeyPressMsg, tea.PasteMsg, actionMsg, mediaUploadMsg:
 			if updated, ok := next.(model); ok {
 				command = updated.persistDraftCommand(command)
 				next = updated
@@ -247,21 +275,34 @@ func (m model) Update(message tea.Msg) (next tea.Model, command tea.Cmd) {
 			m.notice = "Draft could not be saved on this device: " + msg.err.Error()
 		}
 	case tea.WindowSizeMsg:
+		m.cancelMedia()
 		m.width, m.height = msg.Width, msg.Height
 	case tickMsg:
 		return m, m.fetch()
 	case stateMsg:
 		m.applyState(msg)
 		return m, tea.Tick(time.Second, func(time.Time) tea.Msg { return tickMsg{} })
+	case mediaPreviewMsg:
+		return m.applyMediaPreview(msg)
+	case mediaUploadMsg:
+		return m.applyMediaUpload(msg)
 	case actionMsg:
 		return m.applyAction(msg)
 	case tea.PasteMsg:
+		if m.overlay == "attach-input" {
+			m.insertAttachmentText(msg.Content)
+			return m, nil
+		}
 		if m.overlay == "" && m.mode != "" && !m.busy && !m.frozen {
 			m.insertText(msg.Content)
 		}
 	case tea.KeyPressMsg:
 		if msg.String() == "ctrl+c" {
+			m.cancelMedia()
 			return m, tea.Quit
+		}
+		if m.overlay == "attach-input" {
+			return m.attachmentKey(msg)
 		}
 		if m.overlay != "" {
 			return m.overlayKey(msg.String())

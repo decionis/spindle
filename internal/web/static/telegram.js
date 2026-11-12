@@ -1,5 +1,24 @@
 "use strict";
 let telegramState, telegramThread = "", telegramSignature = "", telegramBusy = false, telegramReturnFocus;
+let telegramClockOffset = 0;
+function pairingMessage(s) {
+  const remaining = Math.max(0, Math.ceil((Date.parse(s.pairing_expires) - Date.now() - telegramClockOffset) / 1000));
+  const countdown = Number.isFinite(remaining) ? ` ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")} remaining.` : "";
+  if (["waiting", "awaiting_confirmation"].includes(s.pairing_state) && !remaining) return "Pairing expired. Create a fresh one-use link.";
+  if (s.pairing_state === "waiting") return "Waiting for Telegram. Open the link and press Start." + countdown;
+  if (s.pairing_state === "awaiting_confirmation") return "Awaiting your confirmation. Check the account and destination below." + countdown;
+  if (s.pairing_state === "expired") return "Pairing expired. Create a fresh one-use link.";
+  if (s.account) return `Paired with @${s.bot}. ${s.pending_updates || 0} replies awaiting processing.`;
+  return `Bot @${s.bot} is ready. Pair your own Telegram account to continue.`;
+}
+function updatePairingClock() {
+  if (!telegramState?.enabled) return;
+  $("#telegram-status").textContent = pairingMessage(telegramState) + (telegramState.notice ? " " + telegramState.notice : "");
+  const expired = ["waiting", "awaiting_confirmation"].includes(telegramState.pairing_state) && Date.parse(telegramState.pairing_expires) <= Date.now() + telegramClockOffset;
+  if (expired || telegramState.pairing_state === "expired" || telegramState.account) $("#telegram-pair-link").hidden = true;
+  $("#telegram-confirm").disabled = telegramBusy || expired;
+  if (expired) $("#telegram-pair").hidden = false;
+}
 const telegramAccount = a => `${a.username ? "@"+a.username : a.name} (user ${a.user_id}, private chat ${a.chat_id})`;
 async function telegramGet(path) {
   const response = await fetch(path,{headers:requestHeaders(),signal:AbortSignal.timeout(12000)});
@@ -9,13 +28,15 @@ async function telegramGet(path) {
 async function renderTelegram() {
   telegramState = await telegramGet("/api/telegram/status");
   const s = telegramState;
-  $("#telegram-status").textContent = s.enabled ? s.notice || `Connected to @${s.bot}. ${s.pending_updates || 0} replies awaiting processing.` : "Telegram is not connected.";
+  if (s.server_time) telegramClockOffset = Date.parse(s.server_time) - Date.now();
+  $("#telegram-status").textContent = s.enabled ? pairingMessage(s) : "Telegram is not connected.";
   $("#telegram-setup").hidden = s.enabled;
   $("#telegram-pair").hidden = !s.enabled || Boolean(s.account) || Boolean(s.pending);
   $("#telegram-confirm").hidden = !s.pending;
   $("#telegram-disconnect").hidden = !s.account && !s.pending;
   $("#telegram-destination").textContent = s.account ? `Destination: ${telegramAccount(s.account)}` : s.pending ? `Confirm that this is your account: ${telegramAccount(s.pending)}` : "No account is paired. Nothing is shared until you confirm the destination and send a decision.";
   $("#telegram-send").hidden = !s.account || !telegramThread;
+  updatePairingClock();
   const deliveries = (s.deliveries || []).filter(d => !telegramThread || d.root_id === telegramThread);
   const previous = deliveries.find(d => d.root_id === telegramThread && d.state !== "revoked");
   $("#telegram-send").disabled = telegramBusy || Boolean(previous);
@@ -23,7 +44,7 @@ async function renderTelegram() {
   const signature = JSON.stringify(deliveries);
   if (signature !== telegramSignature) {
     telegramSignature = signature;
-    $("#telegram-deliveries").innerHTML = deliveries.map(d => `<article class="telegram-delivery"><p><strong>${esc(d.state === "uncertain" ? "Delivery uncertain" : d.state)}</strong> · ${esc(d.text.split("\n")[0])}</p>${d.state === "uncertain" ? `<p>Telegram may have accepted this message. Check the bot chat first.</p><label><input type="checkbox" data-duplicate="${esc(d.id)}"> I accept that retrying could send a duplicate.</label>` : ""}${["failed","uncertain"].includes(d.state) ? `<button type="button" class="button secondary" data-telegram-retry="${esc(d.id)}">Retry delivery</button>` : ""}${d.state !== "revoked" ? `<button type="button" class="text-button" data-telegram-revoke="${esc(d.ticket_id)}">End this handoff</button>` : ""}</article>`).join("");
+    $("#telegram-deliveries").innerHTML = deliveries.map(d => `<article class="telegram-delivery"><p><strong>${esc(({uncertain:"Delivery uncertain",failed:"Delivery failed",sent:"Delivered",posting:"Sending",revoked:"Handoff ended",queued:"Waiting to send"}[d.state] || d.state))}</strong> · ${esc(d.text.split("\n")[0])}</p>${d.state === "uncertain" ? `<p>Telegram may have accepted this message. Check the bot chat first.</p><label><input type="checkbox" data-duplicate="${esc(d.id)}"> I accept that retrying could send a duplicate.</label>` : ""}${["failed","uncertain"].includes(d.state) ? `<button type="button" class="button secondary" data-telegram-retry="${esc(d.id)}">Retry delivery</button>` : ""}${d.state !== "revoked" ? `<button type="button" class="text-button" data-telegram-revoke="${esc(d.ticket_id)}">End this handoff</button>` : ""}</article>`).join("");
   }
 }
 async function telegramAction(action) {
@@ -31,7 +52,7 @@ async function telegramAction(action) {
   telegramBusy = true; showError("#telegram-error");
   for (const button of $("#telegram-dialog").querySelectorAll("button")) button.disabled = true;
   try { await action(); await renderTelegram(); } catch (error) { showError("#telegram-error",error.message); }
-  finally { telegramBusy = false; for (const button of $("#telegram-dialog").querySelectorAll("button")) button.disabled = false; if (telegramState?.deliveries?.some(d => d.root_id === telegramThread && d.state !== "revoked")) $("#telegram-send").disabled = true; }
+  finally { telegramBusy = false; for (const button of $("#telegram-dialog").querySelectorAll("button")) button.disabled = false; updatePairingClock(); if (telegramState?.deliveries?.some(d => d.root_id === telegramThread && d.state !== "revoked")) $("#telegram-send").disabled = true; }
 }
 async function openTelegram(thread, source) {
   telegramThread = thread; telegramReturnFocus = source.id; telegramSignature = "";
@@ -45,7 +66,7 @@ $("#close-telegram").addEventListener("click",()=>$("#telegram-dialog").close())
 $("#telegram-dialog").addEventListener("close",()=>document.getElementById(telegramReturnFocus)?.focus());
 $("#telegram-pair").addEventListener("click",()=>telegramAction(async()=>{
   const value = await post("/api/telegram/pair",{});
-  $("#telegram-pair-link").innerHTML = `<a href="${esc(value.url)}" target="_blank" rel="noopener noreferrer">Open @${esc(telegramState.bot)} and press Start</a>. Then confirm the destination here. This link expires in ten minutes.`;
+  $("#telegram-pair-link").innerHTML = `<a href="${esc(value.url)}" target="_blank" rel="noopener noreferrer">Open @${esc(telegramState.bot)} and press Start</a>. Then confirm the destination here. The countdown above shows when this one-use link expires.`;
   $("#telegram-pair-link").hidden = false;
 }));
 $("#telegram-confirm").addEventListener("click",()=>telegramAction(async()=>{ await post("/api/telegram/confirm",{id:telegramState.pending.id}); $("#telegram-pair-link").hidden = true; }));
@@ -63,4 +84,5 @@ $("#telegram-deliveries").addEventListener("click",event=>{
   if (revoke) telegramAction(()=>post("/api/handoff/revoke",{ticket_id:revoke.dataset.telegramRevoke}));
 });
 const telegramPoll = setInterval(()=>{ if ($("#telegram-dialog").open && !telegramBusy) renderTelegram().catch(error=>showError("#telegram-error",error.message)); },3000);
-window.addEventListener("pagehide",()=>clearInterval(telegramPoll));
+const telegramCountdown = setInterval(() => { if ($("#telegram-dialog").open) updatePairingClock(); }, 1000);
+window.addEventListener("pagehide",()=>{ clearInterval(telegramPoll); clearInterval(telegramCountdown); });

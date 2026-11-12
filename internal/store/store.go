@@ -153,6 +153,7 @@ CREATE TABLE IF NOT EXISTS source_messages (
 		{"operations", "payload", "TEXT NOT NULL DEFAULT ''"},
 		{"deliveries", "workspace_id", "TEXT NOT NULL DEFAULT ''"},
 		{"deliveries", "origin", "TEXT NOT NULL DEFAULT 'archive'"},
+		{"source_messages", "event_id", "TEXT NOT NULL DEFAULT ''"},
 	} {
 		rows, err := db.Query("PRAGMA table_info(" + column.table + ")")
 		if err != nil {
@@ -183,7 +184,10 @@ CREATE TABLE IF NOT EXISTS source_messages (
 	_, err = db.Exec(`UPDATE deliveries SET workspace_id = COALESCE(
     (SELECT workspace_id FROM operations WHERE operations.id=deliveries.operation_id LIMIT 1), '')
 WHERE workspace_id=''`)
-	return err
+	if err != nil {
+		return err
+	}
+	return migrateSourceIdentities(db)
 }
 
 // PayloadHash computes the canonical hash for a payload.

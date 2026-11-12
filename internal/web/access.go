@@ -135,7 +135,7 @@ func (g *guard) authorize(rw http.ResponseWriter, r *http.Request) bool {
 		}
 		return false
 	}
-	if session.Kind == "device" && !((path == "/api/handoff" && !unsafe) || path == "/api/handoff/reply" || path == "/api/handoff/revoke" || path == "/api/device-session") {
+	if session.Kind == "device" && !((path == "/api/handoff" && !unsafe) || (strings.HasPrefix(path, "/api/handoff/media/") && !unsafe) || path == "/api/handoff/reply" || path == "/api/handoff/revoke" || path == "/api/device-session") {
 		reply(rw, 403, map[string]string{"error": "this device can only access its selected thread"})
 		return false
 	}

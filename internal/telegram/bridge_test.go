@@ -45,12 +45,18 @@ func TestPairExpiryReplayRateLimitAndSecretRedaction(t *testing.T) {
 	}
 	now := time.Now()
 	b.now = func() time.Time { return now }
-	link, _, _ := b.Pair(t.Context())
+	link, expires, _ := b.Pair(t.Context())
+	if s := b.Status(); s.PairingState != "waiting" || !s.PairingExpires.Equal(expires) || !s.ServerTime.Equal(now) {
+		t.Fatal("pairing deadline not surfaced", s.PairingState)
+	}
 	u, _ := url.Parse(link)
 	now = now.Add(11 * time.Minute)
 	start := Update{ID: 1, Message: &Message{From: User{ID: 42}, Chat: Chat{ID: 42, Type: "private"}, Text: "/start " + u.Query().Get("start")}}
 	_ = b.Receive(t.Context(), []Update{start})
 	_ = b.Drain(t.Context())
+	if b.Status().PairingState != "expired" {
+		t.Fatal("expiry is not visible")
+	}
 	if b.Status().Pending != nil {
 		t.Fatal("expired code paired")
 	}
@@ -60,6 +66,9 @@ func TestPairExpiryReplayRateLimitAndSecretRedaction(t *testing.T) {
 	start.Message.Text = "/start " + u.Query().Get("start")
 	_ = b.Receive(t.Context(), []Update{start})
 	_ = b.Drain(t.Context())
+	if b.Status().PairingState != "awaiting_confirmation" {
+		t.Fatal("owner confirmation state missing")
+	}
 	pending := b.Status().Pending
 	if pending == nil {
 		t.Fatal("valid code not staged")
@@ -73,6 +82,9 @@ func TestPairExpiryReplayRateLimitAndSecretRedaction(t *testing.T) {
 	}
 	if err := b.Confirm(t.Context(), pending.ID); err != nil {
 		t.Fatal(err)
+	}
+	if b.Status().PairingState != "paired" {
+		t.Fatal("confirmed pairing state missing")
 	}
 	d, err := b.Send(t.Context(), "ticket", domain.NewID())
 	if err != nil || d.State != "queued" || d.NextAttempt.Sub(now) != 30*time.Second {

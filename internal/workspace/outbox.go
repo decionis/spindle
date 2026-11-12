@@ -45,9 +45,32 @@ type pendingArticle struct {
 	TicketID     string         `json:"ticket_id,omitempty"`
 }
 
+type ResurrectionOptions struct {
+	SourceEventIDs []string
+	Attachments    []domain.MediaRef
+}
+
 // Resurrect retains the complete source snapshot before the first network
 // call. Retries no longer depend on messages remaining in the live window.
-func (w *Workspace) Resurrect(ctx context.Context, operationID string, ids []string, title, summary string) (domain.Article, error) {
+func (w *Workspace) Resurrect(ctx context.Context, operationID string, ids []string, title, summary string, options ...ResurrectionOptions) (domain.Article, error) {
+	var option ResurrectionOptions
+	if len(options) > 1 {
+		return domain.Article{}, errors.New("one resurrection option set is supported")
+	}
+	if len(options) == 1 {
+		option = options[0]
+	}
+	useEvents := len(option.SourceEventIDs) > 0
+	if useEvents {
+		if len(ids) > 0 {
+			return domain.Article{}, errors.New("select source events or legacy message IDs, not both")
+		}
+		ids = option.SourceEventIDs
+	}
+	attachments, err := canonicalAttachments(option.Attachments)
+	if err != nil {
+		return domain.Article{}, err
+	}
 	if !domain.ValidRequestID(operationID) {
 		return domain.Article{}, errors.New("operationID must be a valid request ID")
 	}
@@ -70,6 +93,10 @@ func (w *Workspace) Resurrect(ctx context.Context, operationID string, ids []str
 	defer w.updatePending()
 	messageID := domain.ArticleID("resurrect:op", w.config.WorkspaceID, operationID)
 	hash := store.PayloadHash(messageID, strings.Join(keys, "\x00"), strings.TrimSpace(title), strings.TrimSpace(summary))
+	if useEvents {
+		hash = store.PayloadHash("source-events-v1", hash)
+	}
+	hash = withAttachmentHash(hash, attachments)
 	old, err := w.db.Get(ctx, w.config.WorkspaceID, operationID)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return domain.Article{}, err
@@ -81,7 +108,12 @@ func (w *Workspace) Resurrect(ctx context.Context, operationID string, ids []str
 		return w.executeOperation(ctx, old)
 	}
 
-	messages, err := w.db.SourceMessages(ctx, w.config.WorkspaceID, receiptNetwork(w.config), keys)
+	var messages []domain.Message
+	if useEvents {
+		messages, err = w.db.SourceEvents(ctx, w.config.WorkspaceID, keys)
+	} else {
+		messages, err = w.db.SourceMessages(ctx, w.config.WorkspaceID, receiptNetwork(w.config), keys)
+	}
 	if err != nil {
 		return domain.Article{}, err
 	}
@@ -90,7 +122,11 @@ func (w *Workspace) Resurrect(ctx context.Context, operationID string, ids []str
 	body.WriteString("\n\n--- Context from " + domain.Channel + " ---\n")
 	ordered := []string{}
 	for _, m := range messages {
-		if slices.Contains(keys, m.ID) {
+		key := m.ID
+		if useEvents {
+			key = m.EventID
+		}
+		if slices.Contains(keys, key) {
 			fmt.Fprintf(&body, "\n[%s] %s: %s\n", m.Time.UTC().Format("15:04:05 UTC"), m.Author, m.Text)
 			ordered = append(ordered, m.ID)
 		}
@@ -100,8 +136,14 @@ func (w *Workspace) Resurrect(ctx context.Context, operationID string, ids []str
 	}
 	a := domain.Article{ID: messageID, Subject: strings.TrimSpace(title), Author: w.config.Nick,
 		Group: domain.Group, Time: time.Now().UTC().Truncate(time.Second), Body: strings.TrimSpace(body.String()),
-		SourceIDs: ordered, Origin: "resurrected"}
+		SourceIDs: ordered, Sources: append([]domain.Message(nil), messages...), Origin: "resurrected", Attachments: attachments}
 	if old.ID != "" {
+		if len(attachments) > 0 {
+			return domain.Article{}, ErrConflict
+		}
+		// Legacy operations never captured structured identities. Preserve that
+		// boundary when comparing their original article and payload hash.
+		a.Sources = nil
 		// Old versions hashed the source body but did not persist it. A manual
 		// retry can upgrade that record only after matching its original hash.
 		legacyHash := store.PayloadHash(messageID, strings.Join(ordered, "\x00"), title, a.Body)
@@ -118,10 +160,10 @@ func (w *Workspace) Resurrect(ctx context.Context, operationID string, ids []str
 		Announcement: "Saved decision: " + a.Subject, Origin: "archive"})
 }
 
-func (w *Workspace) Reply(ctx context.Context, rootID, text, requestID string) (domain.Article, error) {
+func (w *Workspace) Reply(ctx context.Context, rootID, text, requestID string, attachments ...domain.MediaRef) (domain.Article, error) {
 	w.op.Lock()
 	defer w.op.Unlock()
-	return w.reply(ctx, rootID, text, requestID, "terminal", "")
+	return w.reply(ctx, rootID, text, requestID, "terminal", "", attachments...)
 }
 
 // RetryOperation retries an immutable submitted draft by its original ID.
@@ -136,8 +178,12 @@ func (w *Workspace) RetryOperation(ctx context.Context, id string) (domain.Artic
 	return w.executeOperation(ctx, op)
 }
 
-func (w *Workspace) reply(ctx context.Context, rootID, text, requestID, origin, ticketID string) (domain.Article, error) {
+func (w *Workspace) reply(ctx context.Context, rootID, text, requestID, origin, ticketID string, refs ...domain.MediaRef) (domain.Article, error) {
 	defer w.updatePending()
+	attachments, err := canonicalAttachments(refs)
+	if err != nil {
+		return domain.Article{}, err
+	}
 	if !domain.ValidRequestID(requestID) {
 		return domain.Article{}, errors.New("a request ID is required")
 	}
@@ -146,7 +192,7 @@ func (w *Workspace) reply(ctx context.Context, rootID, text, requestID, origin, 
 	}
 	text = strings.TrimSpace(text)
 	messageID := domain.ArticleID("reply:"+origin, w.config.WorkspaceID, requestID)
-	hash := store.PayloadHash(messageID, rootID, text)
+	hash := withAttachmentHash(store.PayloadHash(messageID, rootID, text), attachments)
 	old, err := w.db.Get(ctx, w.config.WorkspaceID, requestID)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return domain.Article{}, err
@@ -165,7 +211,7 @@ func (w *Workspace) reply(ctx context.Context, rootID, text, requestID, origin, 
 	}
 	a := domain.Article{ID: messageID, Subject: "Re: " + root.Subject, Author: w.config.Nick,
 		Group: domain.Group, Time: time.Now().UTC().Truncate(time.Second), Body: text,
-		References: []string{root.ID}, Origin: origin}
+		References: []string{root.ID}, Origin: origin, Attachments: attachments}
 	return w.reserveArticle(ctx, requestID, hash, old, pendingArticle{Article: a, Origin: origin, TicketID: ticketID,
 		Announcement: "[" + origin + "] " + strings.ReplaceAll(text, "\n", " / ") + " · " + root.Subject})
 }
@@ -198,7 +244,39 @@ func (w *Workspace) reserveArticle(ctx context.Context, id, hash string, old sto
 func sameArticle(a, b domain.Article) bool {
 	return a.ID == b.ID && a.Subject == b.Subject && a.Author == b.Author && a.Group == b.Group &&
 		a.Body == b.Body && a.Origin == b.Origin && slices.Equal(a.SourceIDs, b.SourceIDs) &&
-		slices.Equal(a.References, b.References)
+		slices.Equal(a.References, b.References) && slices.Equal(a.Attachments, b.Attachments) && a.MediaWarning == b.MediaWarning &&
+		slices.EqualFunc(a.Sources, b.Sources, func(left, right domain.Message) bool {
+			if !left.Time.Equal(right.Time) {
+				return false
+			}
+			left.Time, right.Time = time.Time{}, time.Time{}
+			return left == right
+		})
+}
+
+func canonicalAttachments(refs []domain.MediaRef) ([]domain.MediaRef, error) {
+	if len(refs) > domain.MaxAttachments {
+		return nil, errors.New("too many attachments")
+	}
+	result := append([]domain.MediaRef(nil), refs...)
+	sort.Slice(result, func(i, j int) bool { return result[i].AssetID < result[j].AssetID })
+	for i, ref := range result {
+		if err := domain.ValidateMediaRef(ref); err != nil {
+			return nil, err
+		}
+		if i > 0 && result[i-1].AssetID == ref.AssetID {
+			return nil, errors.New("duplicate attachment")
+		}
+	}
+	return result, nil
+}
+
+func withAttachmentHash(hash string, refs []domain.MediaRef) string {
+	if len(refs) == 0 {
+		return hash
+	}
+	raw, _ := json.Marshal(refs)
+	return store.PayloadHash(hash, "attachments-v1", string(raw))
 }
 
 func (w *Workspace) executeOperation(ctx context.Context, op store.Operation) (domain.Article, error) {

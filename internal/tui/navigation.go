@@ -14,6 +14,7 @@ func (m *model) navigate(key string) {
 		if m.pane == 0 && m.liveFollow {
 			m.cursor = max(0, len(m.state.Messages)-1)
 			m.unread = 0
+			m.unreadItems = nil
 		}
 	case "down", "j", "up", "k", "home", "end":
 		delta := 1
@@ -32,6 +33,7 @@ func (m *model) navigate(key string) {
 			m.liveFollow = m.cursor == len(m.state.Messages)-1
 			if m.liveFollow {
 				m.unread = 0
+				m.unreadItems = nil
 			}
 		} else {
 			m.threadCursor = max(0, min(m.threadCursor+delta, len(m.filteredThreads())-1))
@@ -62,13 +64,14 @@ func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
 	m.navigate(key)
 	switch key {
 	case "q":
+		m.cancelMedia()
 		return m, tea.Quit
 	case "space", " ":
 		if m.pane == 0 && m.cursor >= 0 && m.cursor < len(m.state.Messages) {
 			item := m.state.Messages[m.cursor]
-			if m.selected[item.ID] {
-				delete(m.selected, item.ID)
-				m.selectedContext = slices.DeleteFunc(m.selectedContext, func(old domain.Message) bool { return old.ID == item.ID })
+			if m.selected[item.Key()] {
+				delete(m.selected, item.Key())
+				m.selectedContext = slices.DeleteFunc(m.selectedContext, func(old domain.Message) bool { return old.Key() == item.Key() })
 			} else if len(m.selected) < 12 {
 				_, offsets, _, start := m.liveViewport()
 				if m.liveFollow && m.cursor < len(offsets) {
@@ -77,7 +80,7 @@ func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
 				if m.selected == nil {
 					m.selected = map[string]bool{}
 				}
-				m.selected[item.ID] = true
+				m.selected[item.Key()] = true
 				m.selectedContext = append(m.selectedContext, item)
 				m.liveFollow = false
 			} else {
@@ -111,6 +114,11 @@ func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
 		} else {
 			m.notice = "Press h on a decision to create a local phone handoff."
 		}
+	case "m":
+		m.cancelMedia()
+		m.overlay = "media"
+		m.mediaIndex = 0
+		m.mediaError = ""
 	case "s":
 		m.showSources = !m.showSources
 		m.detailOffset = 0
@@ -135,6 +143,7 @@ func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
 
 func (m model) overlayKey(key string) (tea.Model, tea.Cmd) {
 	if key == "esc" {
+		m.cancelMedia()
 		m.overlay = ""
 		return m, nil
 	}
@@ -148,6 +157,24 @@ func (m model) overlayKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	switch m.overlay {
+	case "media":
+		if key == "j" || key == "down" || key == "k" || key == "up" {
+			m.cancelMedia()
+			delta := 1
+			if key == "k" || key == "up" {
+				delta = -1
+			}
+			m.mediaIndex = max(0, min(m.mediaIndex+delta, len(m.threadAttachments())-1))
+			m.mediaError = ""
+		}
+		if key == "enter" {
+			command := m.requestMedia(false)
+			return m, command
+		}
+		if key == "o" {
+			command := m.requestMedia(true)
+			return m, command
+		}
 	case "handoff":
 		if key == "enter" {
 			m.busy, m.busyMode = true, "handoff"

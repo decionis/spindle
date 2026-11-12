@@ -8,6 +8,35 @@ if (pairingCode) history.replaceState(null, "", location.pathname);
 let hosted = false, csrf = "", sessionReady = false, sessionLoading, currentHandoff = "";
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
 const clock = (value) => new Date(value).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+const sourceKey = message => message.event_id || message.id;
+function sourcePayload(draft) {
+  // Preserve an already submitted legacy request's byte-for-byte identity.
+  let legacy = false;
+  try { legacy = draft.fingerprint && JSON.parse(draft.fingerprint).message_ids; } catch { /* Invalid old local metadata starts a fresh request. */ }
+  return !legacy && draft.sources.every(m => m.event_id)
+    ? {source_event_ids: draft.sources.map(m => m.event_id).sort()}
+    : {message_ids: draft.sources.map(m => m.id).sort()};
+}
+function sourceIdentities(root) {
+  return (root.sources || []).map(m => `Network: ${m.network_id}\nServer message: ${m.id}\nEvent: ${m.event_id}\nActor: ${m.actor_id || 'unverified display name: ' + m.author}`).join('\n\n');
+}
+function rememberedSources() {
+  const legacy = new Map(), result = new Set();
+  for (const message of state.messages) {
+    const key = sourceKey(message);
+    legacy.set(message.id, !legacy.has(message.id) || legacy.get(message.id) === key ? key : "");
+  }
+  for (const thread of state.threads) {
+    if (thread.missing_root) continue;
+    if (thread.root.sources?.length) thread.root.sources.forEach(source => result.add(sourceKey(source)));
+    else for (const id of thread.root.source_ids || []) {
+      // A legacy msgid must not imply that a different network was archived.
+      const key = legacy.get(id);
+      if (key) result.add(key);
+    }
+  }
+  return result;
+}
 const archiveEmpty = $("#decision-content")?.innerHTML || "";
 let state, selected = new Set(), activeID = "", currentFilter = "";
 let archiveVisible = 50;
@@ -36,7 +65,10 @@ function loadDrafts() {
     decision: saved.decision && Array.isArray(saved.decision.sources) ? saved.decision : null,
   };
   if (page === "app") {
-    selected = new Set(Array.isArray(saved.selected) ? saved.selected : []);
+    selected = new Set((Array.isArray(saved.selected) ? saved.selected : []).map(id => {
+      const matches = state.messages.filter(m => m.id === id);
+      return matches.length === 1 ? sourceKey(matches[0]) : id;
+    }));
     activeID = typeof saved.activeID === "string" ? saved.activeID : "";
     $("#message-text").value = drafts.chat.text;
     guideKey = `spindle:guide:v1:${state.workspace_id}`;
@@ -148,6 +180,7 @@ function controls(formID, enabled, draft) {
   form.querySelectorAll("input,textarea").forEach((input) => { input.readOnly = !state || busy || Boolean(draft?.uncertain); });
 }
 function updateControls() {
+  renderAttachmentDrafts();
   if (page === "app") {
     $("#show-guide").disabled = !state;
     controls("#message-form", gatewayOnline && state?.irc_online, drafts.chat);
@@ -205,9 +238,11 @@ async function refresh() {
     if (page === "app") renderApp();
     if (page === "phone") renderPhone();
     showConnectivity();
+    reconcileMediaPreview();
   } catch (error) {
     if (seq < appliedSequence) return;
     gatewayOnline = false;
+    cancelMediaPreview("Preview cancelled while reconnecting.");
     showConnectivity();
     if (page === "phone" && [401, 403, 410].includes(error.status)) {
       phoneEnded = true;
@@ -224,9 +259,10 @@ function renderApp() {
   $("#room-description").textContent = state.lab ? "Fictional sample team · Local protocol lab" : "Live conversation with your IRC room";
   $("#side-count").textContent = state.threads.length;
   $("#archive-count").textContent = String(state.threads.length).padStart(2, "0");
-  selected = new Set([...selected].filter((id) => state.messages.some((m) => m.id === id)));
+  selected = new Set([...selected].filter((id) => state.messages.some((m) => sourceKey(m) === id)));
   renderLive();
   renderArchive();
+  restoreMobileThread();
   renderGuide();
   const outstanding = state.pending_operations || [];
   const pending = outstanding.filter((op) => op.state !== "failed" && !op.needs_original);
@@ -240,14 +276,14 @@ function renderApp() {
   $("#trace-lines").innerHTML = state.trace.slice(-14).map((t) => `<div class="trace-line"><span>${esc(clock(t.time))}</span><span class="protocol ${t.protocol === "NNTP" ? "nntp" : "irc"}">${esc(t.protocol)}</span><span class="detail">${t.direction === "out" ? "→" : "←"} ${esc(t.detail)}</span></div>`).join("");
 }
 function renderLive() {
-  const signature = JSON.stringify([state.messages, [...selected], state.threads.map((t) => t.root.source_ids)]);
+  const signature = JSON.stringify([state.messages, [...selected], state.threads.map((t) => [t.missing_root,t.root.source_ids,t.root.sources])]);
   if (signature !== liveSignature) {
     const list = $("#live-messages");
     const focusedID = document.activeElement?.dataset.messageId;
     const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
-    const remembered = new Set(state.threads.flatMap((t) => t.root.source_ids || []));
+    const remembered = rememberedSources();
     const previousCount = list.querySelectorAll("input").length;
-    list.innerHTML = state.messages.map((m) => `<label class="message-row ${selected.has(m.id) ? "selected" : ""}"><input type="checkbox" data-message-id="${esc(m.id)}" aria-label="Select message from ${esc(m.author)}: ${esc(m.text)}" ${selected.has(m.id) ? "checked" : ""}><span class="message-avatar ${m.author === state.nick ? "you" : ""}">${esc(m.author[0]?.toUpperCase())}</span><span><span class="message-meta"><span class="message-author">${esc(m.author)}</span><time class="message-time" datetime="${esc(m.time)}">${esc(clock(m.time))}</time>${remembered.has(m.id) ? '<span class="message-origin">remembered</span>' : ""}${m.origin === "phone-simulator" ? '<span class="message-origin">phone reply</span>' : ""}</span><span class="message-text">${esc(m.text)}</span></span></label>`).join("") || '<p class="empty-note">The room is ready. Write a message below to start a conversation.</p>';
+    list.innerHTML = state.messages.map((m) => `<label class="message-row ${selected.has(sourceKey(m)) ? "selected" : ""}"><input type="checkbox" data-message-id="${esc(sourceKey(m))}" aria-label="Select message from ${esc(m.author)}: ${esc(m.text)}" ${selected.has(sourceKey(m)) ? "checked" : ""}><span class="message-avatar ${m.author === state.nick ? "you" : ""}">${esc(m.author[0]?.toUpperCase())}</span><span><span class="message-meta"><span class="message-author">${esc(m.author)}</span><time class="message-time" datetime="${esc(m.time)}">${esc(clock(m.time))}</time>${remembered.has(sourceKey(m)) ? '<span class="message-origin">remembered</span>' : ""}${m.origin === "phone-simulator" ? '<span class="message-origin">phone reply</span>' : ""}</span><span class="message-text">${esc(m.text)}</span></span></label>`).join("") || '<p class="empty-note">The room is ready. Write a message below to start a conversation.</p>';
     if (focusedID) [...list.querySelectorAll("input")].find((el) => el.dataset.messageId === focusedID)?.focus({preventScroll: true});
     if (nearBottom && !selected.size) list.scrollTop = list.scrollHeight;
     if (liveSignature && state.messages.length > previousCount) {
@@ -265,7 +301,7 @@ function bodyParts(root) {
   return at < 0 ? {decision: root.body, context: ""} : {decision: root.body.slice(0, at), context: root.body.slice(at + marker.length)};
 }
 function repliesHTML(replies) {
-  return (replies || []).map((reply) => `<article class="reply-item"><div class="message-meta"><span class="message-author">${esc(reply.author)}</span><span class="message-origin">${reply.origin === "phone-simulator" ? "phone simulator" : esc(reply.origin)}</span><time class="message-time">${esc(clock(reply.time))}</time></div><p>${esc(reply.body)}</p></article>`).join("");
+  return (replies || []).map((reply) => `<article class="reply-item"><div class="message-meta"><span class="message-author">${esc(reply.author)}</span><span class="message-origin">${reply.origin === "phone-simulator" ? "phone simulator" : esc(reply.origin)}</span><time class="message-time">${esc(clock(reply.time))}</time></div><p>${esc(reply.body)}</p>${attachmentCards(reply)}</article>`).join("");
 }
 function filteredThreads() {
   if (!state) return [];
@@ -274,10 +310,12 @@ function filteredThreads() {
 }
 function setActive(id) {
   if (id === activeID && $("#reply-form").dataset.threadId === id) return;
+  cancelMediaPreview();
   activeID = id;
   $("#reply-form").dataset.threadId = id;
   $("#reply-text").value = drafts.replies[id]?.text || "";
   showError("#reply-error");
+  renderAttachmentDrafts();
   persistDrafts();
 }
 function renderArchive() {
@@ -314,7 +352,7 @@ function renderArchive() {
   }
   const root = thread.root, parts = bodyParts(root), url = encodeURIComponent(root.id);
   $("#decision-content").dataset.threadId = root.id;
-  $("#decision-content").innerHTML = `<article class="decision-card"><p class="eyebrow">SAVED DECISION · ${esc(clock(root.time))}</p><h3 tabindex="-1">${esc(root.subject)}</h3><p class="decision-body">${esc(parts.decision)}</p>${parts.context ? `<details class="source-details"><summary>Original conversation · ${(root.source_ids || []).length} messages</summary><pre>${esc(parts.context)}</pre></details>` : ""}<div class="decision-actions"><button type="button" class="button secondary small" id="handoff-button">${hosted ? "Continue on phone" : "Open phone simulator"} <span>↗</span></button><button type="button" class="button secondary small" id="telegram-handoff">Send to Telegram</button><a class="button ghost small" href="/api/export?id=${url}" download>Export .md <span>↓</span></a></div><details class="source-details"><summary>Article identity &amp; source</summary><pre>Message-ID: ${esc(root.id)}\nNewsgroup: ${esc(root.group)}\nSources: ${esc((root.source_ids || []).join(", "))}</pre><a class="text-button" href="/api/article?id=${url}" target="_blank" rel="noopener">View the NNTP article</a></details>${thread.replies.length ? `<div class="reply-list">${repliesHTML(thread.replies)}</div>` : ""}</article>`;
+  $("#decision-content").innerHTML = `<article class="decision-card"><p class="eyebrow">SAVED DECISION · ${esc(clock(root.time))}</p><h3 tabindex="-1">${esc(root.subject)}</h3><p class="decision-body">${esc(parts.decision)}</p>${attachmentCards(root)}${parts.context ? `<details class="source-details"><summary>Original conversation · ${(root.source_ids || []).length} messages</summary><pre>${esc(parts.context)}</pre></details>` : ""}<div class="decision-actions"><button type="button" class="button secondary small" id="handoff-button">${hosted ? "Continue on phone" : "Open phone simulator"} <span>↗</span></button><button type="button" class="button secondary small" id="telegram-handoff">Send to Telegram</button><a class="button ghost small" href="/api/export?id=${url}" download>Export .md <span>↓</span></a></div><details class="source-details"><summary>Article identity &amp; source</summary><pre>Message-ID: ${esc(root.id)}\nNewsgroup: ${esc(root.group)}\nSources: ${esc((root.source_ids || []).join(", "))}\n\n${esc(sourceIdentities(root))}</pre><a class="text-button" href="/api/article?id=${url}" target="_blank" rel="noopener">View the NNTP article</a></details>${thread.replies.length ? `<div class="reply-list">${repliesHTML(thread.replies)}</div>` : ""}</article>`;
   if (previousThread === root.id) {
     $("#decision-content").querySelectorAll("details").forEach((el, i) => { el.open = openDetails[i] || false; });
     if (focusedAction) document.getElementById(focusedAction)?.focus({preventScroll: true});
@@ -339,7 +377,7 @@ function renderGuide() {
 function openResurrect() {
   if (!state || (!selected.size && !drafts.decision)) return;
   if (!drafts.decision) {
-    drafts.decision = {sources: state.messages.filter((m) => selected.has(m.id)), title: "", summary: "", requestID: crypto.randomUUID()};
+    drafts.decision = {sources: state.messages.filter((m) => selected.has(sourceKey(m))), title: "", summary: "", requestID: crypto.randomUUID()};
   }
   const draft = drafts.decision;
   $("#decision-title").value = draft.title;
@@ -349,6 +387,7 @@ function openResurrect() {
   showError("#decision-error", draft.uncertain ? "The last response was not confirmed. Retry this unchanged draft to check the result." : "");
   persistDrafts();
   updateControls();
+  renderAttachmentDrafts();
   $("#resurrect-dialog").showModal();
   $("#decision-title").focus();
 }
@@ -376,7 +415,7 @@ if (page === "app") {
   });
   $("#decision-tabs").addEventListener("click", (event) => {
     const tab = event.target.closest("[data-thread-id]");
-    if (tab) { setActive(tab.dataset.threadId); renderArchive(); }
+    if (tab) { setActive(tab.dataset.threadId); renderArchive(); openMobileThread(); }
   });
   let legacyOperation = "";
   $("#pending-status").addEventListener("click", event => { const button = event.target.closest("[data-recover-original]"); if (button) { legacyOperation=button.dataset.recoverOriginal; $("#legacy-article-file").value=""; $("#legacy-article-file").click(); } });
@@ -408,11 +447,11 @@ if (page === "app") {
     busyForm(event.target, "#decision-error", async () => {
       const draft = drafts.decision;
       validateText(draft.title, 120, "Title"); validateText(draft.summary, 4000, "Decision");
-      const result = await submitDraft("/api/resurrect", {message_ids: draft.sources.map((m) => m.id).sort(), title: draft.title, summary: draft.summary}, draft, "operation_id");
+      const result = await submitDraft("/api/resurrect", {...sourcePayload(draft), title: draft.title, summary: draft.summary, ...(draft.attachments?.length ? {attachment_ids: draft.attachments.map(a => a.asset_id).sort()} : {})}, draft, "operation_id");
       drafts.decision = null; selected.clear(); currentFilter = ""; $("#decision-search").value = "";
       setActive(result.id); persistDrafts(); $("#resurrect-dialog").close();
       await refresh();
-      if (result.state !== "queued") $("#decision-content h3")?.focus();
+      if (result.state !== "queued") { openMobileThread(); $("#decision-content h3")?.focus(); }
       toast(resultMessage(result, "Decision"));
     });
   });
@@ -442,8 +481,9 @@ if (page === "app") {
       const text = $("#reply-text").value;
       validateText(text, 4000, "Reply");
       const draft = drafts.replies[threadID] ??= {text};
-      const result = await submitDraft("/api/replies", {thread_id: threadID, text}, draft);
+      const result = await submitDraft("/api/replies", {thread_id: threadID, text, ...(draft.attachments?.length ? {attachment_ids: draft.attachments.map(a => a.asset_id).sort()} : {})}, draft);
       delete drafts.replies[threadID];
+      renderAttachmentDrafts();
       if (activeID === threadID) $("#reply-text").value = "";
       persistDrafts(); await refresh(); toast(resultMessage(result, "Reply"));
     });
@@ -492,17 +532,17 @@ if (page === "app") {
   $("#show-guide").addEventListener("click", () => { guideHidden = false; writeStorage(localStorage, guideKey, false); renderGuide(); $("#onboarding").scrollIntoView({block: "nearest"}); $("#guide-next").focus(); });
   $("#guide-next").addEventListener("click", () => {
     if (state.threads.some((t) => t.replies.length) || state.handoffs.some((h) => h.status !== "revoked")) { $("#hide-guide").click(); return; }
-    if (state.threads.length) { currentFilter = ""; $("#decision-search").value = ""; renderArchive(); $("#reply-text").focus(); return; }
+    if (state.threads.length) { currentFilter = ""; $("#decision-search").value = ""; renderArchive(); openMobileThread(); $("#reply-text").focus(); return; }
     if (selected.size || drafts.decision) { openResurrect(); return; }
     const candidates = state.lab ? state.messages.filter((m) => m.origin === "sample").slice(0, 3) : state.messages.slice(0, 1);
-    if (candidates.length) { selected = new Set(candidates.map((m) => m.id)); persistDrafts(); renderLive(); renderGuide(); $("#resurrect-button").focus(); }
+    if (candidates.length) { selected = new Set(candidates.map(sourceKey)); persistDrafts(); renderLive(); renderGuide(); $("#resurrect-button").focus(); }
     else $("#message-text").focus();
   });
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || $("dialog[open]") || event.target.closest('input:not([type="checkbox"]),textarea,select,[contenteditable="true"]')) return;
     if (event.key === "c") { event.preventDefault(); $("#message-text").focus(); }
     if (event.key === "r") { event.preventDefault(); openResurrect(); }
-    if (event.key === "/") { event.preventDefault(); $("#decision-search").focus(); }
+    if (event.key === "/") { event.preventDefault(); closeMobileThread(false); $("#decision-search").focus(); }
     if (event.key === "j" || event.key === "k") {
       const boxes = [...document.querySelectorAll("[data-message-id]")];
       const next = Math.min(boxes.length - 1, Math.max(0, boxes.indexOf(document.activeElement) + (event.key === "j" ? 1 : -1)));
@@ -524,6 +564,7 @@ function renderPhone() {
   $("#phone-form").hidden = !thread;
   $("#revoke-handoff").hidden = !thread;
   if (!thread) {
+    cancelMediaPreview("This handoff has ended. The preview is closed to new access.");
     $("#phone-context").innerHTML = '<p class="empty-note">This handoff has ended or expired. Start another from the workspace.</p>';
     $("#phone-proof").textContent = "Your saved decision stays in the archive.";
     updateControls();
@@ -532,7 +573,7 @@ function renderPhone() {
   const signature = JSON.stringify(thread);
   if (signature !== phoneSignature) {
     phoneSignature = signature;
-    $("#phone-context").innerHTML = `<p class="eyebrow">SAVED DECISION · ${esc(clock(thread.root.time))}</p><h2>${esc(thread.root.subject)}</h2><p class="decision-body">${esc(bodyParts(thread.root).decision)}</p>${repliesHTML(thread.replies)}`;
+    $("#phone-context").innerHTML = `<p class="eyebrow">SAVED DECISION · ${esc(clock(thread.root.time))}</p><h2>${esc(thread.root.subject)}</h2><p class="decision-body">${esc(bodyParts(thread.root).decision)}</p>${attachmentCards(thread.root)}${repliesHTML(thread.replies)}`;
   }
   updateControls();
 }
@@ -562,10 +603,10 @@ if (page === "app" || page === "phone") {
   if (events) {
     events.addEventListener("changed", refresh);
     events.onopen = refresh;
-    events.onerror = () => { gatewayOnline = false; showConnectivity(); };
+    events.onerror = () => { gatewayOnline = false; cancelMediaPreview("Preview cancelled while reconnecting."); showConnectivity(); };
   }
   const poll = setInterval(refresh, page === "phone" ? 3000 : 30000);
   window.addEventListener("online", refresh);
-  window.addEventListener("offline", () => { gatewayOnline = false; showConnectivity(); });
+  window.addEventListener("offline", () => { gatewayOnline = false; cancelMediaPreview("Preview cancelled while offline."); showConnectivity(); });
   window.addEventListener("pagehide", () => { persistDrafts(); events?.close(); clearInterval(poll); });
 }

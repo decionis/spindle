@@ -6,6 +6,8 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net"
@@ -87,7 +89,7 @@ func TestIndependentServers(t *testing.T) {
 	_ = p.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	c, err := wire.ConnectIRCWithOptions(ctx, ircEndpoint, nick, wire.IRCOptions{Auth: wire.Credentials{Username: nick, Password: password}, RootCAs: roots}, nil, nil, nil)
+	c, err := wire.ConnectIRCWithOptions(ctx, ircEndpoint, nick, wire.IRCOptions{NetworkID: "independent-ergo", Auth: wire.Credentials{Username: nick, Password: password}, RootCAs: roots}, nil, nil, nil)
 	if err != nil {
 		t.Fatal("Ergo SASL: ", err)
 	}
@@ -95,6 +97,9 @@ func TestIndependentServers(t *testing.T) {
 	m, err := c.Send(ctx, "Keep the same retry key — verified with Ergo", "interop", domain.NewID())
 	if err != nil || !domain.ValidSourceID(m.ID) {
 		t.Fatalf("Ergo receipt: %+v %v", m, err)
+	}
+	if m.ActorID != domain.IRCActorID("independent-ergo", nick) || m.EventID != domain.SourceEventID("independent-ergo", m.ID) {
+		t.Fatal("Ergo authenticated source identity did not survive")
 	}
 	n := wire.NNTP{Endpoint: newsEndpoint, Auth: wire.Credentials{Username: "spindle", Password: password}, RootCAs: roots}
 	ready := independentConnection(t, newsEndpoint, roots)
@@ -104,6 +109,8 @@ func TestIndependentServers(t *testing.T) {
 	}
 	_ = ready.Close()
 	root := domain.Article{ID: domain.ArticleID("independent", domain.NewID()), Group: domain.Group, Subject: "Independent server decision — résumé", Author: nick, Body: "Keep the key.\n. Preserve dot-stuffing.\nUnicode: 日本語", Time: time.Now().UTC().Truncate(time.Second), SourceIDs: []string{m.ID}, Origin: "interop"}
+	root.Sources = []domain.Message{m}
+	root.Attachments = []domain.MediaRef{{AssetID: "interop-image", Hash: strings.Repeat("a", 64), MIMEType: "image/png", Bytes: 123, Width: 20, Height: 10, Filename: "diagram 日本語.png", AltText: "Café deployment diagram", AuthorID: "workspace-owner:interop", Scope: "private", Locator: "https://assets.example.invalid/interop-image"}}
 	if err := n.Post(ctx, root); err != nil {
 		t.Fatal("INN2 POST: ", err)
 	}
@@ -154,5 +161,22 @@ func TestIndependentServers(t *testing.T) {
 	if article.Header.Get("Message-ID") != root.ID || article.Header.Get("X-Spindle-Source-IDs") != m.ID {
 		t.Fatal("independent reader lost identity or source ID")
 	}
-	fmt.Println("Verified Ergo SASL + server msgid, INN2 AUTHINFO + Unicode POST/reply, independent NNTP reader, verified TLS")
+	for name, target := range map[string]any{"X-Spindle-Source-Event": &domain.Message{}, "X-Spindle-Attachment": &domain.MediaRef{}} {
+		header := article.Header.Get(name)
+		raw, err := base64.RawStdEncoding.DecodeString(strings.Join(strings.Fields(strings.TrimPrefix(header, "b64:")), ""))
+		if err != nil || json.Unmarshal(raw, target) != nil {
+			t.Fatal("independent reader lost folded metadata", name, err)
+		}
+		switch value := target.(type) {
+		case *domain.Message:
+			if value.EventID != m.EventID || value.ActorID != m.ActorID || value.NetworkID != m.NetworkID {
+				t.Fatal("independent reader lost source identity")
+			}
+		case *domain.MediaRef:
+			if *value != root.Attachments[0] {
+				t.Fatal("independent reader changed the attachment envelope")
+			}
+		}
+	}
+	fmt.Println("Verified folded Unicode source/attachment envelopes, Ergo authenticated actor + SASL + server msgid, INN2 AUTHINFO + Unicode POST/reply, independent NNTP reader, verified TLS")
 }

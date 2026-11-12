@@ -1,5 +1,11 @@
 # Implementation status
 
+## Revision 1 gap closure
+
+The supplied revision report was checked against the implementation. Structured network/event/account identities, durable attachment envelopes and private image previews now work through storage, NNTP, APIs, TUI and browser. The mobile view separates live chat, decision list and the selected thread. Pairing shows waiting/confirmation/expiry, and unread messages have a NO_COLOR text marker.
+
+Go race/vet, 17 browser journeys, the expanded actual PTY run and independent Ergo/INN2 checks passed. See [requirement dispositions and verification](revision-one.md), [images](media.md) and [unrecorded evidence templates](evidence/README.md). This revision was implemented with Codex; it does not add Kiro execution or human-study evidence.
+
 Updated 12 November 2026.
 
 ## Submission and README refresh

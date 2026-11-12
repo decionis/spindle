@@ -57,6 +57,9 @@ type journal struct {
 	Deliveries map[string]Delivery `json:"deliveries"`
 }
 type Status struct {
+	PairingState   string     `json:"pairing_state"`
+	PairingExpires time.Time  `json:"pairing_expires,omitempty"`
+	ServerTime     time.Time  `json:"server_time"`
 	Enabled        bool       `json:"enabled"`
 	Bot            string     `json:"bot"`
 	Account        *Account   `json:"account"`
@@ -131,8 +134,20 @@ func (b *Bridge) Status() Status {
 	defer b.mu.Unlock()
 	state := b.copy()
 	result := Status{Enabled: true, Bot: b.config.Bot.Username, Account: state.Account, Pending: state.Pending, Notice: b.notice, PendingUpdates: len(state.Inbox), Deliveries: []Delivery{}}
-	if !b.now().Before(state.CodeExpiry) {
+	result.ServerTime = b.now()
+	result.PairingState = "unpaired"
+	switch {
+	case state.Account != nil:
+		result.PairingState = "paired"
+	case !state.CodeExpiry.IsZero() && !b.now().Before(state.CodeExpiry):
+		result.PairingState = "expired"
 		result.Pending = nil
+	case state.Pending != nil:
+		result.PairingState = "awaiting_confirmation"
+		result.PairingExpires = state.CodeExpiry
+	case state.CodeHash != "":
+		result.PairingState = "waiting"
+		result.PairingExpires = state.CodeExpiry
 	}
 	for _, d := range state.Deliveries {
 		if d.State == "posting" {

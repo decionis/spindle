@@ -59,3 +59,30 @@ dialog{background:#172125;color:var(--text);border:1px solid #46564a;border-radi
 .telegram-delivery { border-top: 1px solid var(--border); padding-block: 16px; }
 .telegram-delivery label { display: block; margin-block: 12px; }
 #device-link { width: 100%; min-height: 44px; margin-block: 12px; }
+
+/* Revision 1: explicit image controls and a selected-thread mobile journey. */
+.terminal-capture{display:block;min-height:0!important;margin:0;padding:0!important;max-width:none!important}
+.terminal-capture img{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:8px;box-shadow:0 20px 70px #0005}
+.terminal-capture figcaption{color:var(--muted);font:12px/1.8 var(--mono);margin-top:16px}
+.attachment-card{margin:16px 0;padding:14px;border:1px solid var(--border);border-radius:6px;background:#111a1d;overflow-wrap:anywhere}
+.attachment-card>strong{font:13px var(--mono)}.attachment-card>p{font-size:13px;line-height:1.6;margin:8px 0}
+.attachment-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.attachment-card details{font-size:12px;color:var(--muted)}
+.attachment-card code{display:block;font-size:11px;overflow-wrap:anywhere;margin:8px 0}
+.attachment-card summary{min-height:32px;cursor:pointer}.draft-attachment{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:12px;overflow-wrap:anywhere}
+.draft-attachments{clear:both}.draft-attachment span{min-width:0}.draft-attachment .text-button{flex-shrink:0}
+.media-dialog{width:min(1050px,calc(100vw - 24px));max-height:90dvh;padding:22px;overflow:auto;background:var(--surface,#152023);color:var(--text,#e5ece7);border:1px solid var(--border);border-radius:10px}
+.media-dialog h2{font-size:18px;overflow-wrap:anywhere}.media-dialog>p{margin:14px 0;line-height:1.6}.media-dialog img{display:block;max-width:100%;max-height:62dvh;margin:16px auto;object-fit:contain}.media-dialog img[hidden]{display:none}
+#attachment-form input{display:block;width:100%;margin:8px 0 18px}#attachment-status{font-size:13px;line-height:1.7;margin:16px 0}
+.mobile-navigation,.mobile-back{display:none}
+@media(max-width:768px){
+ .mobile-navigation{display:flex;gap:10px;position:sticky;top:0;z-index:3;background:var(--bg,#111a1d);padding:12px 0}.mobile-navigation button{flex:1;min-height:44px}.mobile-navigation [aria-pressed=true]{border-color:var(--green);color:var(--green)}
+ body[data-mobile-view=live] .archive-panel,body[data-mobile-view=list] .live-panel,body[data-mobile-view=thread] .live-panel{display:none}
+ body[data-mobile-view=thread] .workspace-title,body[data-mobile-view=thread] #onboarding,body[data-mobile-view=thread] .archive-panel>.panel-heading,body[data-mobile-view=thread] .search-box,body[data-mobile-view=thread] #decision-tabs,body[data-mobile-view=thread] #archive-progress,body[data-mobile-view=thread] #load-more-decisions{display:none}
+ body[data-mobile-view=thread] .mobile-back{display:block;min-height:44px;align-self:flex-start;margin:10px}
+ body[data-mobile-view=list] #decision-content,body[data-mobile-view=list] #reply-form,body[data-mobile-view=list] .archive-footer{display:none}
+ body[data-mobile-view=list] .decision-tabs{display:flex;flex-direction:column;overflow:visible;padding:12px}
+ body[data-mobile-view=list] .decision-tab{max-width:none;white-space:normal;text-align:left;min-height:56px;padding:12px;font-size:14px;line-height:1.5}
+ body[data-mobile-view=thread] .decision-content{max-height:none;overflow:visible;padding:4px 18px 18px}
+ .attachment-card .button,.attachment-card summary,.draft-attachment button,[data-add-attachment]{min-height:44px;font-size:12px}
+ .media-dialog{padding:16px}.media-dialog img{max-height:55dvh}.media-dialog .button{min-height:44px}
+}

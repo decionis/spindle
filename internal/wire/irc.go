@@ -106,6 +106,7 @@ func ValidNick(nick string) bool { return nickPattern.MatchString(nick) }
 type IRCClient struct {
 	conn         net.Conn
 	nick         string
+	networkID    string
 	trace        TraceFunc
 	onMessage    func(domain.Message)
 	onDisconnect func(error)
@@ -118,8 +119,9 @@ type IRCClient struct {
 }
 
 type IRCOptions struct {
-	Auth    Credentials
-	RootCAs *x509.CertPool
+	NetworkID string
+	Auth      Credentials
+	RootCAs   *x509.CertPool
 }
 
 func ConnectIRC(ctx context.Context, endpoint, nick string, trace TraceFunc, receive func(domain.Message), disconnected func(error)) (*IRCClient, error) {
@@ -136,11 +138,17 @@ func ConnectIRCWithOptions(ctx context.Context, endpoint, nick string, options I
 	if err := options.Auth.validate(endpoint); err != nil {
 		return nil, err
 	}
+	if options.NetworkID == "" {
+		options.NetworkID = endpoint
+	}
+	if err := domain.ValidateText(options.NetworkID, 240, false); err != nil {
+		return nil, errors.New("invalid IRC network identity")
+	}
 	conn, err := dial(ctx, endpoint, options.RootCAs)
 	if err != nil {
 		return nil, err
 	}
-	c := &IRCClient{conn: conn, nick: nick, auth: options.Auth, trace: trace, onMessage: receive, onDisconnect: disconnected, pending: map[string]chan domain.Message{}, ready: make(chan error, 1), done: make(chan struct{})}
+	c := &IRCClient{conn: conn, nick: nick, networkID: options.NetworkID, auth: options.Auth, trace: trace, onMessage: receive, onDisconnect: disconnected, pending: map[string]chan domain.Message{}, ready: make(chan error, 1), done: make(chan struct{})}
 	go c.read()
 	for _, line := range []string{"CAP LS 302", "NICK " + nick, "USER " + nick + " 0 * :Spindle client"} {
 		if err := c.write(line); err != nil {
@@ -221,6 +229,9 @@ func (c *IRCClient) read() {
 				caps := []string{"message-tags", "echo-message"}
 				if _, ok := offered["server-time"]; ok {
 					caps = append(caps, "server-time")
+				}
+				if _, ok := offered["account-tag"]; ok {
+					caps = append(caps, "account-tag")
 				}
 				if c.auth.enabled() {
 					mechanisms, ok := offered["sasl"]
@@ -336,7 +347,11 @@ func (c *IRCClient) read() {
 			if origin == "" {
 				origin = "irc"
 			}
-			msg := domain.Message{ID: m.Tags["msgid"], Author: domain.Clean(author), Channel: domain.Channel, Text: domain.Clean(m.Params[1]), Time: at, Origin: origin, ReplyTo: m.Tags["+reply"], RequestID: m.Tags["+spindle.local/request"]}
+			msg := domain.Message{ID: m.Tags["msgid"], NetworkID: c.networkID, Author: domain.Clean(author), Channel: domain.Channel, Text: domain.Clean(m.Params[1]), Time: at, Origin: origin, ReplyTo: m.Tags["+reply"], RequestID: m.Tags["+spindle.local/request"]}
+			msg = msg.WithIdentity(c.networkID)
+			if account := m.Tags["account"]; acknowledged["account-tag"] && account != "*" && domain.ValidateText(account, 240, false) == nil {
+				msg.ActorID = domain.IRCActorID(c.networkID, account)
+			}
 			if c.trace != nil {
 				c.trace("IRC", "in", "PRIVMSG "+domain.Channel+" · msgid="+msg.ID)
 			}

@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"context"
 	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -36,11 +38,41 @@ func EncodeArticle(a domain.Article) []byte {
 		}
 		b.WriteString("\r\n")
 	}
+	for _, source := range a.Sources {
+		writeJSONHeader(&b, "X-Spindle-Source-Event", source)
+	}
+	for _, att := range a.Attachments {
+		writeJSONHeader(&b, "X-Spindle-Attachment", att)
+	}
 	b.WriteString("\r\n")
 	q := quotedprintable.NewWriter(&b)
 	_, _ = q.Write([]byte(a.Body))
 	_ = q.Close()
 	return b.Bytes()
+}
+
+// Folding encoded JSON preserves Unicode and opaque IDs without introducing
+// raw non-ASCII header bytes or lines that independent NNTP servers reject.
+func writeJSONHeader(b *bytes.Buffer, name string, value any) {
+	raw, _ := json.Marshal(value)
+	encoded := "b64:" + base64.RawStdEncoding.EncodeToString(raw)
+	fmt.Fprintf(b, "%s: %s", name, encoded[:min(72, len(encoded))])
+	for encoded = encoded[min(72, len(encoded)):]; encoded != ""; encoded = encoded[min(72, len(encoded)):] {
+		fmt.Fprintf(b, "\r\n %s", encoded[:min(72, len(encoded))])
+	}
+	b.WriteString("\r\n")
+}
+
+func readJSONHeader(raw string, value any) error {
+	if strings.HasPrefix(raw, "b64:") {
+		encoded := strings.Join(strings.Fields(strings.TrimPrefix(raw, "b64:")), "")
+		decoded, err := base64.RawStdEncoding.DecodeString(encoded)
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(decoded, value)
+	}
+	return json.Unmarshal([]byte(raw), value)
 }
 
 func DecodeArticle(raw []byte) (domain.Article, error) {
@@ -75,6 +107,21 @@ func DecodeArticle(raw []byte) (domain.Article, error) {
 	a.Origin = m.Header.Get("X-Spindle-Origin")
 	if a.Origin == "" {
 		a.Origin = "nntp"
+	}
+	for _, raw := range m.Header[textproto.CanonicalMIMEHeaderKey("X-Spindle-Source-Event")] {
+		var source domain.Message
+		if err := readJSONHeader(raw, &source); err != nil {
+			return a, errors.New("unreadable source event metadata")
+		}
+		a.Sources = append(a.Sources, source)
+	}
+	for _, raw := range m.Header[textproto.CanonicalMIMEHeaderKey("X-Spindle-Attachment")] {
+		var ref domain.MediaRef
+		if err := readJSONHeader(raw, &ref); err != nil || domain.ValidateMediaRef(ref) != nil || len(a.Attachments) >= domain.MaxAttachments {
+			a.MediaWarning = true
+			continue
+		}
+		a.Attachments = append(a.Attachments, ref)
 	}
 	var body io.Reader = m.Body
 	switch strings.ToLower(m.Header.Get("Content-Transfer-Encoding")) {
@@ -116,6 +163,14 @@ func ValidateArticle(a domain.Article) error {
 	if len(a.References) > 20 || len(a.SourceIDs) > 12 {
 		return errors.New("too many references")
 	}
+	if len(a.Attachments) > domain.MaxAttachments {
+		return errors.New("too many attachments")
+	}
+	for _, ref := range a.Attachments {
+		if err := domain.ValidateMediaRef(ref); err != nil {
+			return err
+		}
+	}
 	for _, r := range a.References {
 		if !domain.ValidMessageID(r) || r == a.ID {
 			return errors.New("invalid article reference")
@@ -125,6 +180,24 @@ func ValidateArticle(a domain.Article) error {
 		if !domain.ValidSourceID(id) {
 			return errors.New("invalid source ID")
 		}
+	}
+	if len(a.Sources) > 0 {
+		if len(a.Sources) != len(a.SourceIDs) {
+			return errors.New("source metadata must match source IDs")
+		}
+		seen := map[string]bool{}
+		for i, source := range a.Sources {
+			if err := domain.ValidateSource(source); err != nil {
+				return err
+			}
+			if source.ID != a.SourceIDs[i] || seen[source.EventID] {
+				return errors.New("duplicate or mismatched source event")
+			}
+			seen[source.EventID] = true
+		}
+	}
+	if len(EncodeArticle(a)) > MaxArticleBytes {
+		return errors.New("article and metadata exceed 64 KiB")
 	}
 	return nil
 }

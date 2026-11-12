@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"image"
+	"image/png"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -28,6 +30,18 @@ func TestHostedOwnerAndOneUseDeviceJourney(t *testing.T) {
 		t.Fatal(err)
 	}
 	other, err := w.Resurrect(ctx, domain.NewID(), []string{m.ID}, "Unrelated private thread", "Must not reach the phone.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var picture bytes.Buffer
+	if err := png.Encode(&picture, image.NewGray(image.Rect(0, 0, 12, 8))); err != nil {
+		t.Fatal(err)
+	}
+	asset, err := w.AddAttachment(t.Context(), bytes.NewReader(picture.Bytes()), "private.png", "Private thread diagram", "", "image/png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	attached, err := w.Reply(t.Context(), a.ID, "The image belongs to this thread.", domain.NewID(), asset)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,6 +115,12 @@ func TestHostedOwnerAndOneUseDeviceJourney(t *testing.T) {
 		request("GET", path, nil, device, deviceHeaders, 403)
 	}
 	request("POST", "/api/handoff", map[string]string{"thread_id": other.ID}, device, deviceHeaders, 403)
+	mediaPath := "/api/handoff/media/preview?" + url.Values{"ticket": {handoff.ID}, "article": {attached.ID}, "asset": {asset.AssetID}, "mode": {"ascii"}}.Encode()
+	request("GET", mediaPath, nil, device, deviceHeaders, 200)
+	request("GET", "/api/media/original?asset="+asset.AssetID, nil, device, deviceHeaders, 403)
+	request("POST", "/api/media", nil, device, deviceHeaders, 403)
+	request("GET", "/api/handoff/media/original?"+url.Values{"ticket": {handoff.ID}, "article": {other.ID}, "asset": {asset.AssetID}}.Encode(), nil, device, deviceHeaders, 404)
+	request("GET", "/api/handoff/media/preview?"+url.Values{"ticket": {otherHandoff.ID}, "article": {attached.ID}, "asset": {asset.AssetID}}.Encode(), nil, device, deviceHeaders, 403)
 	_, phone := request("GET", "/api/handoff?ticket="+handoff.ID, nil, device, deviceHeaders, 200)
 	thread := phone["thread"].(map[string]any)
 	if thread["root"].(map[string]any)["id"] != a.ID || len(phone) != 3 {
@@ -113,6 +133,7 @@ func TestHostedOwnerAndOneUseDeviceJourney(t *testing.T) {
 	_, unopened := request("POST", "/api/device-links", map[string]string{"ticket_id": handoff.ID}, owner, ownerHeaders, 200)
 	request("POST", "/api/handoff/revoke", map[string]string{"ticket_id": handoff.ID}, owner, ownerHeaders, 200)
 	request("GET", "/api/handoff?ticket="+handoff.ID, nil, device, deviceHeaders, 403)
+	request("GET", mediaPath, nil, device, deviceHeaders, 403)
 	request("POST", "/api/handoff/reply", map[string]string{"ticket_id": handoff.ID, "text": "revoked", "request_id": domain.NewID()}, device, deviceHeaders, 403)
 	u, _ = url.Parse(unopened["url"].(string))
 	request("POST", "/api/device-session", map[string]string{"code": strings.TrimPrefix(u.Fragment, "pair=")}, nil, nil, 410)

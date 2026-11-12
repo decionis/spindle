@@ -178,12 +178,15 @@ test("workspace and dialogs fit supported widths with usable touch targets", asy
   for (const width of [390, 768, 1280, 1440]) {
     await page.setViewportSize({width, height: 900});
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+    if (width <= 768) await page.locator('[data-mobile-view-button="live"]').click();
     for (const selector of ["#guide-next", "#resurrect-button", "#message-text", "#message-form button", "#decision-search"]) {
+      if (width <= 768 && selector === "#decision-search") await page.locator('[data-mobile-view-button="list"]').click();
       const box = await page.locator(selector).boundingBox();
       expect(box.width, selector).toBeGreaterThanOrEqual(44);
       expect(box.height, selector).toBeGreaterThanOrEqual(44);
     }
     await page.screenshot({path: testInfo.outputPath(`workspace-${width}.png`), fullPage: true});
+    if (width <= 768) await page.locator('[data-mobile-view-button="live"]').click();
   }
   await page.setViewportSize({width: 390, height: 844});
   await page.locator("[data-message-id]").first().check();
@@ -228,19 +231,30 @@ test("large loaded archives render in batches and search includes older replies"
   await expect(page.locator("#decision-content h3")).toHaveText("Decision 124");
 });
 
-test("missing originals retain replies and enable actions only after reconciliation", async ({page}) => {
-  let arrived = false;
+test("missing originals retain replies and restore unambiguous legacy source markers after reconciliation", async ({page}) => {
+  let arrived = false, collision = false, structured = false;
   await page.route("**/api/state", async route => {
     const response = await route.fetch(); const data = await response.json();
-    data.threads = [{missing_root:!arrived,root:{id:"<missing-browser@test>",subject:arrived?"Original loaded":"Original decision unavailable",author:"test",body:"The original article has not been received.",time:"2026-11-12T10:00:00Z",source_ids:[]},replies:[{id:"<kept-reply@test>",author:"test",origin:"nntp",time:"2026-11-12T10:01:00Z",body:"Keep this reply visible"}]}];
+    data.messages = [{id:"legacy-shared",network_id:"east",event_id:`irc-event:${"a".repeat(64)}`,author:"test",text:"Legacy source",time:"2026-11-12T10:00:00Z"}];
+    if (collision) data.messages.push({...data.messages[0],network_id:"west",event_id:`irc-event:${"b".repeat(64)}`});
+    data.threads = [{missing_root:!arrived,root:{id:"<missing-browser@test>",subject:arrived?"Original loaded":"Original decision unavailable",author:"test",body:"The original article has not been received.",time:"2026-11-12T10:00:00Z",source_ids:["legacy-shared"],sources:structured?[data.messages[0]]:[]},replies:[{id:"<kept-reply@test>",author:"test",origin:"nntp",time:"2026-11-12T10:01:00Z",body:"Keep this reply visible"}]}];
     await route.fulfill({response,json:data});
   });
   await page.reload();
   await expect(page.locator("#decision-content")).toContainText("Keep this reply visible");
   await expect(page.locator("#reply-form")).toBeHidden();
   await expect(page.locator("#handoff-button")).toHaveCount(0);
+  await expect(page.locator("#live-messages .message-origin")).toHaveCount(0);
   arrived=true; await page.reload();
   await expect(page.locator("#decision-content h3")).toHaveText("Original loaded");
   await expect(page.locator("#reply-form")).toBeVisible();
   await expect(page.locator("#handoff-button")).toBeVisible();
+  await expect(page.locator("#live-messages .message-origin")).toHaveText("remembered");
+  collision=true; await page.reload();
+  await expect(page.locator("#live-messages .message-row")).toHaveCount(2);
+  await expect(page.locator("#live-messages .message-origin")).toHaveCount(0);
+  structured=true; await page.reload();
+  await expect(page.locator("#live-messages .message-origin")).toHaveCount(1);
+  await expect(page.locator("#live-messages .message-row").first()).toContainText("remembered");
+  await expect(page.locator("#live-messages .message-row").last()).not.toContainText("remembered");
 });
