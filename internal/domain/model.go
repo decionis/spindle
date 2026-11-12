@@ -57,6 +57,16 @@ type Handoff struct {
 	Time     time.Time `json:"time"`
 }
 
+// OperationState mirrors store.State* constants without importing the store
+// package from domain (domain has no outbound dependencies).
+const (
+	OpQueued    = "queued"
+	OpPosting   = "posting"
+	OpUncertain = "uncertain"
+	OpSaved     = "saved"
+	OpFailed    = "failed"
+)
+
 type Trace struct {
 	Protocol  string    `json:"protocol"`
 	Direction string    `json:"direction"`
