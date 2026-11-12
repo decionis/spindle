@@ -4,7 +4,7 @@ Design baseline v1.0 · 12 November 2026 · for Kiro, Codex, and Claude
 
 ## Current assignment and reading order
 
-The current assignment is the documentation package. Application work is paused. The code under cmd/ and internal/ is an unreviewed scaffold; its existence is not evidence that any phase is complete. When implementation resumes, begin with the P1 review rather than assuming the scaffold is the specification.
+Application implementation and review are active. The current focus is the P2/P3 chat-to-decision journey, onboarding, recovery, and meaningful unit/integration tests. Follow the design contracts and the current implementation status; code existence alone is not evidence that an entire phase is complete.
 
 Read only the context needed for the assigned phase, in this order:
 
@@ -59,7 +59,7 @@ Suggested prompt when assigning a phase:
 
 > Continue Spindle phase [P#] from brief.implement.md. Read the linked design sections and current implementation status first. The existing scaffold is unreviewed. Implement only the assigned behavior, preserve other work, and run the meaningful acceptance checks for it. Use the canonical brand assets and tokens. Update status with observed results and unresolved issues; leave external publishing and messaging to an explicitly authorized step.
 
-Use Codex for repository review, bounded fixes, reproducible builds, visual verification, and packaging. During the current phase, produce and validate the design artifacts without advancing application implementation. When assembling a PDF, render and inspect the final pages; extracting text alone is insufficient to verify layout.
+Use Codex for repository review, bounded fixes, reproducible builds, visual verification, and packaging. During the current review, implement and verify the authorized application changes and record remaining acceptance gaps. When assembling a PDF, render and inspect the final pages; extracting text alone is insufficient to verify layout.
 
 ## Claude — architecture review or a bounded implementation task
 

@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 	"spindle.local/spindle/internal/domain"
 	"spindle.local/spindle/internal/workspace"
 )
@@ -25,6 +27,15 @@ type model struct {
 	mode, buffer, title, notice, requestID, ticket string
 	filter                                         string // live-search filter for decisions pane
 	busy                                           bool
+	drafts                                         map[string]inputDraft
+	draftKey, replyTarget                          string
+	pendingActive                                  string
+	sourceIDs                                      []string
+	showSources                                    bool
+}
+type inputDraft struct {
+	mode, buffer, title, requestID, target string
+	sources                                []string
 }
 type stateMsg struct {
 	state workspace.Snapshot
@@ -88,17 +99,73 @@ func (m model) post(path string, body any, mode string) tea.Cmd {
 }
 
 func (m model) active() *domain.Thread {
-	if len(m.state.Threads) == 0 {
+	threads := m.filteredThreads()
+	if len(threads) == 0 {
 		return nil
 	}
-	i := min(m.threadCursor, len(m.state.Threads)-1)
-	return &m.state.Threads[i]
+	i := max(0, min(m.threadCursor, len(threads)-1))
+	return &threads[i]
 }
+
+func (m model) filteredThreads() []domain.Thread {
+	threads := make([]domain.Thread, 0, len(m.state.Threads))
+	query := strings.ToLower(strings.TrimSpace(m.filter))
+	for _, thread := range m.state.Threads {
+		text := thread.Root.Subject + "\n" + thread.Root.Body
+		for _, reply := range thread.Replies {
+			text += "\n" + reply.Body
+		}
+		if strings.Contains(strings.ToLower(text), query) {
+			threads = append(threads, thread)
+		}
+	}
+	return threads
+}
+
+func (m *model) keepDraft() {
+	if m.mode == "" || m.mode == "search" {
+		return
+	}
+	if m.drafts == nil {
+		m.drafts = map[string]inputDraft{}
+	}
+	m.drafts[m.draftKey] = inputDraft{m.mode, m.buffer, m.title, m.requestID, m.replyTarget, append([]string(nil), m.sourceIDs...)}
+}
+
 func (m *model) input(mode string) {
+	m.draftKey = mode
+	m.replyTarget = ""
+	if mode == "reply" {
+		if thread := m.active(); thread != nil {
+			m.replyTarget = thread.Root.ID
+			m.draftKey += ":" + m.replyTarget
+		}
+	}
+	if mode == "phone" {
+		m.replyTarget = m.ticket
+		m.draftKey += ":" + m.ticket
+	}
+	if mode == "title" {
+		m.draftKey = "decision"
+	}
+	if draft, ok := m.drafts[m.draftKey]; ok {
+		m.mode, m.buffer, m.title = draft.mode, draft.buffer, draft.title
+		m.requestID, m.replyTarget, m.sourceIDs = draft.requestID, draft.target, draft.sources
+		m.notice = "Draft restored."
+		return
+	}
 	m.mode = mode
 	m.buffer = ""
 	m.requestID = domain.NewID()
 	m.notice = ""
+	if mode == "title" {
+		m.sourceIDs = nil
+		for _, message := range m.state.Messages {
+			if m.selected[message.ID] {
+				m.sourceIDs = append(m.sourceIDs, message.ID)
+			}
+		}
+	}
 }
 
 func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
@@ -111,9 +178,25 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			m.notice = "Workspace offline. Reconnecting; your unsent text is retained."
 		} else {
+			activeID := ""
+			if thread := m.active(); thread != nil {
+				activeID = thread.Root.ID
+			}
+			if m.pendingActive != "" {
+				activeID = m.pendingActive
+			}
+			if strings.HasPrefix(m.notice, "Queued on this device.") || strings.HasPrefix(m.notice, "Workspace offline.") {
+				m.notice = ""
+			}
 			m.state = msg.state
 			m.cursor = min(m.cursor, max(0, len(m.state.Messages)-1))
-			m.threadCursor = min(m.threadCursor, max(0, len(m.state.Threads)-1))
+			m.threadCursor = min(m.threadCursor, max(0, len(m.filteredThreads())-1))
+			for i, thread := range m.filteredThreads() {
+				if thread.Root.ID == activeID {
+					m.threadCursor = i
+					m.pendingActive = ""
+				}
+			}
 			for id := range m.selected {
 				exists := false
 				for _, item := range m.state.Messages {
@@ -131,13 +214,21 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		m.busy = false
 		if msg.err != nil {
 			m.notice = msg.err.Error()
+			m.keepDraft()
 			return m, nil
+		}
+		if msg.mode != "handoff" {
+			delete(m.drafts, m.draftKey)
 		}
 		m.mode, m.buffer = "", ""
 		m.notice = "Saved. Protocol acknowledgement received."
 		if msg.mode == "resurrect" {
 			m.selected = map[string]bool{}
 			m.threadCursor = 0
+			m.filter = ""
+			var article domain.Article
+			_ = json.Unmarshal(msg.body, &article)
+			m.pendingActive = article.ID
 			m.pane = 1
 			m.notice = "Decision resurrected. Original source messages are attached."
 		}
@@ -147,13 +238,19 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.ticket = h.ID
 			m.notice = "Phone simulator: " + m.url + "/phone?ticket=" + h.ID + " | p to reply here"
 		}
+		var result struct {
+			State string `json:"state"`
+		}
+		_ = json.Unmarshal(msg.body, &result)
+		if result.State == "queued" {
+			m.notice = "Queued on this device. Saving will resume when the archive connects."
+		}
 		return m, nil
 	case tea.PasteMsg:
 		if m.mode != "" && !m.busy {
 			paste := strings.ReplaceAll(domain.Clean(msg.Content), "\n", " ")
 			if len(m.buffer)+len(paste) <= 4000 {
 				m.buffer += paste
-				m.requestID = domain.NewID()
 			}
 		}
 	case tea.KeyPressMsg:
@@ -167,12 +264,17 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		if m.mode != "" {
 			switch key {
 			case "esc":
+				m.keepDraft()
 				m.mode, m.buffer = "", ""
+				m.notice = "Draft kept. Open the same composer to continue."
+			case "ctrl+x":
+				delete(m.drafts, m.draftKey)
+				m.mode, m.buffer = "", ""
+				m.notice = "Draft discarded."
 			case "backspace":
 				r := []rune(m.buffer)
 				if len(r) > 0 {
 					m.buffer = string(r[:len(r)-1])
-					m.requestID = domain.NewID()
 				}
 			case "enter":
 				if strings.TrimSpace(m.buffer) == "" {
@@ -186,35 +288,31 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 				switch m.mode {
 				case "search":
 					m.filter = m.buffer
+					m.threadCursor, m.pane = 0, 1
 					m.mode, m.buffer = "", ""
 					return m, nil
 				case "title":
 					m.title = m.buffer
-					m.input("summary")
+					m.mode, m.buffer = "summary", ""
 					return m, nil
 				case "summary":
-					ids := []string{}
-					for id := range m.selected {
-						ids = append(ids, id)
-					}
 					m.busy = true
-					return m, m.post("/api/resurrect", map[string]any{"operation_id": m.requestID, "message_ids": ids, "title": m.title, "summary": m.buffer}, "resurrect")
+					return m, m.post("/api/resurrect", map[string]any{"operation_id": m.requestID, "message_ids": m.sourceIDs, "title": m.title, "summary": m.buffer}, "resurrect")
 				case "chat":
 					m.busy = true
 					return m, m.post("/api/messages", map[string]string{"text": m.buffer, "request_id": m.requestID}, "chat")
 				case "reply":
-					if t := m.active(); t != nil {
+					if m.replyTarget != "" {
 						m.busy = true
-						return m, m.post("/api/replies", map[string]string{"thread_id": t.Root.ID, "text": m.buffer, "request_id": m.requestID}, "reply")
+						return m, m.post("/api/replies", map[string]string{"thread_id": m.replyTarget, "text": m.buffer, "request_id": m.requestID}, "reply")
 					}
 				case "phone":
 					m.busy = true
-					return m, m.post("/api/handoff/reply", map[string]string{"ticket_id": m.ticket, "text": m.buffer, "request_id": m.requestID}, "phone")
+					return m, m.post("/api/handoff/reply", map[string]string{"ticket_id": m.replyTarget, "text": m.buffer, "request_id": m.requestID}, "phone")
 				}
 			default:
 				if text := msg.Key().Text; text != "" && len(m.buffer)+len(text) <= 4000 {
 					m.buffer += domain.Clean(text)
-					m.requestID = domain.NewID()
 				}
 			}
 			return m, nil
@@ -226,9 +324,9 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 			m.pane = 1 - m.pane
 		case "down", "j":
 			if m.pane == 0 {
-				m.cursor = min(m.cursor+1, len(m.state.Messages)-1)
+				m.cursor = min(m.cursor+1, max(0, len(m.state.Messages)-1))
 			} else {
-				m.threadCursor = min(m.threadCursor+1, max(0, len(m.state.Threads)-1))
+				m.threadCursor = min(m.threadCursor+1, max(0, len(m.filteredThreads())-1))
 			}
 		case "up", "k":
 			if m.pane == 0 {
@@ -248,7 +346,7 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		case "c":
 			m.input("chat")
 		case "r":
-			if len(m.selected) == 0 {
+			if len(m.selected) == 0 && m.drafts["decision"].mode == "" {
 				m.notice = "Select 1-12 messages with Space, then press r."
 			} else {
 				m.input("title")
@@ -267,6 +365,12 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 				m.input("phone")
 			} else {
 				m.notice = "Press h on a decision to create a local phone handoff."
+			}
+		case "s":
+			m.showSources = !m.showSources
+		case "e":
+			if thread := m.active(); thread != nil {
+				m.notice = "Export: " + m.url + "/api/export?id=" + url.QueryEscape(thread.Root.ID)
 			}
 		case "esc":
 			m.selected = map[string]bool{}
@@ -350,19 +454,7 @@ func (m model) memory(width, height int) string {
 	}
 	b.WriteString(violet.Render("DECISIONS") + muted.Render(fmt.Sprintf("  /  NNTP · %d%s", len(m.state.Threads), filterLabel)) + "\n\n")
 
-	// Apply filter to decide which thread to show.
-	threads := m.state.Threads
-	if m.filter != "" {
-		low := strings.ToLower(m.filter)
-		filtered := make([]domain.Thread, 0, len(threads))
-		for _, th := range threads {
-			if strings.Contains(strings.ToLower(th.Root.Subject), low) ||
-				strings.Contains(strings.ToLower(th.Root.Body), low) {
-				filtered = append(filtered, th)
-			}
-		}
-		threads = filtered
-	}
+	threads := m.filteredThreads()
 	if len(threads) == 0 {
 		if m.filter != "" {
 			b.WriteString(muted.Render("No decisions match \"" + m.filter + "\".\nPress Esc to clear the filter."))
@@ -380,7 +472,13 @@ func (m model) memory(width, height int) string {
 	for _, reply := range t.Replies {
 		b.WriteString("\n" + violet.Render(reply.Author+" / "+reply.Origin) + "\n" + wrap(reply.Body, width-8) + "\n")
 	}
-	b.WriteString("\n" + muted.Render("a reply   h handoff   p phone simulator"))
+	if m.showSources {
+		parts := strings.SplitN(t.Root.Body, "\n\n--- Context from ", 2)
+		if len(parts) == 2 {
+			b.WriteString("\n" + muted.Render("ORIGINAL CONVERSATION") + "\n" + wrap(parts[1], width-8))
+		}
+	}
+	b.WriteString("\n" + muted.Render("a reply   h handoff   s sources   e export"))
 	return b.String()
 }
 
@@ -419,7 +517,8 @@ func (m model) View() tea.View {
 	footer := fmt.Sprintf("%d selected  |  j/k move · Space select · Tab pane · c chat · r resurrect · a reply · / search · q quit", len(m.selected))
 	if m.mode != "" {
 		labels := map[string]string{"chat": "Message", "title": "Decision title", "summary": "Decision and why", "reply": "Reply to decision", "phone": "Phone simulator reply", "search": "Filter decisions"}
-		footer = green.Render(labels[m.mode]+" > ") + m.buffer + "█\n" + muted.Render("Enter to continue · Esc to cancel")
+		preview := ansi.TruncateLeft(m.buffer, max(0, lipgloss.Width(m.buffer)-m.width+28), "…")
+		footer = green.Render(labels[m.mode]+" > ") + preview + "█\n" + muted.Render("Enter to continue · Esc keep draft · Ctrl+X discard")
 	}
 	if m.busy {
 		footer = muted.Render("Waiting for protocol acknowledgement…")
@@ -427,6 +526,15 @@ func (m model) View() tea.View {
 	notice := m.notice
 	if notice == "" {
 		notice = m.state.Notice
+	}
+	if notice == "" && (len(m.state.Pending) > 0 || m.state.PendingDeliveries > 0) {
+		failed := 0
+		for _, operation := range m.state.Pending {
+			if operation.State == "failed" {
+				failed++
+			}
+		}
+		notice = fmt.Sprintf("%d queued · %d need attention · %d announcements pending", len(m.state.Pending)-failed, failed, m.state.PendingDeliveries)
 	}
 	if notice == "" {
 		notice = "Browser workspace: " + m.url + "/app"

@@ -2,6 +2,44 @@
 
 Updated 12 November 2026.
 
+## Current Codex review — chat, onboarding and recovery
+
+`master` was fast-forwarded to `2402b46`; the review changes are on `codex/chat-onboarding-journey`. This review was performed in Codex. The earlier phase entries below are historical implementation records, not evidence of new Kiro work.
+
+- The outbox now persists the immutable article/source snapshot, verifies its Message-ID before retrying, recovers queued/uncertain/interrupted posts, and records archive completion and the separate announcement atomically. SQLite settings use the driver's supported pragma syntax, with migration for existing databases.
+- The API reports unconfirmed durable work with HTTP 202 and `state: queued`; failed submitted drafts remain visible and have an explicit retry route. Saved articles do not become unsaved when an IRC announcement fails. Revoked phone handoffs cannot produce new queued posts or announcements.
+- The browser has a first-use guide, explicit source review, tab-local draft retention, stable retry IDs, per-thread replies, independent connection states, searchable replies, and focus recovery. It labels fixture and simulator behavior explicitly.
+- The phone view fetches only its selected thread. This is a loopback scope improvement; it is not hosted authentication.
+- The TUI uses the same filtered thread for display and actions, pins reply targets across refreshes, keeps cancelled drafts within the UI session, and exposes source/export actions.
+- Added `integration_tests/`, browser fixtures that start isolated gateways, TUI keyboard tests, storage migration tests, opaque-source-ID round trips, and a CI workflow.
+
+See [implementation review](implementation-review.md) for findings, acceptance cases and remaining scope. Verification completed on macOS arm64 with Go 1.26.4, Node.js 20.20.0 and Playwright 1.65.0 using installed Chrome.
+
+| Check actually run | Result |
+| --- | --- |
+| `go test -race -p 1 ./... -count=1 -timeout 90s` | PASS across all packages |
+| `go test -race ./integration_tests ./internal/tui -count=1 -timeout 60s` | PASS, including the extended failure/retry and new-decision focus cases |
+| `go vet ./...` | PASS |
+| `PLAYWRIGHT_CHANNEL=chrome npm run test:browser -- --workers=1` | 9 passed, 17.1 s |
+| `bash scripts/demo.sh --headless` | PASS, including idempotency, conflict, simulator, export and restart |
+| `node --check internal/web/static/app.js` and `git diff --check` | PASS |
+| Browser layout checks | No horizontal overflow and primary controls at least 44×44 px at 390, 768, 1280 and 1440 px |
+| Visual inspection | Reviewed the generated 390 px and 1280 px workspace captures |
+
+The 7 Go integration scenarios cover the complete journey, lost acknowledgement, source eviction, announcement recovery, revocation before recovery, conflicting archive content, and recovery while the gateway stays open. The 6 TUI tests exercise routing, drafts, queued feedback, search, bounded rendering and focus on a newly saved decision.
+
+Initial verification attempts ran out of local disk space; after clearing generated Go build cache, the reported checks were rerun successfully. The bundled Chromium download failed with a network reset, so browser verification used the installed Chrome channel. The CI workflow is added but has not been run on GitHub in this review. Browser captures remain generated artifacts under ignored `test-results/`.
+
+### Remaining product boundaries
+
+- Independent Ergo/INN2 and TLS/authentication interoperability are not demonstrated. IRC SASL and NNTP authentication are still missing.
+- Phone continuation remains a local simulator. Telegram pairing, provider updates and real-device delivery are not implemented.
+- The archive client still limits reads to 512 articles. Orphan reference display and large-archive pagination remain open.
+- Chat retries deduplicate from the bounded local receipt cache; transport-level exactly-once delivery is not promised.
+- Browser drafts survive reloads in one tab; unsent TUI drafts survive mode switches only within the running UI. Legacy pending operations created before full payload storage need their original draft submitted again.
+- User studies, independent accessibility review and submission materials are not complete.
+
+
 ## Documentation baseline (P0)
 
 Design and execution package complete. All D01–D17 sections authored; brand assets, diagrams, and PDF present.
@@ -76,8 +114,8 @@ Run: `go test ./internal/wire/... -v -timeout 30s` — all 5 tests pass in ~1 s.
 
 ### Deviations from protocol-contracts.md (P2)
 
-- No automatic recovery worker on Open() — `Pending()` is available; the worker loop that retries queued/uncertain operations on startup is not yet wired (P2 follow-on)
-- SQLite WAL checkpoint tuning not done
+- Resolved by the Codex review above: recovery runs on Open and while the gateway remains open.
+- WAL and foreign-key pragmas are now verified against the actual driver. Checkpoint/load tuning remains unmeasured.
 
 ## Terminal and browser experience (P3 — in progress, 12 November 2026)
 
@@ -107,10 +145,10 @@ Run: `go test ./internal/wire/... -v -timeout 30s` — all 5 tests pass in ~1 s.
 
 ### Remaining P3 gaps
 
-- No TUI keyboard test (Bubble Tea programs require a real TTY; not automatable in unit tests)
+- Resolved: Bubble Tea Update/View can be tested without a TTY; keyboard target, draft and layout tests were added.
 - No multi-width layout capture (80×24 and 120×36 correctness requires visual inspection)
-- No dialog focus restoration test (web — JSDOM or Playwright needed)
-- Primary touch target size (≥44×44 px) not validated (requires browser testing)
+- Browser focus and journey coverage added with Playwright; see current verification results.
+- Browser checks cover primary control bounds at 390, 768, 1280 and 1440 px; independent accessibility review remains open.
 
 ## Mobile handoff — simulator path (P4 — in progress, 12 November 2026)
 
@@ -134,7 +172,7 @@ All tests use the labeled LOCAL SIMULATOR path (`origin: "phone-simulator"`). Te
 - Telegram Bot API: pairing, long polling, webhook, update deduplication
 - Unrelated-chat and wrong-thread filtering for provider updates
 
-## Media rendering (P5 — complete, 12 November 2026)
+## Media renderer (P5 partial; sharing remains unimplemented, 12 November 2026)
 
 **14 tests added** (`internal/media/media_test.go`, all pass):
 
@@ -152,7 +190,7 @@ All tests use the labeled LOCAL SIMULATOR path (`origin: "phone-simulator"`). Te
 
 Terminal sharing (asciicast) not implemented — out of competition-critical path scope.
 
-## P6 — Validation tooling (complete, 12 November 2026)
+## P6 — Validation tooling (phase partial, 12 November 2026)
 
 **5 measurement tests** (`internal/measure/measure_test.go`, all pass):
 
@@ -166,7 +204,7 @@ Terminal sharing (asciicast) not implemented — out of competition-critical pat
 
 P6 user study requires human participants — run separately before submission.
 
-## P7 — Submission README and demo script (complete, 12 November 2026)
+## P7 — Submission README and demo script (phase partial, 12 November 2026)
 
 - `README.md`: install, architecture, test table, measured performance, Kiro evidence, gaps
 - `scripts/demo.sh`: 12-step smoke test; `bash scripts/demo.sh --headless` exits 0

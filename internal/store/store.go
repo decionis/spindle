@@ -15,6 +15,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"time"
 
 	_ "modernc.org/sqlite" // register "sqlite" driver
@@ -38,21 +40,24 @@ const (
 
 // Operation is a durable record of a Resurrect or Reply request.
 type Operation struct {
-	ID            string    // workspace-scoped client-generated UUID
-	WorkspaceID   string    // stable local workspace identifier
-	PayloadHash   string    // sha256(canonical payload bytes), hex
-	MessageID     string    // intended NNTP Message-ID, deterministic
-	SourceIDs     string    // space-joined source message IDs snapshot
-	State         string    // queued | posting | uncertain | saved | failed
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	ID          string // workspace-scoped client-generated UUID
+	WorkspaceID string // stable local workspace identifier
+	PayloadHash string // sha256(canonical payload bytes), hex
+	MessageID   string // intended NNTP Message-ID, deterministic
+	SourceIDs   string // space-joined source message IDs snapshot
+	Payload     string // immutable article and delivery envelope for recovery
+	State       string // queued | posting | uncertain | saved | failed
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 // Delivery is a queued IRC announcement for a saved article.
 type Delivery struct {
 	ID          int64
 	OperationID string
+	WorkspaceID string
 	Text        string
+	Origin      string
 	State       string // queued | sent | failed
 	CreatedAt   time.Time
 }
@@ -65,7 +70,22 @@ type Store struct {
 // Open opens or creates the SQLite database at path and runs migrations.
 // Use ":memory:" for tests.
 func Open(path string) (*Store, error) {
-	db, err := sql.Open("sqlite", path+"?_busy_timeout=5000&_journal_mode=WAL&_foreign_keys=on")
+	if path != ":memory:" {
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			return nil, err
+		}
+		f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600)
+		if err != nil {
+			return nil, err
+		}
+		if err = f.Close(); err != nil {
+			return nil, err
+		}
+		if err = os.Chmod(path, 0600); err != nil {
+			return nil, err
+		}
+	}
+	db, err := sql.Open("sqlite", path+"?_pragma=busy_timeout(5000)&_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)")
 	if err != nil {
 		return nil, fmt.Errorf("store open: %w", err)
 	}
@@ -104,6 +124,45 @@ CREATE TABLE IF NOT EXISTS deliveries (
 );
 CREATE INDEX IF NOT EXISTS idx_deliveries_state ON deliveries(state);
 `)
+	if err != nil {
+		return err
+	}
+	// Existing installations keep their operations and receipts. PRAGMA is used
+	// instead of assuming a fresh schema on every Open.
+	for _, column := range []struct{ table, name, definition string }{
+		{"operations", "payload", "TEXT NOT NULL DEFAULT ''"},
+		{"deliveries", "workspace_id", "TEXT NOT NULL DEFAULT ''"},
+		{"deliveries", "origin", "TEXT NOT NULL DEFAULT 'archive'"},
+	} {
+		rows, err := db.Query("PRAGMA table_info(" + column.table + ")")
+		if err != nil {
+			return err
+		}
+		found := false
+		for rows.Next() {
+			var cid, notnull, pk int
+			var name, kind string
+			var defaultValue any
+			if err = rows.Scan(&cid, &name, &kind, &notnull, &defaultValue, &pk); err != nil {
+				rows.Close()
+				return err
+			}
+			found = found || name == column.name
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return err
+		}
+		if !found {
+			if _, err = db.Exec("ALTER TABLE " + column.table + " ADD COLUMN " + column.name + " " + column.definition); err != nil {
+				return err
+			}
+		}
+	}
+	_, err = db.Exec(`UPDATE deliveries SET workspace_id = COALESCE(
+    (SELECT workspace_id FROM operations WHERE operations.id=deliveries.operation_id LIMIT 1), '')
+WHERE workspace_id=''`)
 	return err
 }
 
@@ -124,24 +183,24 @@ func PayloadHash(parts ...string) string {
 //
 // If the (workspaceID, id) key already exists:
 //   - same payload hash → returns the existing operation (idempotent)
-//   - different payload hash → returns ErrConflict
+//   - different payload hash → returns the original; caller detects conflict
 func (s *Store) Reserve(ctx context.Context, op Operation) (Operation, error) {
 	now := time.Now().UTC().Unix()
 	_, err := s.db.ExecContext(ctx, `
-INSERT INTO operations (id, workspace_id, payload_hash, message_id, source_ids, state, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO operations (id, workspace_id, payload_hash, message_id, source_ids, payload, state, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT(workspace_id, id) DO NOTHING`,
-		op.ID, op.WorkspaceID, op.PayloadHash, op.MessageID, op.SourceIDs, StateQueued, now, now)
+		op.ID, op.WorkspaceID, op.PayloadHash, op.MessageID, op.SourceIDs, op.Payload, StateQueued, now, now)
 	if err != nil {
 		return Operation{}, fmt.Errorf("reserve insert: %w", err)
 	}
-	return s.get(ctx, op.WorkspaceID, op.ID)
+	return s.Get(ctx, op.WorkspaceID, op.ID)
 }
 
-// get fetches one operation by (workspaceID, id). Returns ErrNotFound if absent.
-func (s *Store) get(ctx context.Context, workspaceID, id string) (Operation, error) {
+// Get fetches one operation by (workspaceID, id). Returns ErrNotFound if absent.
+func (s *Store) Get(ctx context.Context, workspaceID, id string) (Operation, error) {
 	row := s.db.QueryRowContext(ctx, `
-SELECT id, workspace_id, payload_hash, message_id, source_ids, state, created_at, updated_at
+SELECT id, workspace_id, payload_hash, message_id, source_ids, payload, state, created_at, updated_at
 FROM operations WHERE workspace_id=? AND id=?`, workspaceID, id)
 	return scanOp(row)
 }
@@ -149,16 +208,24 @@ FROM operations WHERE workspace_id=? AND id=?`, workspaceID, id)
 // GetByMessageID fetches an operation by its intended NNTP Message-ID.
 func (s *Store) GetByMessageID(ctx context.Context, messageID string) (Operation, error) {
 	row := s.db.QueryRowContext(ctx, `
-SELECT id, workspace_id, payload_hash, message_id, source_ids, state, created_at, updated_at
+SELECT id, workspace_id, payload_hash, message_id, source_ids, payload, state, created_at, updated_at
 FROM operations WHERE message_id=?`, messageID)
 	return scanOp(row)
+}
+
+// UpgradePayload fills a legacy record only after the caller has verified its
+// original hash. Newly reserved records are never changed.
+func (s *Store) UpgradePayload(ctx context.Context, workspaceID, id, hash, payload string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE operations SET payload=?, payload_hash=?
+WHERE workspace_id=? AND id=? AND payload=''`, payload, hash, workspaceID, id)
+	return err
 }
 
 func scanOp(row *sql.Row) (Operation, error) {
 	var op Operation
 	var createdAt, updatedAt int64
 	err := row.Scan(&op.ID, &op.WorkspaceID, &op.PayloadHash, &op.MessageID,
-		&op.SourceIDs, &op.State, &createdAt, &updatedAt)
+		&op.SourceIDs, &op.Payload, &op.State, &createdAt, &updatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return op, ErrNotFound
 	}
@@ -170,31 +237,49 @@ func scanOp(row *sql.Row) (Operation, error) {
 	return op, nil
 }
 
-// Transition updates an operation's state. It enforces allowed transitions:
-// queued→posting, posting→uncertain, posting/uncertain→saved, any→failed.
+// Transition records progress. A confirmed operation cannot become unsaved.
 func (s *Store) Transition(ctx context.Context, workspaceID, id, newState string) error {
+	switch newState {
+	case StateQueued, StatePosting, StateUncertain, StateSaved, StateFailed:
+	default:
+		return errors.New("invalid operation state")
+	}
 	now := time.Now().UTC().Unix()
 	res, err := s.db.ExecContext(ctx, `
 UPDATE operations SET state=?, updated_at=?
-WHERE workspace_id=? AND id=?`, newState, now, workspaceID, id)
+WHERE workspace_id=? AND id=? AND (state!='saved' OR ?='saved')`, newState, now, workspaceID, id, newState)
 	if err != nil {
 		return fmt.Errorf("transition: %w", err)
 	}
 	n, _ := res.RowsAffected()
 	if n == 0 {
-		return ErrNotFound
+		if _, err := s.Get(ctx, workspaceID, id); err != nil {
+			return err
+		}
+		return errors.New("a saved operation cannot become unsaved")
 	}
 	return nil
 }
 
-// Pending returns at most limit operations in queued or uncertain state,
+// Pending includes posting: the process may have stopped after sending POST.
+// It returns at most limit operations in queued, posting or uncertain state,
 // ordered by created_at ascending, for restart recovery.
 func (s *Store) Pending(ctx context.Context, workspaceID string, limit int) ([]Operation, error) {
+	return s.operations(ctx, workspaceID, limit, "state IN ('queued','posting','uncertain')")
+}
+
+// Outstanding includes failures so an accepted draft never silently disappears
+// from the user's recovery view when a later POST is rejected.
+func (s *Store) Outstanding(ctx context.Context, workspaceID string, limit int) ([]Operation, error) {
+	return s.operations(ctx, workspaceID, limit, "state!='saved'")
+}
+
+func (s *Store) operations(ctx context.Context, workspaceID string, limit int, states string) ([]Operation, error) {
 	rows, err := s.db.QueryContext(ctx, `
-SELECT id, workspace_id, payload_hash, message_id, source_ids, state, created_at, updated_at
+SELECT id, workspace_id, payload_hash, message_id, source_ids, payload, state, created_at, updated_at
 FROM operations
-WHERE workspace_id=? AND state IN ('queued','uncertain')
-ORDER BY created_at ASC LIMIT ?`, workspaceID, limit)
+WHERE workspace_id=? AND `+states+`
+ORDER BY created_at ASC, rowid ASC LIMIT ?`, workspaceID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +289,7 @@ ORDER BY created_at ASC LIMIT ?`, workspaceID, limit)
 		var op Operation
 		var ca, ua int64
 		if err := rows.Scan(&op.ID, &op.WorkspaceID, &op.PayloadHash, &op.MessageID,
-			&op.SourceIDs, &op.State, &ca, &ua); err != nil {
+			&op.SourceIDs, &op.Payload, &op.State, &ca, &ua); err != nil {
 			return nil, err
 		}
 		op.CreatedAt = time.Unix(ca, 0).UTC()
@@ -214,19 +299,45 @@ ORDER BY created_at ASC LIMIT ?`, workspaceID, limit)
 	return ops, rows.Err()
 }
 
-// EnqueueDelivery adds an IRC announcement delivery job.
-func (s *Store) EnqueueDelivery(ctx context.Context, operationID, text string) error {
-	_, err := s.db.ExecContext(ctx, `
-INSERT INTO deliveries (operation_id, text, state, created_at) VALUES (?, ?, 'queued', ?)`,
-		operationID, text, time.Now().UTC().Unix())
+const enqueueSQL = `INSERT INTO deliveries (workspace_id, operation_id, text, origin, state, created_at)
+SELECT ?, ?, ?, ?, 'queued', ?
+WHERE NOT EXISTS (SELECT 1 FROM deliveries WHERE workspace_id=? AND operation_id=?)`
+
+// EnqueueDelivery is idempotent within a workspace, including sent deliveries.
+func (s *Store) EnqueueDelivery(ctx context.Context, workspaceID, operationID, text, origin string) error {
+	_, err := s.db.ExecContext(ctx, enqueueSQL, workspaceID, operationID, text, origin,
+		time.Now().UTC().Unix(), workspaceID, operationID)
 	return err
 }
 
+// Complete atomically records confirmation and queues its announcement. A
+// crash must not leave a saved article with no delivery to recover.
+func (s *Store) Complete(ctx context.Context, workspaceID, operationID, text, origin string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, `UPDATE operations SET state='saved', updated_at=? WHERE workspace_id=? AND id=?`,
+		time.Now().UTC().Unix(), workspaceID, operationID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	if _, err = tx.ExecContext(ctx, enqueueSQL, workspaceID, operationID, text, origin,
+		time.Now().UTC().Unix(), workspaceID, operationID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 // PendingDeliveries returns at most limit queued IRC announcement rows.
-func (s *Store) PendingDeliveries(ctx context.Context, limit int) ([]Delivery, error) {
+func (s *Store) PendingDeliveries(ctx context.Context, workspaceID string, limit int) ([]Delivery, error) {
 	rows, err := s.db.QueryContext(ctx, `
-SELECT id, operation_id, text, state, created_at
-FROM deliveries WHERE state='queued' ORDER BY id ASC LIMIT ?`, limit)
+SELECT id, workspace_id, operation_id, text, origin, state, created_at
+FROM deliveries WHERE workspace_id=? AND state='queued' ORDER BY id ASC LIMIT ?`, workspaceID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -235,7 +346,7 @@ FROM deliveries WHERE state='queued' ORDER BY id ASC LIMIT ?`, limit)
 	for rows.Next() {
 		var d Delivery
 		var ca int64
-		if err := rows.Scan(&d.ID, &d.OperationID, &d.Text, &d.State, &ca); err != nil {
+		if err := rows.Scan(&d.ID, &d.WorkspaceID, &d.OperationID, &d.Text, &d.Origin, &d.State, &ca); err != nil {
 			return nil, err
 		}
 		d.CreatedAt = time.Unix(ca, 0).UTC()

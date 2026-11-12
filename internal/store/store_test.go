@@ -160,10 +160,10 @@ func TestDelivery(t *testing.T) {
 	opID := "op-deliv1234567"
 	text := "Saved decision: Keep retries idempotent"
 
-	if err := s.EnqueueDelivery(ctx(t), opID, text); err != nil {
+	if err := s.EnqueueDelivery(ctx(t), "ws-delivery", opID, text, "archive"); err != nil {
 		t.Fatal("EnqueueDelivery:", err)
 	}
-	ds, err := s.PendingDeliveries(ctx(t), 10)
+	ds, err := s.PendingDeliveries(ctx(t), "ws-delivery", 10)
 	if err != nil {
 		t.Fatal("PendingDeliveries:", err)
 	}
@@ -176,7 +176,7 @@ func TestDelivery(t *testing.T) {
 	if err := s.TransitionDelivery(ctx(t), ds[0].ID, "sent"); err != nil {
 		t.Fatal("TransitionDelivery:", err)
 	}
-	ds2, err := s.PendingDeliveries(ctx(t), 10)
+	ds2, err := s.PendingDeliveries(ctx(t), "ws-delivery", 10)
 	if err != nil {
 		t.Fatal("PendingDeliveries after transition:", err)
 	}
