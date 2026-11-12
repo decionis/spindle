@@ -2,7 +2,13 @@
 
 Updated 12 November 2026.
 
-## Current Codex review — chat, onboarding and recovery
+## Follow-up 1/5 — authenticated protocols
+
+Implemented IRC SASL PLAIN, NNTP AUTHINFO, private CA configuration and verified TLS. The independent server test found and fixed an NNTP header-folding incompatibility that the local fixture accepted. `bash scripts/test-interop.sh` now passes against Ergo v2.19.1 and INN2 2.7.1, including server-assigned IRC IDs, Unicode posting, reply References and a separate NNTP reader. The Go race suite and vet pass; certificate rejection, failed authentication and SASL chunking are covered. PR #6's hosted CI checks also passed.
+
+See [protocol deployment](protocol-deployment.md) and the [five-PR work split](remaining-work.md). Human studies and real provider/device validation remain separate evidence requirements.
+
+## Baseline Codex review — chat, onboarding and recovery
 
 `master` was fast-forwarded to `2402b46`; the review changes are on `codex/chat-onboarding-journey`. This review was performed in Codex. The earlier phase entries below are historical implementation records, not evidence of new Kiro work.
 
@@ -32,7 +38,7 @@ Initial verification attempts ran out of local disk space; after clearing genera
 
 ### Remaining product boundaries
 
-- Independent Ergo/INN2 and TLS/authentication interoperability are not demonstrated. IRC SASL and NNTP authentication are still missing.
+- Authenticated Ergo/INN2 interoperability is now demonstrated by follow-up 1/5; hosted browser/device sessions are next.
 - Phone continuation remains a local simulator. Telegram pairing, provider updates and real-device delivery are not implemented.
 - The archive client still limits reads to 512 articles. Orphan reference display and large-archive pagination remain open.
 - Chat retries deduplicate from the bounded local receipt cache; transport-level exactly-once delivery is not promised.

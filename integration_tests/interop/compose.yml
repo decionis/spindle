@@ -1,0 +1,20 @@
+services:
+  ergo:
+    image: ghcr.io/ergochat/ergo:v2.19.1
+    init: true
+    entrypoint: ["/bin/sh", "/config/ergo.sh"]
+    volumes:
+      - ./ergo.sh:/config/ergo.sh:ro
+      - ${SPINDLE_INTEROP_DIR:?generate test certificates first}:/certs:ro
+    ports:
+      - "127.0.0.1::6697"
+  inn:
+    image: spindle-inn-integration
+    build: ./inn
+    init: true
+    hostname: inn.spindle.test
+    volumes:
+      - ./inn/start.sh:/usr/local/bin/start-spindle-news:ro
+      - ${SPINDLE_INTEROP_DIR:?generate test certificates first}:/certs:ro
+    ports:
+      - "127.0.0.1::563"

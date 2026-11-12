@@ -3,11 +3,11 @@ package wire
 import (
 	"bufio"
 	"context"
-	"crypto/tls"
+	"crypto/x509"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"net"
-	"net/url"
 	"regexp"
 	"strings"
 	"sync"
@@ -17,32 +17,6 @@ import (
 )
 
 type TraceFunc func(protocol, direction, detail string)
-
-// Dial only permits plaintext over loopback. Remote endpoints require TLS;
-// certificate verification is never disabled.
-func Dial(ctx context.Context, endpoint string) (net.Conn, error) {
-	u, err := url.Parse(endpoint)
-	if err != nil || u.Host == "" || u.User != nil {
-		return nil, errors.New("use an irc(s):// or nntp(s)://host:port endpoint without credentials")
-	}
-	d := net.Dialer{Timeout: 4 * time.Second}
-	switch u.Scheme {
-	case "ircs", "nntps":
-		return (&tls.Dialer{NetDialer: &d, Config: &tls.Config{MinVersion: tls.VersionTLS12}}).DialContext(ctx, "tcp", u.Host)
-	case "irc", "nntp":
-		host, _, e := net.SplitHostPort(u.Host)
-		if e != nil {
-			return nil, e
-		}
-		ip := net.ParseIP(host)
-		if ip == nil || !ip.IsLoopback() {
-			return nil, errors.New("plaintext protocols are restricted to numeric loopback addresses")
-		}
-		return d.DialContext(ctx, "tcp", u.Host)
-	default:
-		return nil, errors.New("unsupported protocol scheme")
-	}
-}
 
 type IRCLine struct {
 	Tags    map[string]string
@@ -140,17 +114,33 @@ type IRCClient struct {
 	pending      map[string]chan domain.Message
 	ready        chan error
 	done         chan struct{}
+	auth         Credentials
+}
+
+type IRCOptions struct {
+	Auth    Credentials
+	RootCAs *x509.CertPool
 }
 
 func ConnectIRC(ctx context.Context, endpoint, nick string, trace TraceFunc, receive func(domain.Message), disconnected func(error)) (*IRCClient, error) {
+	return ConnectIRCWithOptions(ctx, endpoint, nick, IRCOptions{}, trace, receive, disconnected)
+}
+
+func ConnectIRCWithOptions(ctx context.Context, endpoint, nick string, options IRCOptions, trace TraceFunc, receive func(domain.Message), disconnected func(error)) (*IRCClient, error) {
 	if !ValidNick(nick) {
 		return nil, errors.New("invalid IRC nickname")
 	}
-	conn, err := Dial(ctx, endpoint)
+	if !strings.HasPrefix(endpoint, "irc://") && !strings.HasPrefix(endpoint, "ircs://") {
+		return nil, errors.New("IRC requires an irc:// or ircs:// endpoint")
+	}
+	if err := options.Auth.validate(endpoint); err != nil {
+		return nil, err
+	}
+	conn, err := dial(ctx, endpoint, options.RootCAs)
 	if err != nil {
 		return nil, err
 	}
-	c := &IRCClient{conn: conn, nick: nick, trace: trace, onMessage: receive, onDisconnect: disconnected, pending: map[string]chan domain.Message{}, ready: make(chan error, 1), done: make(chan struct{})}
+	c := &IRCClient{conn: conn, nick: nick, auth: options.Auth, trace: trace, onMessage: receive, onDisconnect: disconnected, pending: map[string]chan domain.Message{}, ready: make(chan error, 1), done: make(chan struct{})}
 	go c.read()
 	for _, line := range []string{"CAP LS 302", "NICK " + nick, "USER " + nick + " 0 * :Spindle client"} {
 		if err := c.write(line); err != nil {
@@ -187,6 +177,16 @@ func (c *IRCClient) write(line string) error {
 
 func (c *IRCClient) read() {
 	defer close(c.done)
+	defer c.conn.Close()
+	offered := map[string]string{}
+	requested, acknowledged := map[string]bool{}, map[string]bool{}
+	saslStarted, saslSent, authenticated, capEnded := false, false, false, false
+	fail := func(err error) {
+		select {
+		case c.ready <- err:
+		default:
+		}
+	}
 	scanner := bufio.NewScanner(c.conn)
 	scanner.Buffer(make([]byte, 1024), 8192)
 	for scanner.Scan() {
@@ -205,17 +205,63 @@ func (c *IRCClient) read() {
 			}
 			switch m.Params[1] {
 			case "LS":
-				caps := " " + m.Params[len(m.Params)-1] + " "
-				if !strings.Contains(caps, " message-tags ") || !strings.Contains(caps, " echo-message ") {
-					select {
-					case c.ready <- errors.New("IRC server must support message-tags and echo-message"):
-					default:
-					}
+				for _, cap := range strings.Fields(m.Params[len(m.Params)-1]) {
+					name, value, _ := strings.Cut(cap, "=")
+					offered[name] = value
+				}
+				if len(m.Params) > 3 && m.Params[2] == "*" {
+					continue
+				}
+				_, tags := offered["message-tags"]
+				_, echo := offered["echo-message"]
+				if !tags || !echo {
+					fail(errors.New("IRC server must support message-tags and echo-message"))
 					return
 				}
-				_ = c.write("CAP REQ :message-tags server-time echo-message")
+				caps := []string{"message-tags", "echo-message"}
+				if _, ok := offered["server-time"]; ok {
+					caps = append(caps, "server-time")
+				}
+				if c.auth.enabled() {
+					mechanisms, ok := offered["sasl"]
+					if !ok || (mechanisms != "" && !strings.Contains(","+mechanisms+",", ",PLAIN,")) {
+						fail(errors.New("IRC server must offer SASL PLAIN for configured authentication"))
+						return
+					}
+					caps = append(caps, "sasl")
+				}
+				for _, cap := range caps {
+					requested[cap] = true
+				}
+				if err := c.write("CAP REQ :" + strings.Join(caps, " ")); err != nil {
+					fail(err)
+					return
+				}
 			case "ACK":
-				_ = c.write("CAP END")
+				for _, cap := range strings.Fields(m.Params[len(m.Params)-1]) {
+					name, _, _ := strings.Cut(cap, "=")
+					acknowledged[name] = true
+				}
+				complete := len(requested) > 0
+				for cap := range requested {
+					complete = complete && acknowledged[cap]
+				}
+				if !complete || capEnded || saslStarted {
+					continue
+				}
+				if c.auth.enabled() {
+					saslStarted = true
+					if err := c.write("AUTHENTICATE PLAIN"); err != nil {
+						fail(err)
+						return
+					}
+				} else {
+					capEnded = true
+					if err := c.write("CAP END"); err != nil {
+						fail(err)
+						return
+					}
+				}
 			case "NAK":
 				select {
 				case c.ready <- errors.New("IRC capability negotiation rejected"):
@@ -223,20 +269,62 @@ func (c *IRCClient) read() {
 				}
 				return
 			}
+		case "AUTHENTICATE":
+			if !saslStarted || saslSent || len(m.Params) != 1 || m.Params[0] != "+" {
+				fail(errors.New("unexpected SASL challenge"))
+				return
+			}
+			saslSent = true
+			encoded := base64.StdEncoding.EncodeToString([]byte("\x00" + c.auth.Username + "\x00" + c.auth.Password))
+			for len(encoded) >= 400 {
+				if err := c.write("AUTHENTICATE " + encoded[:400]); err != nil {
+					fail(err)
+					return
+				}
+				encoded = encoded[400:]
+			}
+			if encoded == "" {
+				encoded = "+"
+			}
+			if err := c.write("AUTHENTICATE " + encoded); err != nil {
+				fail(err)
+				return
+			}
+		case "903":
+			if !saslSent || capEnded {
+				fail(errors.New("unexpected SASL success"))
+				return
+			}
+			authenticated, capEnded = true, true
+			c.auth = Credentials{}
+			if err := c.write("CAP END"); err != nil {
+				fail(err)
+				return
+			}
+		case "904", "905", "906", "907", "908":
+			fail(fmt.Errorf("IRC authentication rejected (%s)", m.Command))
+			return
 		case "001":
+			if !capEnded || (saslStarted && !authenticated) {
+				fail(errors.New("IRC registered before authentication completed"))
+				return
+			}
+			if len(m.Params) > 0 {
+				c.nick = m.Params[0]
+			}
 			_ = c.write("JOIN " + domain.Channel)
 		case "366":
 			select {
 			case c.ready <- nil:
 			default:
 			}
-		case "433", "474", "475":
+		case "432", "433", "464", "465", "471", "473", "474", "475":
 			select {
 			case c.ready <- fmt.Errorf("IRC registration rejected (%s)", m.Command):
 			default:
 			}
 		case "PRIVMSG":
-			if len(m.Params) < 2 || m.Params[0] != domain.Channel || m.Tags["msgid"] == "" {
+			if len(m.Params) < 2 || m.Params[0] != domain.Channel || !domain.ValidSourceID(m.Tags["msgid"]) {
 				continue
 			}
 			author, _, _ := strings.Cut(m.Prefix, "!")
