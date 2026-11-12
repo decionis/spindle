@@ -188,7 +188,7 @@ Kiro wrote `TestMeasure_IndependentNNTPReader`: a bare `wire.NNTP` client (not g
 
 ---
 
-Telegram setup, private pairing and observed live-test evidence are in [Telegram continuation](docs/telegram.md). Hosted owner sign-in and scoped phone access are documented in [hosted access](docs/hosted-access.md). Authenticated IRC/NNTP setup and the disposable Ergo + INN2 interoperability command are documented in [protocol deployment](docs/protocol-deployment.md). The five follow-up changesets are tracked in [remaining work](docs/remaining-work.md).
+Incremental archive reads and pagination are documented in [archive synchronization](docs/archive-sync.md). Telegram setup, private pairing and observed live-test evidence are in [Telegram continuation](docs/telegram.md). Hosted owner sign-in and scoped phone access are documented in [hosted access](docs/hosted-access.md). Authenticated IRC/NNTP setup and the disposable Ergo + INN2 interoperability command are documented in [protocol deployment](docs/protocol-deployment.md). The five follow-up changesets are tracked in [remaining work](docs/remaining-work.md).
 
 ## Gaps — not claiming
 

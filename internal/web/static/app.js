@@ -10,6 +10,7 @@ const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&am
 const clock = (value) => new Date(value).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
 const archiveEmpty = $("#decision-content")?.innerHTML || "";
 let state, selected = new Set(), activeID = "", currentFilter = "";
+let archiveVisible = 50;
 let liveSignature = "", archiveSignature = "", phoneSignature = "";
 let fetchSequence = 0, appliedSequence = 0, gatewayOnline = false, phoneEnded = false;
 let storageKey = "", guideKey = "", guideHidden = false, toastTimer;
@@ -284,19 +285,29 @@ function renderArchive() {
   else setActive(activeID);
   $("#clear-search").hidden = !currentFilter;
   const thread = filtered.find((t) => t.root.id === activeID);
-  $("#reply-form").hidden = !thread;
+  $("#reply-form").hidden = !thread || thread.missing_root;
   if (thread) $("#reply-label").textContent = `Reply to “${thread.root.subject}”`;
-  const signature = JSON.stringify([filtered, activeID, currentFilter]);
+  const activeIndex = filtered.findIndex(t => t.root.id === activeID);
+  archiveVisible = Math.max(archiveVisible, activeIndex + 1);
+  $("#archive-progress").hidden = !state.archive_sync?.more;
+  $("#archive-progress").textContent = "More archive history is loading. Your current decisions are ready.";
+  $("#load-more-decisions").hidden = filtered.length <= archiveVisible && !state.archive_sync?.more;
+  $("#load-more-decisions").textContent = filtered.length > archiveVisible ? `Show more decisions (${archiveVisible} of ${filtered.length} shown)` : "Load next archive batch";
+  const signature = JSON.stringify([filtered, activeID, currentFilter, archiveVisible]);
   if (signature === archiveSignature) return;
   archiveSignature = signature;
   const focusedTab = document.activeElement?.dataset.threadId;
   const focusedAction = $("#decision-content").contains(document.activeElement) ? document.activeElement.id : "";
   const openDetails = [...$("#decision-content").querySelectorAll("details")].map((el) => el.open);
   const previousThread = $("#decision-content").dataset.threadId;
-  $("#decision-tabs").innerHTML = filtered.map((t) => `<button type="button" class="decision-tab ${t.root.id === activeID ? "active" : ""}" data-thread-id="${esc(t.root.id)}" aria-pressed="${t.root.id === activeID}">${esc(t.root.subject)}</button>`).join("");
+  $("#decision-tabs").innerHTML = filtered.slice(0, archiveVisible).map((t) => `<button type="button" class="decision-tab ${t.root.id === activeID ? "active" : ""}" data-thread-id="${esc(t.root.id)}" aria-pressed="${t.root.id === activeID}">${esc(t.root.subject)}</button>`).join("");
   if (focusedTab) [...$("#decision-tabs").children].find((el) => el.dataset.threadId === focusedTab)?.focus({preventScroll: true});
   if (!thread) {
     $("#decision-content").innerHTML = currentFilter ? '<p class="empty-note">No decisions match that search. Clear the search to see all decisions.</p>' : archiveEmpty;
+    return;
+  }
+  if (thread.missing_root) {
+    $("#decision-content").innerHTML = `<article class="decision-card"><p class="eyebrow">ORIGINAL ARTICLE UNAVAILABLE</p><h3>${esc(thread.root.subject)}</h3><p>${esc(thread.root.body)}</p><p class="form-hint">Replying and sharing will become available when the original article is received.</p><pre>${esc(thread.root.id)}</pre>${repliesHTML(thread.replies)}</article>`;
     return;
   }
   const root = thread.root, parts = bodyParts(root), url = encodeURIComponent(root.id);
@@ -365,7 +376,12 @@ if (page === "app") {
     const tab = event.target.closest("[data-thread-id]");
     if (tab) { setActive(tab.dataset.threadId); renderArchive(); }
   });
-  $("#decision-search").addEventListener("input", (event) => { currentFilter = event.target.value; renderArchive(); });
+  $("#decision-search").addEventListener("input", (event) => { currentFilter = event.target.value; archiveVisible = 50; renderArchive(); });
+  $("#load-more-decisions").addEventListener("click", async () => {
+    const button = $("#load-more-decisions"); button.disabled = true;
+    try { archiveVisible += 50; if (state.archive_sync?.more) { await post("/api/refresh",{}); await refresh(); } renderArchive(); }
+    catch (error) { toast(error.message,true); } finally { button.disabled = false; }
+  });
   const clearSearch = () => { currentFilter = ""; $("#decision-search").value = ""; renderArchive(); $("#decision-search").focus(); };
   $("#clear-search").addEventListener("click", clearSearch);
   $("#decision-search").addEventListener("keydown", (event) => { if (event.key === "Escape") { event.preventDefault(); clearSearch(); } });

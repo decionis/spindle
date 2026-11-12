@@ -46,8 +46,9 @@ type Article struct {
 }
 
 type Thread struct {
-	Root    Article   `json:"root"`
-	Replies []Article `json:"replies"`
+	MissingRoot bool      `json:"missing_root,omitempty"`
+	Root        Article   `json:"root"`
+	Replies     []Article `json:"replies"`
 }
 
 type Handoff struct {
@@ -143,21 +144,38 @@ func RootID(ids []string) string {
 }
 
 func Threads(articles []Article) []Thread {
-	result := make([]Thread, 0)
+	roots := map[string]Article{}
+	replies := map[string][]Article{}
 	for _, a := range articles {
-		if len(a.References) != 0 {
-			continue
+		if len(a.References) == 0 {
+			roots[a.ID] = a
+		} else {
+			replies[a.References[0]] = append(replies[a.References[0]], a)
 		}
-		t := Thread{Root: a, Replies: []Article{}}
-		for _, reply := range articles {
-			if len(reply.References) > 0 && reply.References[0] == a.ID {
-				t.Replies = append(t.Replies, reply)
-			}
-		}
-		sort.SliceStable(t.Replies, func(i, j int) bool { return t.Replies[i].Time.Before(t.Replies[j].Time) })
-		result = append(result, t)
 	}
-	sort.SliceStable(result, func(i, j int) bool { return result[i].Root.Time.After(result[j].Root.Time) })
+	result := make([]Thread, 0, len(roots)+len(replies))
+	for id, root := range roots {
+		result = append(result, Thread{Root: root, Replies: append([]Article{}, replies[id]...)})
+		delete(replies, id)
+	}
+	for id, children := range replies {
+		result = append(result, Thread{MissingRoot: true, Root: Article{ID: id, Group: Group, Subject: "Original decision unavailable", Author: "unknown", Time: children[0].Time, Body: "The original article has not been received. These replies keep its Message-ID and will reconnect when it arrives.", Origin: "missing"}, Replies: append([]Article{}, children...)})
+	}
+	for i := range result {
+		sort.Slice(result[i].Replies, func(a, b int) bool {
+			left, right := result[i].Replies[a], result[i].Replies[b]
+			if left.Time.Equal(right.Time) {
+				return left.ID < right.ID
+			}
+			return left.Time.Before(right.Time)
+		})
+	}
+	sort.Slice(result, func(i, j int) bool {
+		if result[i].Root.Time.Equal(result[j].Root.Time) {
+			return result[i].Root.ID < result[j].Root.ID
+		}
+		return result[i].Root.Time.After(result[j].Root.Time)
+	})
 	return result
 }
 

@@ -8,7 +8,6 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
-	"reflect"
 	"strings"
 	"sync"
 	"time"
@@ -31,12 +30,21 @@ type Config struct {
 	IRCAuth, NNTPAuth wire.Credentials
 	RootCAs           *x509.CertPool
 }
+type ArchiveSync struct {
+	Cursor int64  `json:"cursor"`
+	High   int64  `json:"high"`
+	Count  int64  `json:"count"`
+	More   bool   `json:"more"`
+	Source string `json:"source,omitempty"`
+}
 type cache struct {
+	Archive  ArchiveSync      `json:"archive_sync"`
 	Messages []domain.Message `json:"messages"`
 	Articles []domain.Article `json:"articles"`
 	Handoffs []domain.Handoff `json:"handoffs"`
 }
 type Snapshot struct {
+	Archive           ArchiveSync        `json:"archive_sync"`
 	WorkspaceID       string             `json:"workspace_id"`
 	Nick              string             `json:"nick"`
 	Name              string             `json:"name"`
@@ -213,7 +221,7 @@ func (w *Workspace) Snapshot() Snapshot {
 	defer w.mu.Unlock()
 	// JSON serialization occurs after the lock. These slices are copied; their
 	// immutable elements are replaced, never edited in place.
-	return Snapshot{WorkspaceID: w.config.WorkspaceID, Nick: w.config.Nick, Name: "Spindle", Channel: domain.Channel, Group: domain.Group, Messages: append([]domain.Message{}, w.data.Messages...), Threads: domain.Threads(w.data.Articles), Handoffs: append([]domain.Handoff{}, w.data.Handoffs...), Trace: append([]domain.Trace{}, w.trace...), IRCOnline: w.ircOnline, NNTPOnline: w.nntpOnline, Lab: w.config.Lab, Notice: w.notice, Pending: append([]PendingOperation{}, w.pending...), PendingDeliveries: w.pendingDeliveries}
+	return Snapshot{Archive: w.data.Archive, WorkspaceID: w.config.WorkspaceID, Nick: w.config.Nick, Name: "Spindle", Channel: domain.Channel, Group: domain.Group, Messages: append([]domain.Message{}, w.data.Messages...), Threads: domain.Threads(w.data.Articles), Handoffs: append([]domain.Handoff{}, w.data.Handoffs...), Trace: append([]domain.Trace{}, w.trace...), IRCOnline: w.ircOnline, NNTPOnline: w.nntpOnline, Lab: w.config.Lab, Notice: w.notice, Pending: append([]PendingOperation{}, w.pending...), PendingDeliveries: w.pendingDeliveries}
 }
 
 func (w *Workspace) Refresh(ctx context.Context) error {
@@ -228,21 +236,41 @@ func (w *Workspace) Refresh(ctx context.Context) error {
 	return err
 }
 func (w *Workspace) refresh(ctx context.Context) error {
-	articles, err := w.news.Articles(ctx)
+	w.mu.Lock()
+	cursor := w.data.Archive.Cursor
+	if w.data.Archive.Source != w.config.NNTP {
+		cursor = 0
+	}
+	w.mu.Unlock()
+	page, err := w.news.ArticlesSince(ctx, cursor, wire.ArchivePageSize)
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if err != nil {
 		w.nntpOnline = false
-		w.notice = "Archive offline. Showing the last confirmed local copy."
+		w.notice = "Archive offline or unreadable. Showing the last confirmed local copy: " + err.Error()
 		w.notifyLocked()
 		return fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
-	changed := !reflect.DeepEqual(articles, w.data.Articles) || !w.nntpOnline
+	sync := ArchiveSync{Cursor: page.Next, High: page.High, Count: page.Count, More: page.More, Source: w.config.NNTP}
+	changed := len(page.Articles) > 0 || sync != w.data.Archive || !w.nntpOnline
 	if changed {
 		next := w.data
-		next.Articles = articles
+		next.Articles = append([]domain.Article(nil), w.data.Articles...)
+		next.Archive = sync
+		index := make(map[string]int, len(next.Articles))
+		for i, a := range next.Articles {
+			index[a.ID] = i
+		}
+		for _, a := range page.Articles {
+			if i, ok := index[a.ID]; ok {
+				next.Articles[i] = a
+			} else {
+				index[a.ID] = len(next.Articles)
+				next.Articles = append(next.Articles, a)
+			}
+		}
 		if err = domain.SaveJSON(w.config.Cache, next); err != nil {
-			w.notice = "Archive read succeeded, but local persistence failed."
+			w.notice = "Archive read succeeded, but local persistence failed. Cursor retained for retry."
 			w.notifyLocked()
 			return err
 		}
@@ -252,10 +280,31 @@ func (w *Workspace) refresh(ctx context.Context) error {
 	if w.ircOnline {
 		w.notice = ""
 	}
+	if page.Reset {
+		w.notice = "Archive numbering changed. Rescanning while keeping confirmed local articles."
+	}
 	if changed {
 		w.notifyLocked()
 	}
 	return nil
+}
+
+// RescanArchive keeps confirmed local articles and restarts bounded scanning.
+func (w *Workspace) RescanArchive(ctx context.Context) error {
+	w.op.Lock()
+	defer w.op.Unlock()
+	w.mu.Lock()
+	next := w.data
+	next.Archive = ArchiveSync{}
+	err := domain.SaveJSON(w.config.Cache, next)
+	if err == nil {
+		w.data = next
+	}
+	w.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	return w.refresh(ctx)
 }
 
 func (w *Workspace) Send(ctx context.Context, text, requestID string) (domain.Message, error) {
@@ -421,7 +470,7 @@ func (w *Workspace) Article(id string) (domain.Article, bool) {
 func (w *Workspace) Export(id string) (string, error) {
 	s := w.Snapshot()
 	for _, t := range s.Threads {
-		if t.Root.ID != id {
+		if t.Root.ID != id || t.MissingRoot {
 			continue
 		}
 		var b strings.Builder

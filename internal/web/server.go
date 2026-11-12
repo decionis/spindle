@@ -9,6 +9,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -33,6 +34,22 @@ func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
 	mux := http.NewServeMux()
 	guard.routes(mux)
 	telegramRoutes(mux, w, config.Telegram)
+	mux.HandleFunc("GET /api/archive", func(rw http.ResponseWriter, r *http.Request) {
+		limit := 50
+		if raw := r.URL.Query().Get("limit"); raw != "" {
+			var err error
+			limit, err = strconv.Atoi(raw)
+			if err != nil {
+				reply(rw, 400, map[string]string{"error": "invalid archive limit"})
+				return
+			}
+		}
+		page, err := w.ArchivePage(r.URL.Query().Get("query"), r.URL.Query().Get("after"), limit)
+		finish(rw, page, err)
+	})
+	mux.HandleFunc("POST /api/archive/rescan", func(rw http.ResponseWriter, r *http.Request) {
+		finish(rw, map[string]bool{"rescanning": true}, w.RescanArchive(r.Context()))
+	})
 	mux.HandleFunc("GET /api/state", func(rw http.ResponseWriter, r *http.Request) { reply(rw, 200, w.Snapshot()) })
 	mux.HandleFunc("GET /api/health", func(rw http.ResponseWriter, r *http.Request) {
 		reply(rw, 200, map[string]string{"status": "ok", "name": "Spindle"})
