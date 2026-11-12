@@ -1,0 +1,35 @@
+{
+  "result": "PASS",
+  "sizes": [
+    "80x24 ASCII + NO_COLOR",
+    "resize to 120x36",
+    "120x36 color",
+    "80x24 color compose"
+  ],
+  "root_id": "<8e4bf4ea519f8c3a93fda964b70615d559396f04@spindle.local>",
+  "sources": 3,
+  "replies": 2,
+  "checks": [
+    "ordinary compose keys",
+    "cursor insertion",
+    "explicit multiline chat",
+    "draft restart",
+    "selected context in composer",
+    "decision title/body navigation",
+    "pending draft visibility",
+    "saved source markers",
+    "network-scoped source IDs",
+    "image upload and private persistence",
+    "ASCII image preview and resize cancellation",
+    "TrueColor image preview",
+    "verified private original download",
+    "reply",
+    "handoff review/cancel/confirm",
+    "phone simulator",
+    "source scrolling",
+    "private Markdown export",
+    "search",
+    "gateway disconnect/restart",
+    "Ctrl+C cleanup"
+  ]
+}

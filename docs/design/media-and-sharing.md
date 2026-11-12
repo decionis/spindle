@@ -1,6 +1,6 @@
 # Media-to-ASCII and terminal-sharing pipelines
 
-Supports D10-D11 and optional P5. These are designed extensions, not implemented application claims.
+Supports D10-D11 and optional P5. The bounded image path is now implemented; see [current behavior and limits](../media.md) and [revision verification](../revision-one.md). The terminal-sharing sections below remain design material for a deliberately cut extension.
 
 ## Attachment envelope
 

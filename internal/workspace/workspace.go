@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"spindle.local/spindle/internal/domain"
+	"spindle.local/spindle/internal/media"
 	"spindle.local/spindle/internal/store"
 	"spindle.local/spindle/internal/wire"
 )
@@ -22,6 +23,7 @@ var ErrConflict = errors.New("request conflicts with an existing record")
 
 type Config struct {
 	WorkspaceID       string // stable identifier for this workspace; used as outbox key
+	NetworkID         string // optional stable IRC identity across endpoint changes
 	IRC, NNTP         string
 	Cache             string // path for JSON article/message cache (offline reading)
 	Store             string // path for SQLite outbox; use ":memory:" in tests
@@ -69,6 +71,7 @@ type Workspace struct {
 	config                Config
 	data                  cache
 	db                    *store.Store
+	media                 *media.Service
 	irc                   *wire.IRCClient
 	news                  wire.NNTP
 	ircOnline, nntpOnline bool
@@ -100,13 +103,28 @@ func Open(parent context.Context, cfg Config) (*Workspace, error) {
 		return nil, fmt.Errorf("open store: %w", err)
 	}
 	w := &Workspace{config: cfg, db: db, data: cache{Messages: []domain.Message{}, Articles: []domain.Article{}, Handoffs: []domain.Handoff{}}, trace: []domain.Trace{}, listeners: map[chan struct{}]bool{}, done: make(chan struct{})}
+	mediaPath := ""
+	if storePath != ":memory:" {
+		mediaPath = storePath + ".assets"
+	}
+	w.media, err = media.Open(mediaPath, cfg.WorkspaceID)
+	if err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("open media store: %w", err)
+	}
 	if err := domain.LoadJSON(cfg.Cache, &w.data); err != nil {
 		_ = db.Close()
 		return nil, err
 	}
 	// Upgrade the retained cache into the durable source/receipt journal.
-	for _, m := range w.data.Messages {
-		if err := db.RecordMessage(parent, cfg.WorkspaceID, receiptNetwork(cfg), m, m.Author == cfg.Nick); err != nil {
+	for i, m := range w.data.Messages {
+		network := m.NetworkID
+		if network == "" {
+			network = receiptNetwork(cfg)
+		}
+		m = m.WithIdentity(network)
+		w.data.Messages[i] = m
+		if err := db.RecordMessage(parent, cfg.WorkspaceID, network, m, m.Author == cfg.Nick); err != nil {
 			_ = db.Close()
 			return nil, err
 		}
@@ -156,7 +174,7 @@ func (w *Workspace) connect(ctx context.Context) {
 	if old != nil {
 		old.Close()
 	}
-	c, err := wire.ConnectIRCWithOptions(ctx, w.config.IRC, w.config.Nick, wire.IRCOptions{Auth: w.config.IRCAuth, RootCAs: w.config.RootCAs}, w.addTrace, w.ingest, func(err error) {
+	c, err := wire.ConnectIRCWithOptions(ctx, w.config.IRC, w.config.Nick, wire.IRCOptions{NetworkID: receiptNetwork(w.config), Auth: w.config.IRCAuth, RootCAs: w.config.RootCAs}, w.addTrace, w.ingest, func(err error) {
 		w.mu.Lock()
 		defer w.mu.Unlock()
 		w.ircOnline = false
@@ -203,6 +221,7 @@ func (w *Workspace) Subscribe() (chan struct{}, func()) {
 }
 
 func (w *Workspace) ingest(m domain.Message) {
+	m = m.WithIdentity(receiptNetwork(w.config))
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -214,7 +233,7 @@ func (w *Workspace) ingest(m domain.Message) {
 		return
 	}
 	for _, old := range w.data.Messages {
-		if old.ID == m.ID {
+		if old.Key() == m.Key() {
 			return
 		}
 	}
@@ -342,7 +361,7 @@ func (w *Workspace) Send(ctx context.Context, text, requestID string) (domain.Me
 	}
 	w.mu.Lock()
 	for _, old := range w.data.Messages {
-		if old.RequestID == requestID && old.Author == w.config.Nick {
+		if old.RequestID == requestID && old.Author == w.config.Nick && old.NetworkID == receiptNetwork(w.config) {
 			w.mu.Unlock()
 			if old.Text != text {
 				return domain.Message{}, ErrConflict
@@ -491,8 +510,20 @@ func (w *Workspace) Export(id string) (string, error) {
 		}
 		var b strings.Builder
 		fmt.Fprintf(&b, "# %s\n\nMessage-ID: %s\nNewsgroup: %s\nCaptured: %s\n\n%s\n", t.Root.Subject, t.Root.ID, t.Root.Group, t.Root.Time.Format(time.RFC3339), t.Root.Body)
+		b.WriteString(attachmentExport(t.Root))
+		if len(t.Root.Sources) > 0 {
+			b.WriteString("\n## Source identities\n")
+			for _, source := range t.Root.Sources {
+				actor := source.ActorID
+				if actor == "" {
+					actor = "unverified display name: " + source.Author
+				}
+				fmt.Fprintf(&b, "\n- Event: `%s`; network: `%s`; server message: `%s`; actor: %s\n", source.EventID, source.NetworkID, source.ID, actor)
+			}
+		}
 		for _, r := range t.Replies {
 			fmt.Fprintf(&b, "\n## Reply from %s (%s)\n\nMessage-ID: %s\nReferences: %s\n\n%s\n", r.Author, r.Origin, r.ID, strings.Join(r.References, " "), r.Body)
+			b.WriteString(attachmentExport(r))
 		}
 		return b.String(), nil
 	}
@@ -500,6 +531,9 @@ func (w *Workspace) Export(id string) (string, error) {
 }
 
 func receiptNetwork(cfg Config) string {
+	if cfg.NetworkID != "" {
+		return cfg.NetworkID
+	}
 	if cfg.Lab {
 		return "local-protocol-lab"
 	}

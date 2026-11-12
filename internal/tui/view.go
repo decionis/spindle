@@ -236,6 +236,13 @@ func (m model) editorRows() []string {
 	if m.busy {
 		hint = "Sending once. Esc keeps the draft; view navigation stays available."
 	}
+	if m.decisionInput() || m.mode == "reply" {
+		label := "Ctrl+O attach image · Ctrl+K remove last"
+		if len(m.attachments) > 0 {
+			label = fmt.Sprintf("%d image(s) attached · ", len(m.attachments)) + label
+		}
+		rows = append(rows, tone(plainClip(label, width), mutedColor))
+	}
 	rows = append(rows, tone(plainClip(hint, width), mutedColor))
 	return rows
 }
@@ -269,10 +276,28 @@ func (m model) busyLabel() string {
 
 func (m model) remembered() map[string]bool {
 	result := map[string]bool{}
+	// Older articles only stored a raw msgid. Match it to a current event only
+	// when there is one identity, rather than marking a second network saved.
+	legacy := map[string]string{}
+	for _, item := range append(append([]domain.Message(nil), m.state.Messages...), m.selectedContext...) {
+		if key, exists := legacy[item.ID]; !exists {
+			legacy[item.ID] = item.Key()
+		} else if key != item.Key() {
+			legacy[item.ID] = ""
+		}
+	}
 	for _, thread := range m.state.Threads {
 		if !thread.MissingRoot {
-			for _, id := range thread.Root.SourceIDs {
-				result[id] = true
+			if len(thread.Root.Sources) > 0 {
+				for _, source := range thread.Root.Sources {
+					result[source.Key()] = true
+				}
+			} else {
+				for _, id := range thread.Root.SourceIDs {
+					if key := legacy[id]; key != "" {
+						result[key] = true
+					}
+				}
 			}
 		}
 	}
@@ -285,18 +310,21 @@ func (m model) messageRows(width int, messages []domain.Message, pinned bool) ([
 	for i, item := range messages {
 		offsets = append(offsets, len(rows))
 		prefix := "  [ ] "
-		if pinned || m.selected[item.ID] {
+		if pinned || m.selected[item.Key()] {
 			prefix = "  [x] "
 		}
 		if !pinned && i == m.cursor && m.pane == 0 && m.mode == "" {
 			prefix = "> " + prefix[2:]
 		}
+		if m.unreadItems[item.Key()] {
+			prefix += "[new] "
+		}
 		head := prefix + domain.Clean(item.Author) + "  " + item.Time.Local().Format("15:04")
-		if saved[item.ID] {
+		if saved[item.Key()] {
 			head += " [saved]"
 		}
 		color := mutedColor
-		if pinned || m.selected[item.ID] || i == m.cursor {
+		if pinned || m.selected[item.Key()] || i == m.cursor {
 			color = living
 		}
 		rows = append(rows, tone(plainClip(head, width), color))
@@ -335,6 +363,7 @@ func (m *model) scrollLive(step int) {
 	if m.liveFollow {
 		m.cursor = max(0, len(m.state.Messages)-1)
 		m.unread = 0
+		m.unreadItems = nil
 	}
 }
 func (m *model) positionLive(index int) {
@@ -418,8 +447,17 @@ func (m model) memory(width, height int) string {
 	} else {
 		decision, _, _ := strings.Cut(thread.Root.Body, "\n\n--- Context from ")
 		rows = append(rows, wrap(decision, inner), "", tone(plural(len(thread.Root.SourceIDs), "source")+" · "+plural(len(thread.Replies), "reply"), mutedColor))
+		if len(thread.Root.Attachments) > 0 {
+			rows = append(rows, tone(fmt.Sprintf("%d image(s) · m opens attachments", len(thread.Root.Attachments)), memoryColor))
+		}
+		if thread.Root.MediaWarning {
+			rows = append(rows, "Attachment metadata unavailable; text kept.")
+		}
 		for _, reply := range thread.Replies {
 			rows = append(rows, "", tone(domain.Clean(reply.Author+" / "+reply.Origin), memoryColor), wrap(reply.Body, inner))
+			if len(reply.Attachments) > 0 {
+				rows = append(rows, tone(fmt.Sprintf("%d image(s) · m opens attachments", len(reply.Attachments)), memoryColor))
+			}
 		}
 	}
 	if thread.MissingRoot {
@@ -441,6 +479,12 @@ func (m model) memory(width, height int) string {
 }
 
 func (m model) overlayContent(width, height int) string {
+	if m.overlay == "media" {
+		return m.mediaView(width, height)
+	}
+	if m.overlay == "attach-input" {
+		return m.attachmentInputView(width, height)
+	}
 	inner := width - 4
 	title := ""
 	lines := []string{}
@@ -472,7 +516,7 @@ func (m model) overlayContent(width, height int) string {
 		}
 	case "help":
 		title = "KEYBOARD GUIDE"
-		lines = []string{"j/k or arrows     Move between messages or decisions", "Space             Select up to 12 sources", "Tab               Switch live / decisions", "Home / End        First message / latest messages", "PgUp / PgDn       Scroll the focused pane", "c / r / a         Chat / save decision / reply", "/                 Search titles, text and replies", "s / e             Read sources / export Markdown", "h                 Review and create a phone handoff", "Esc               Clear selection or keep an open draft", "Ctrl+C            Exit; drafts stay on this device", "", "While typing:", "Arrows/Home/End    Edit at the cursor", "Shift+Enter       Newline (when supported)", "Ctrl+J            Newline in every terminal", "Tab               Switch decision title / body", "Ctrl+X            Discard the current draft", "", "Browser workspace: " + m.url + "/app"}
+		lines = []string{"j/k or arrows     Move between messages or decisions", "Space             Select up to 12 sources", "Tab               Switch live / decisions", "Home / End        First message / latest messages", "PgUp / PgDn       Scroll the focused pane", "c / r / a         Chat / save decision / reply", "/                 Search titles, text and replies", "s / e             Read sources / export Markdown", "m                 Inspect images attached to the thread", "h                 Review and create a phone handoff", "Esc               Clear selection or keep an open draft", "Ctrl+C            Exit; drafts stay on this device", "", "While typing:", "Arrows/Home/End    Edit at the cursor", "Shift+Enter       Newline (when supported)", "Ctrl+J            Newline in every terminal", "Tab               Switch decision title / body", "Ctrl+O            Attach an image to a decision or reply", "Ctrl+K            Remove the last attached image", "Ctrl+X            Discard the current draft", "", "Browser workspace: " + m.url + "/app"}
 	}
 	flat := strings.Split(wrap(strings.Join(lines, "\n"), inner), "\n")
 	return strings.Join(append([]string{tone(title, living), ""}, pageRows(flat, m.overlayOffset, height-6)...), "\n")

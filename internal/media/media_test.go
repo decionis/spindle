@@ -292,7 +292,7 @@ func TestRender_CorruptData_NoPanic(t *testing.T) {
 		{},
 		[]byte("not an image"),
 		{0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a}, // PNG sig only
-		bytes.Repeat([]byte{0xff, 0xd8}, 100),              // JPEG truncated
+		bytes.Repeat([]byte{0xff, 0xd8}, 100),            // JPEG truncated
 	} {
 		func() {
 			defer func() {

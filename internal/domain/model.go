@@ -24,6 +24,9 @@ const Channel = "#build-room"
 
 type Message struct {
 	ID        string    `json:"id"`
+	NetworkID string    `json:"network_id,omitempty"`
+	EventID   string    `json:"event_id,omitempty"`
+	ActorID   string    `json:"actor_id,omitempty"`
 	Author    string    `json:"author"`
 	Channel   string    `json:"channel"`
 	Text      string    `json:"text"`
@@ -33,16 +36,34 @@ type Message struct {
 	RequestID string    `json:"request_id,omitempty"`
 }
 
+// MediaRef keeps an attachment identifiable when its private bytes are unavailable.
+type MediaRef struct {
+	AssetID  string `json:"asset_id"`
+	Hash     string `json:"hash"`
+	MIMEType string `json:"mime_type"`
+	AltText  string `json:"alt_text"`
+	Filename string `json:"filename"`
+	AuthorID string `json:"author_id"`
+	Scope    string `json:"scope"`
+	Locator  string `json:"locator"`
+	Bytes    int64  `json:"bytes"`
+	Width    int    `json:"width,omitempty"`
+	Height   int    `json:"height,omitempty"`
+}
+
 type Article struct {
-	ID         string    `json:"id"`
-	Subject    string    `json:"subject"`
-	Author     string    `json:"author"`
-	Body       string    `json:"body"`
-	Group      string    `json:"group"`
-	Time       time.Time `json:"time"`
-	References []string  `json:"references"`
-	SourceIDs  []string  `json:"source_ids"`
-	Origin     string    `json:"origin"`
+	ID           string     `json:"id"`
+	Subject      string     `json:"subject"`
+	Author       string     `json:"author"`
+	Body         string     `json:"body"`
+	Group        string     `json:"group"`
+	Time         time.Time  `json:"time"`
+	References   []string   `json:"references"`
+	SourceIDs    []string   `json:"source_ids"`
+	Sources      []Message  `json:"sources,omitempty"`
+	Origin       string     `json:"origin"`
+	Attachments  []MediaRef `json:"attachments,omitempty"`
+	MediaWarning bool       `json:"media_warning,omitempty"`
 }
 
 type Thread struct {

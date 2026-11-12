@@ -33,6 +33,7 @@ func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
 	}
 	mux := http.NewServeMux()
 	guard.routes(mux)
+	mediaRoutes(mux, w, guard)
 	mux.HandleFunc("GET /api/operations/template", func(rw http.ResponseWriter, r *http.Request) {
 		draft, err := w.LegacyTemplate(r.Context(), r.URL.Query().Get("id"))
 		if err == nil {
@@ -103,10 +104,12 @@ func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
 	})
 	mux.HandleFunc("POST /api/resurrect", func(rw http.ResponseWriter, r *http.Request) {
 		var in struct {
-			OperationID string   `json:"operation_id"`
-			MessageIDs  []string `json:"message_ids"`
-			Title       string   `json:"title"`
-			Summary     string   `json:"summary"`
+			OperationID    string   `json:"operation_id"`
+			MessageIDs     []string `json:"message_ids"`
+			SourceEventIDs []string `json:"source_event_ids"`
+			AttachmentIDs  []string `json:"attachment_ids"`
+			Title          string   `json:"title"`
+			Summary        string   `json:"summary"`
 		}
 		if !decode(rw, r, &in) {
 			return
@@ -117,21 +120,32 @@ func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
 		defer cancel()
-		value, err := w.Resurrect(ctx, in.OperationID, in.MessageIDs, in.Title, in.Summary)
+		refs, err := w.AttachmentIDs(in.AttachmentIDs)
+		if err != nil {
+			finish(rw, nil, err)
+			return
+		}
+		value, err := w.Resurrect(ctx, in.OperationID, in.MessageIDs, in.Title, in.Summary, workspace.ResurrectionOptions{SourceEventIDs: in.SourceEventIDs, Attachments: refs})
 		finish(rw, value, err)
 	})
 	mux.HandleFunc("POST /api/replies", func(rw http.ResponseWriter, r *http.Request) {
 		var in struct {
-			ThreadID  string `json:"thread_id"`
-			Text      string `json:"text"`
-			RequestID string `json:"request_id"`
+			ThreadID      string   `json:"thread_id"`
+			Text          string   `json:"text"`
+			RequestID     string   `json:"request_id"`
+			AttachmentIDs []string `json:"attachment_ids"`
 		}
 		if !decode(rw, r, &in) {
 			return
 		}
 		ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
 		defer cancel()
-		value, err := w.Reply(ctx, in.ThreadID, in.Text, in.RequestID)
+		refs, err := w.AttachmentIDs(in.AttachmentIDs)
+		if err != nil {
+			finish(rw, nil, err)
+			return
+		}
+		value, err := w.Reply(ctx, in.ThreadID, in.Text, in.RequestID, refs...)
 		finish(rw, value, err)
 	})
 	mux.HandleFunc("POST /api/operations/retry", func(rw http.ResponseWriter, r *http.Request) {
@@ -269,7 +283,7 @@ func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
 		rw.Header().Set("Referrer-Policy", "no-referrer")
 		rw.Header().Set("Cache-Control", "no-store")
 		rw.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
-		rw.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'self'")
+		rw.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'self'; frame-ancestors 'self'")
 		if guard.access != nil {
 			rw.Header().Set("Strict-Transport-Security", "max-age=31536000")
 		}

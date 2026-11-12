@@ -35,13 +35,15 @@ The signed-in Kiro Web account inspected on 12 November showed no active or arch
 | --- | --- |
 | Terminal chat → decision → continuation | Actual PTY run: three sources, one decision, two replies, export and restart; [verification guide](terminal-verification.md) |
 | Design alignment | 120×36 and 80×24 captures against D07/D12–D14, Unicode editing, source previews, draft retention and handoff confirmation |
-| Browser journey | Fourteen automated journeys, including onboarding, hosted sessions, responsive layouts, focus and axe checks |
+| Browser journey | Seventeen automated journeys, including onboarding, hosted sessions, responsive layouts, focus, axe, image controls and mobile selected-thread navigation |
 | Independent protocol interoperability | Authenticated Ergo v2.19.1 and INN2 2.7.1; [protocol evidence](protocol-deployment.md) |
 | Real provider continuation | Observed Telegram Desktop reply → original NNTP thread → IRC receipt, then revocation; [live-test record](telegram.md) |
 | Recovery | Immutable archive operations, confirmed chat/source receipts, preserved client drafts and separately retried announcements |
-| Latest implementation checks | [PR #13](https://github.com/decionis/spindle/pull/13) and its [successful CI run](https://github.com/decionis/spindle/actions/runs/43227547494) |
+| Latest implementation checks | [Revision 1 verification](revision-one.md), including the Go race suite, vet, 17 browser journeys, real PTYs and independent protocol checks. The earlier terminal alignment is recorded in [PR #13](https://github.com/decionis/spindle/pull/13) and its [successful CI run](https://github.com/decionis/spindle/actions/runs/43227547494) |
 
 A physical-phone observation, manual screen-reader assessment and a developer usability study remain open. The prepared Kiro hook has not been demonstrated running. None of those results should be inferred from the automated suite.
+
+The user confirmed that no phone, study or Kiro execution results are recorded yet. [Evidence collection templates](evidence/README.md) list the observations needed to complete those records.
 
 ## Remaining submission materials
 

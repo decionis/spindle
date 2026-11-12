@@ -50,13 +50,15 @@ Ordinary letters type while an editor is open. Navigation shortcuts apply when t
 | Keys | Action |
 | --- | --- |
 | j / k or arrows; Home / End | Move between messages or decisions; jump to the first or latest item |
-| Space | Select or deselect a source; selected and saved sources have text cues |
+| Space | Select or deselect a source; selected, unread and saved sources have text cues |
 | Tab | Switch live/decisions; switch title/body inside a decision editor |
 | c / r / a | Write a chat message / resurrect selected sources / reply to the current decision |
 | Enter; Ctrl+J | Submit the current field; insert a newline. Shift+Enter also works in terminals that support it |
 | Arrows, Home, End, Backspace, Delete | Edit at the cursor while composing |
 | PageUp / PageDown | Scroll the focused conversation, thread or selected context |
 | /; s; e | Search decisions and replies; show sources; export Markdown |
+| Ctrl+O; Ctrl+K | Attach an image while writing a decision/reply; remove its last image |
+| m; Enter; o | Inspect thread images; preview the selected image; save its verified original |
 | h; x | Review a handoff; end it from its link view |
 | Esc; Ctrl+X; Ctrl+C | Keep/close a draft; discard the current draft; exit |
 | ? | Show the complete keyboard guide |
@@ -72,9 +74,11 @@ flowchart LR
     Gateway <--> Telegram["Telegram · opt-in"]
 ```
 
-The developer writes the conclusion. Spindle preserves the original IRC message IDs and source text, then stores the decision as an NNTP article with a stable Message-ID. Replies retain their References chain, including replies received through Telegram.
+The developer writes the conclusion. Spindle preserves the original IRC message IDs, network-scoped event identities, authenticated accounts when available and source text, then stores the decision as an NNTP article with a stable Message-ID. Replies retain their References chain, including replies received through Telegram.
 
 The gateway persists archive operations before sending. It checks an uncertain post before retrying and rejects changed content under an existing operation ID. **Saved** means NNTP has confirmed the article; a delayed IRC announcement has its own status. Confirmed chat receipts and received sources remain available after they leave the 200-message live window.
+
+Images stay in private storage beside the workspace. Their captions, hashes and durable references travel with the NNTP article; terminal and browser previews load on request. [Image controls and limits](docs/media.md).
 
 [Identity and recovery](docs/client-recovery.md) · [Archive synchronization and retention limits](docs/archive-sync.md)
 
@@ -84,7 +88,7 @@ Use `serve` with your own IRC and NNTP endpoints:
 
 ```sh
 bin/spindle serve --data .spindle/team --workspace-id team-dev \
-  --irc ircs://irc.example.org:6697 --irc-user alice --nick alice \
+  --irc ircs://irc.example.org:6697 --irc-network team-irc --irc-user alice --nick alice \
   --nntp nntps://news.example.org:563 --nntp-user alice
 ```
 
@@ -108,8 +112,8 @@ bash scripts/demo.sh --headless
 | --- | --- |
 | Protocol and storage | Real loopback IRC/NNTP journeys, immutable retries, restart recovery, source provenance and reply identity |
 | Independent servers | Authenticated Ergo + INN2 round trip, Unicode articles and a separate NNTP reader |
-| Terminal | Actual 80×24/120×36 PTY journeys: editing, source previews, draft restart, handoff confirmation, export and reconnect |
-| Browser | 14 journeys covering onboarding, keyboard focus, responsive layouts, hosted sessions, Telegram confirmation and axe checks |
+| Terminal | Actual 80×24/120×36 PTY journeys: editing, source/image previews, cancellation, private downloads, draft restart, handoff, export and reconnect |
+| Browser | 17 journeys covering onboarding, images, selected-thread mobile navigation, hosted sessions, Telegram confirmation/expiry and axe checks |
 | Live Telegram | One observed Telegram Desktop → NNTP → IRC reply, followed by handoff revocation |
 
 [CI workflow](https://github.com/decionis/spindle/actions/workflows/test.yml) · [Recorded terminal/browser results](docs/terminal-verification.md) · [Implementation record](docs/implementation-status.md)
@@ -150,6 +154,8 @@ The normal test suites use isolated fixtures. The [verification guide](docs/term
 | --- | --- |
 | [Design brief](brief.design.md) · [PDF](brief.design.pdf) | Product intent, visual system and interaction contracts |
 | [Terminal verification](docs/terminal-verification.md) | Interactive walkthrough, supported sizes, captures and acceptance checks |
+| [Revision 1 gap closure](docs/revision-one.md) · [Evidence templates](docs/evidence/README.md) | Requirement dispositions, verified results and observations still to collect |
+| [Images](docs/media.md) | Attachments, previews, access, cancellation and storage limits |
 | [Client recovery](docs/client-recovery.md) | Draft lifetimes, immutable retries, receipts and export |
 | [Protocol setup](docs/protocol-deployment.md) · [Hosted access](docs/hosted-access.md) | Deploying against your own services |
 | [Telegram continuation](docs/telegram.md) | Explicit pairing, provider delivery and observed live evidence |
@@ -162,6 +168,6 @@ The code starts in [`cmd/spindle/`](cmd/spindle/). Protocol adapters live in [`i
 
 ## Current boundaries
 
-The live Telegram observation used Desktop; a physical-phone run, manual screen-reader assessment and developer usability study remain to be completed. The source journal has no automatic retention controls, and the offline cache retains the full known archive. Terminal recording/sharing remains outside the implemented core.
+The live Telegram observation used Desktop; a physical-phone run, manual screen-reader assessment and developer usability study remain to be completed. Native Kitty/Sixel output stays disabled without verified terminal support; built-in ASCII/TrueColor and optional Chafa cover the preview path. Images and the source journal have no automatic retention controls, and the offline cache retains the full known archive. Terminal recording/sharing remains outside the implemented core.
 
 An explicit license file is still pending. [Submission readiness](docs/submission-readiness.md) tracks that requirement, repository visibility and the public demo video.

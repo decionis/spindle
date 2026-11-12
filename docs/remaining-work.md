@@ -9,3 +9,7 @@ The onboarding/recovery baseline is [PR #6](https://github.com/decionis/spindle/
 5. **[Recovery and client validation — PR #11](https://github.com/decionis/spindle/pull/11)** — durable chat receipts and source context beyond the live cache, original-hash legacy recovery, private terminal drafts across restart, and actual terminal/browser journeys checked against D07/D13/D14. See [client recovery](client-recovery.md) and [terminal verification](terminal-verification.md).
 
 A physical-phone run remains separate from the observed Telegram Desktop test. A user study, assistive-technology assessment and competition publication require human evidence; automated checks do not stand in for those activities. The full retained archive cache and local source-history retention boundaries are documented with their implementations.
+
+## Revision 1
+
+The subsequent [revision gap closure](revision-one.md) completes structured source identities, durable image attachments/previews, mobile selected-thread navigation and pairing feedback. [Evidence templates](evidence/README.md) cover the unrecorded physical-phone, developer study and Kiro execution observations. The earlier five-PR split above remains integrated.

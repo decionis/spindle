@@ -15,21 +15,26 @@ import (
 func (m *model) applyState(msg stateMsg) {
 	if msg.err != nil {
 		m.gatewayOffline = true
+		m.cancelMedia()
 		return
 	}
 	m.gatewayOffline = false
 	focused := ""
 	if m.cursor >= 0 && m.cursor < len(m.state.Messages) {
-		focused = m.state.Messages[m.cursor].ID
+		focused = m.state.Messages[m.cursor].Key()
 	}
 	known := map[string]bool{}
 	for _, item := range m.state.Messages {
-		known[item.ID] = true
+		known[item.Key()] = true
 	}
 	if len(known) > 0 && (m.pane != 0 || !m.liveFollow || m.decisionInput() || m.overlay != "") {
 		for _, item := range msg.state.Messages {
-			if !known[item.ID] {
+			if !known[item.Key()] {
 				m.unread++
+				if m.unreadItems == nil {
+					m.unreadItems = map[string]bool{}
+				}
+				m.unreadItems[item.Key()] = true
 			}
 		}
 	}
@@ -37,7 +42,7 @@ func (m *model) applyState(msg stateMsg) {
 	// confirmed receipts visible until a current snapshot includes them.
 	unseen := []domain.Message{}
 	for _, item := range m.confirmedMessages {
-		if !slices.ContainsFunc(msg.state.Messages, func(other domain.Message) bool { return other.ID == item.ID }) {
+		if !slices.ContainsFunc(msg.state.Messages, func(other domain.Message) bool { return other.Key() == item.Key() }) {
 			unseen = append(unseen, item)
 			msg.state.Messages = append(append([]domain.Message(nil), msg.state.Messages...), item)
 		}
@@ -103,9 +108,10 @@ func (m *model) applyState(msg stateMsg) {
 	m.cursor = max(0, min(m.cursor, len(m.state.Messages)-1))
 	if m.liveFollow && m.pane == 0 && !m.decisionInput() {
 		m.cursor, m.liveOffset, m.unread = max(0, len(m.state.Messages)-1), 0, 0
+		m.unreadItems = nil
 	} else {
 		for i, item := range m.state.Messages {
-			if item.ID == focused {
+			if item.Key() == focused {
 				m.cursor = i
 				break
 			}
@@ -116,6 +122,14 @@ func (m *model) applyState(msg stateMsg) {
 		if thread.Root.ID == activeID {
 			m.threadCursor = i
 			break
+		}
+	}
+	if m.overlay == "media" && m.mediaSource != "" {
+		refs := m.threadAttachments()
+		if m.mediaIndex >= len(refs) || refs[m.mediaIndex].article+"\x00"+refs[m.mediaIndex].ref.AssetID+"\x00"+refs[m.mediaIndex].ref.Hash != m.mediaSource {
+			m.cancelMedia()
+			m.mediaSource = ""
+			m.mediaError = "Attachment changed. Choose an image and preview it again."
 		}
 	}
 }
@@ -221,12 +235,13 @@ func (m model) applyAction(msg actionMsg) (tea.Model, tea.Cmd) {
 			}
 		}
 		for _, item := range batch.Messages {
-			if !slices.ContainsFunc(m.state.Messages, func(old domain.Message) bool { return old.ID == item.ID }) {
+			if !slices.ContainsFunc(m.state.Messages, func(old domain.Message) bool { return old.Key() == item.Key() }) {
 				m.state.Messages = append(append([]domain.Message(nil), m.state.Messages...), item)
 			}
 			m.confirmedMessages = append(m.confirmedMessages, item)
 		}
 		m.cursor, m.liveFollow, m.liveOffset, m.pane, m.unread = max(0, len(m.state.Messages)-1), true, 0, 0, 0
+		m.unreadItems = nil
 		m.notice = "Message delivered to the live room."
 		if len(batch.Messages) > 1 {
 			m.notice = fmt.Sprintf("%d message lines delivered to the live room.", len(batch.Messages))
@@ -285,7 +300,7 @@ func (m model) decisionInput() bool { return m.mode == "title" || m.mode == "sum
 func (m model) selectionContext() []domain.Message {
 	result := []domain.Message{}
 	for _, item := range append(append([]domain.Message(nil), m.selectedContext...), m.state.Messages...) {
-		if m.selected[item.ID] && !slices.ContainsFunc(result, func(old domain.Message) bool { return old.ID == item.ID }) {
+		if m.selected[item.Key()] && !slices.ContainsFunc(result, func(old domain.Message) bool { return old.Key() == item.Key() }) {
 			result = append(result, item)
 		}
 	}

@@ -110,6 +110,23 @@ func (m model) editKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.notice = "Draft kept. Open the same composer to continue."
 		}
 		m.mode, m.buffer, m.pane = "", "", m.returnPane
+	case "ctrl+o":
+		if m.decisionInput() || m.mode == "reply" {
+			if len(m.attachments) >= domain.MaxAttachments {
+				m.notice = "Attach at most 10 images."
+				return m, nil
+			}
+			m.overlay = "attach-input"
+			m.attachPath = ""
+			m.attachAlt = ""
+			m.attachAltField = false
+			m.mediaError = ""
+		}
+	case "ctrl+k":
+		if len(m.attachments) > 0 {
+			m.attachments = m.attachments[:len(m.attachments)-1]
+			m.notice = "Last image removed from this draft."
+		}
 	case "ctrl+x":
 		delete(m.drafts, m.draftKey)
 		m.mode, m.buffer, m.pane = "", "", m.returnPane
@@ -192,7 +209,16 @@ func (m model) submitInput() (tea.Model, tea.Cmd) {
 			m.notice = "Add a short title before saving. Tab returns to the title."
 			return m, nil
 		}
-		command = m.post("/api/resurrect", map[string]any{"operation_id": m.requestID, "message_ids": m.sourceIDs, "title": m.title, "summary": m.buffer}, "resurrect")
+		body := map[string]any{"operation_id": m.requestID, "title": m.title, "summary": m.buffer}
+		if m.sourceEvents {
+			body["source_event_ids"] = m.sourceIDs
+		} else {
+			body["message_ids"] = m.sourceIDs
+		}
+		if len(m.attachments) > 0 {
+			body["attachment_ids"] = m.attachmentIDs()
+		}
+		command = m.post("/api/resurrect", body, "resurrect")
 	case "chat":
 		lines, err := chatLines(m.buffer)
 		if err != nil {
@@ -205,7 +231,11 @@ func (m model) submitInput() (tea.Model, tea.Cmd) {
 			m.notice = "Choose a decision before replying."
 			return m, nil
 		}
-		command = m.post("/api/replies", map[string]string{"thread_id": m.replyTarget, "text": m.buffer, "request_id": m.requestID}, "reply")
+		body := map[string]any{"thread_id": m.replyTarget, "text": m.buffer, "request_id": m.requestID}
+		if len(m.attachments) > 0 {
+			body["attachment_ids"] = m.attachmentIDs()
+		}
+		command = m.post("/api/replies", body, "reply")
 	case "phone":
 		if m.ticket == "" || m.replyTarget != m.ticket {
 			m.notice = "This handoff has ended. Esc keeps your draft; a replies on the saved decision."

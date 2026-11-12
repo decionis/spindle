@@ -97,6 +97,8 @@ func run(args []string) error {
 	case "ascii":
 		f := flag.NewFlagSet("ascii", flag.ContinueOnError)
 		width := f.Int("width", 60, "output columns (8-160)")
+		height := f.Int("height", 24, "maximum output rows (1-100)")
+		renderer := f.String("renderer", "builtin", "builtin or optional chafa (ASCII)")
 		plain := f.Bool("plain", false, "ASCII without terminal color")
 		if err := f.Parse(args[1:]); err != nil {
 			return err
@@ -109,7 +111,11 @@ func run(args []string) error {
 			return err
 		}
 		defer file.Close()
-		out, err := media.Render(file, *width, !*plain && os.Getenv("NO_COLOR") == "")
+		mode := "ascii"
+		if !*plain && os.Getenv("NO_COLOR") == "" {
+			mode = "truecolor"
+		}
+		out, err := media.RenderLocal(context.Background(), file, media.Options{Width: *width, Height: *height, Mode: mode}, *renderer)
 		if err == nil {
 			fmt.Print(out)
 		}
@@ -163,6 +169,7 @@ func serve(mode string, args []string) error {
 	data := f.String("data", ".spindle", "private local data directory")
 	terminal := f.Bool("tui", false, "open the terminal UI")
 	ircEndpoint := f.String("irc", "", "IRC endpoint (ircs://host:port for remote)")
+	ircNetwork := f.String("irc-network", "", "stable IRC network identity (defaults to endpoint; retain across address changes)")
 	newsEndpoint := f.String("nntp", "", "NNTP endpoint (nntps://host:port for remote)")
 	nick := f.String("nick", "you", "IRC nickname")
 	workspaceID := f.String("workspace-id", "spindle-local", "stable workspace identity")
@@ -251,7 +258,7 @@ func serve(mode string, args []string) error {
 		defer news.Close()
 		*ircEndpoint, *newsEndpoint = irc.Endpoint(), news.Endpoint()
 	}
-	w, err := workspace.Open(ctx, workspace.Config{WorkspaceID: *workspaceID, IRC: *ircEndpoint, NNTP: *newsEndpoint, Nick: *nick, Cache: filepath.Join(*data, "workspace.json"), Store: filepath.Join(*data, "outbox.db"), Lab: mode == "demo", IRCAuth: ircAuth, NNTPAuth: newsAuth, RootCAs: roots})
+	w, err := workspace.Open(ctx, workspace.Config{WorkspaceID: *workspaceID, NetworkID: *ircNetwork, IRC: *ircEndpoint, NNTP: *newsEndpoint, Nick: *nick, Cache: filepath.Join(*data, "workspace.json"), Store: filepath.Join(*data, "outbox.db"), Lab: mode == "demo", IRCAuth: ircAuth, NNTPAuth: newsAuth, RootCAs: roots})
 	if err != nil {
 		return err
 	}

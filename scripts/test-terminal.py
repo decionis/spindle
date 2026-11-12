@@ -7,6 +7,7 @@ enabled. Captured escapes are interpreted by pyte, never replayed on the host.
 import codecs
 import errno
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -264,6 +265,13 @@ def main():
             terminal.expect("Decision title")
             terminal.send("\t")
             terminal.expect("Three attempts with backoff.")
+            terminal.send("\x0f")
+            terminal.expect("ATTACH IMAGE")
+            image_path = ROOT/"integration_tests/browser/fixtures/diagram.png"
+            terminal.send(str(image_path)+"\r")
+            terminal.send("Deployment flow for the retry policy\r")
+            terminal.expect("Image added to this draft")
+            terminal.expect("1 image(s) attached")
             terminal.capture("terminal-compose-80x24")
             terminal.resize(120, 36)
             terminal.expect("ROOMS")
@@ -284,6 +292,27 @@ def main():
             root = next(t["root"] for t in state["threads"] if t["root"]["subject"] == "Keep deploy retries idempotent")
             assert len(root["source_ids"]) == 3
             terminal.expect("Decision saved")
+            assert len(root["sources"]) == 3 and all(m["event_id"].startswith("irc-event:") for m in root["sources"])
+            assert len(root["attachments"]) == 1
+            terminal.send("m")
+            terminal.expect("ATTACHMENTS")
+            terminal.expect("Deployment flow for the retry policy")
+            terminal.send("\r")
+            terminal.expect("preview ready")
+            terminal.resize(80,24)
+            terminal.expect("Preview cancelled")
+            terminal.send("\r")
+            terminal.expect("preview ready")
+            terminal.capture("terminal-media-80x24-ascii")
+            assert b"38;2" not in terminal.raw and b"48;2" not in terminal.raw
+            terminal.send("o")
+            terminal.expect("Original saved on this device")
+            originals = list((drafts.parent/"exports/media").glob("*.png"))
+            assert len(originals)==1
+            assert hashlib.sha256(originals[0].read_bytes()).hexdigest()==root["attachments"][0]["hash"]
+            assert stat.S_IMODE(originals[0].stat().st_mode)==0o600
+            terminal.send("\x1b")
+            terminal.resize(120,36)
             terminal.send("aA terminal reply remains attached.\r")
             wait_state(gateway, terminal, lambda s: len(s["threads"][0]["replies"]) == 1)
             terminal.expect("Reply saved")
@@ -305,6 +334,10 @@ def main():
             terminal.stop()
 
             terminal = Terminal(gateway.url, drafts, 120, 36, plain=False)
+            terminal.send("m\r")
+            terminal.expect("preview ready")
+            terminal.capture("terminal-media-120x36-color")
+            terminal.send("\x1b")
             terminal.send("\x1b[H j j ")
             terminal.expect("[saved]")
             terminal.expect("Keep deploy retries idempotent")
@@ -335,6 +368,8 @@ def main():
             assert "A terminal reply remains attached." in markdown
             assert "Context from #build-room" in markdown
             assert "Could that deploy twice?" in markdown and "idempotency key" in markdown
+            assert root["attachments"][0]["hash"] in markdown
+            assert root["attachments"][0]["locator"] not in markdown
             terminal.send("\x1b")
             terminal.send("/keep deploy\r")
             terminal.expect("Search: keep deploy")
@@ -357,7 +392,7 @@ def main():
                 "result": "PASS",
                 "sizes": ["80x24 ASCII + NO_COLOR", "resize to 120x36", "120x36 color", "80x24 color compose"],
                 "root_id": root["id"], "sources": len(root["source_ids"]), "replies": len(thread["replies"]),
-                "checks": ["ordinary compose keys", "cursor insertion", "explicit multiline chat", "draft restart", "selected context in composer", "decision title/body navigation", "pending draft visibility", "saved source markers", "reply", "handoff review/cancel/confirm", "phone simulator", "source scrolling", "private Markdown export", "search", "gateway disconnect/restart", "Ctrl+C cleanup"],
+                "checks": ["ordinary compose keys", "cursor insertion", "explicit multiline chat", "draft restart", "selected context in composer", "decision title/body navigation", "pending draft visibility", "saved source markers", "network-scoped source IDs", "image upload and private persistence", "ASCII image preview and resize cancellation", "TrueColor image preview", "verified private original download", "reply", "handoff review/cancel/confirm", "phone simulator", "source scrolling", "private Markdown export", "search", "gateway disconnect/restart", "Ctrl+C cleanup"],
             }
             (OUTPUT/"report.json").write_text(json.dumps(report, indent=2)+"\n")
             print(json.dumps(report, indent=2))
