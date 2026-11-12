@@ -321,72 +321,146 @@ func (n NNTP) Article(ctx context.Context, id string) (domain.Article, error) {
 	return a, err
 }
 
-func (n NNTP) Articles(ctx context.Context) ([]domain.Article, error) {
+// ArchivePage scans a bounded article-number window. Next advances over holes;
+// cached content and this cursor must be committed together by the caller.
+type ArchivePage struct {
+	Articles               []domain.Article
+	Next, Low, High, Count int64
+	More, Reset            bool
+}
+
+const ArchivePageSize = 64
+
+func (n NNTP) ArticlesSince(ctx context.Context, after int64, limit int) (ArchivePage, error) {
+	result := ArchivePage{Articles: []domain.Article{}}
+	if after < 0 || limit < 1 || limit > 256 {
+		return result, errors.New("invalid archive page cursor or limit")
+	}
 	p, err := n.connect(ctx)
 	if err != nil {
-		return nil, err
+		return result, err
 	}
 	defer p.Close()
 	n.trace("out", "GROUP "+domain.Group)
 	if err = p.PrintfLine("GROUP %s", domain.Group); err != nil {
-		return nil, err
+		return result, err
 	}
 	_, summary, err := p.ReadCodeLine(211)
 	if err != nil {
-		return nil, err
+		return result, err
 	}
 	fields := strings.Fields(summary)
-	if len(fields) < 3 {
-		return nil, errors.New("invalid GROUP response")
+	if len(fields) < 4 || fields[3] != domain.Group {
+		return result, errors.New("invalid GROUP response")
 	}
-	count, err := strconv.Atoi(fields[0])
-	if err != nil {
-		return nil, err
+	for i, target := range []*int64{&result.Count, &result.Low, &result.High} {
+		*target, err = strconv.ParseInt(fields[i], 10, 64)
+		if err != nil || *target < 0 {
+			return result, errors.New("invalid GROUP article range")
+		}
 	}
-	result := []domain.Article{}
-	if count == 0 {
+	if result.Count > 0 && (result.Low < 1 || result.High < result.Low) {
+		return result, errors.New("invalid GROUP article bounds")
+	}
+	result.Reset = after > result.High
+	if result.Reset {
+		after = 0
+	}
+	after = max(after, result.Low-1)
+	result.Next = max(0, after)
+	if result.Count == 0 || after >= result.High {
 		return result, nil
 	}
-	if count > 512 {
-		return nil, errors.New("lab client supports at most 512 articles; pagination required")
+	end := after + min(int64(limit), result.High-after)
+	n.trace("out", fmt.Sprintf("OVER %d-%d", after+1, end))
+	if err = p.PrintfLine("OVER %d-%d", after+1, end); err != nil {
+		return result, err
 	}
-	n.trace("out", "OVER "+fields[1]+"-"+fields[2])
-	if err = p.PrintfLine("OVER %s-%s", fields[1], fields[2]); err != nil {
-		return nil, err
-	}
-	if _, _, err = p.ReadCodeLine(224); err != nil {
-		return nil, err
-	}
-	lines, err := p.ReadDotLines()
+	code, _, err := p.ReadCodeLine(0)
 	if err != nil {
-		return nil, err
+		return result, err
 	}
-	if len(lines) > 512 {
-		return nil, errors.New("oversized overview")
+	if code != 224 && code != 423 {
+		return result, fmt.Errorf("NNTP overview rejected (%d)", code)
 	}
-	for _, line := range lines {
-		num, _, _ := strings.Cut(line, "\t")
-		if _, err = strconv.Atoi(num); err != nil {
-			return nil, err
-		}
-		if err = p.PrintfLine("ARTICLE %s", num); err != nil {
-			return nil, err
-		}
-		if _, _, err = p.ReadCodeLine(220); err != nil {
-			return nil, err
-		}
-		raw, err := io.ReadAll(io.LimitReader(p.DotReader(), MaxArticleBytes+1))
+	if code == 224 {
+		raw, err := io.ReadAll(io.LimitReader(p.DotReader(), 256*4096+1))
 		if err != nil {
-			return nil, err
+			return result, err
 		}
-		a, err := DecodeArticle(raw)
-		if err != nil {
-			return nil, err
+		if len(raw) > 256*4096 {
+			return result, errors.New("NNTP overview page too large")
 		}
-		result = append(result, a)
+		lines := strings.Split(strings.TrimSuffix(string(raw), "\n"), "\n")
+		if len(lines) > limit {
+			return result, errors.New("NNTP overview exceeds requested page")
+		}
+		seen := map[int64]bool{}
+		for _, line := range lines {
+			if line == "" {
+				continue
+			}
+			columns := strings.Split(line, "\t")
+			if len(columns) < 5 || len(line) > 4096 {
+				return result, errors.New("invalid overview row")
+			}
+			number, err := strconv.ParseInt(columns[0], 10, 64)
+			if err != nil || number <= after || number > end || seen[number] || !domain.ValidMessageID(columns[4]) {
+				return result, errors.New("invalid overview identity or range")
+			}
+			seen[number] = true
+			if err = p.PrintfLine("ARTICLE %d", number); err != nil {
+				return result, err
+			}
+			code, _, err = p.ReadCodeLine(0)
+			if err != nil {
+				return result, err
+			}
+			if code == 423 || code == 430 {
+				continue
+			} // Expired between OVER and ARTICLE.
+			if code != 220 {
+				return result, fmt.Errorf("NNTP article %d rejected (%d)", number, code)
+			}
+			raw, err := io.ReadAll(io.LimitReader(p.DotReader(), MaxArticleBytes+1))
+			if err != nil {
+				return result, err
+			}
+			article, err := DecodeArticle(raw)
+			if err != nil {
+				return result, fmt.Errorf("article %d: %w", number, err)
+			}
+			if article.ID != columns[4] {
+				return result, errors.New("NNTP article does not match overview identity")
+			}
+			result.Articles = append(result.Articles, article)
+		}
 	}
-	n.trace("in", fmt.Sprintf("220 · read %d article(s)", len(result)))
+	result.Next = end
+	result.More = end < result.High
+	n.trace("in", fmt.Sprintf("220 · read %d article(s), through %d of %d", len(result.Articles), end, result.High))
 	return result, nil
+}
+
+// Articles is the complete-reader convenience API. Gateways use ArticlesSince
+// so each refresh performs bounded work and unchanged bodies are not reread.
+func (n NNTP) Articles(ctx context.Context) ([]domain.Article, error) {
+	result := []domain.Article{}
+	var cursor int64
+	for {
+		page, err := n.ArticlesSince(ctx, cursor, ArchivePageSize)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, page.Articles...)
+		if !page.More {
+			return result, nil
+		}
+		if page.Next <= cursor {
+			return nil, errors.New("archive cursor did not advance")
+		}
+		cursor = page.Next
+	}
 }
 
 // ReadCommand is used by the local fixture. The scanner's ceiling prevents

@@ -357,11 +357,11 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 				m.input("title")
 			}
 		case "a":
-			if m.active() != nil {
+			if m.active() != nil && !m.active().MissingRoot {
 				m.input("reply")
 			}
 		case "h":
-			if t := m.active(); t != nil {
+			if t := m.active(); t != nil && !t.MissingRoot {
 				m.busy = true
 				return m, m.post("/api/handoff", map[string]string{"thread_id": t.Root.ID}, "handoff")
 			}
@@ -483,7 +483,11 @@ func (m model) memory(width, height int) string {
 			b.WriteString("\n" + muted.Render("ORIGINAL CONVERSATION") + "\n" + wrap(parts[1], width-8))
 		}
 	}
-	b.WriteString("\n" + muted.Render("a reply   h handoff   s sources   e export"))
+	if t.MissingRoot {
+		b.WriteString("\n" + muted.Render("Original article unavailable; replies retained."))
+	} else {
+		b.WriteString("\n" + muted.Render("a reply   h handoff   s sources   e export"))
+	}
 	return b.String()
 }
 

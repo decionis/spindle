@@ -211,3 +211,36 @@ test("loading state accepts search without losing or submitting a draft", async 
   await expect(page.locator("#message-text")).not.toHaveAttribute("readonly", "");
   await expect(page.locator("#decision-content")).toContainText("No decisions match");
 });
+
+
+test("large loaded archives render in batches and search includes older replies", async ({page}) => {
+  await page.route("**/api/state", async route => {
+    const response = await route.fetch(); const data = await response.json();
+    data.threads = Array.from({length:125}, (_,i)=>({root:{id:`<browser-${i}@test>`,subject:`Decision ${i}`,author:"test",body:"A saved decision",time:"2026-11-12T10:00:00Z",source_ids:[]},replies:i===124?[{id:"<older-reply@test>",author:"test",origin:"nntp",time:"2026-11-12T10:01:00Z",body:"needle in an older reply"}]:[]}));
+    await route.fulfill({response,json:data});
+  });
+  await page.reload();
+  await expect(page.locator("#decision-tabs button")).toHaveCount(50);
+  await page.locator("#load-more-decisions").click();
+  await expect(page.locator("#decision-tabs button")).toHaveCount(100);
+  await page.locator("#decision-search").fill("needle in an older reply");
+  await expect(page.locator("#decision-tabs button")).toHaveCount(1);
+  await expect(page.locator("#decision-content h3")).toHaveText("Decision 124");
+});
+
+test("missing originals retain replies and enable actions only after reconciliation", async ({page}) => {
+  let arrived = false;
+  await page.route("**/api/state", async route => {
+    const response = await route.fetch(); const data = await response.json();
+    data.threads = [{missing_root:!arrived,root:{id:"<missing-browser@test>",subject:arrived?"Original loaded":"Original decision unavailable",author:"test",body:"The original article has not been received.",time:"2026-11-12T10:00:00Z",source_ids:[]},replies:[{id:"<kept-reply@test>",author:"test",origin:"nntp",time:"2026-11-12T10:01:00Z",body:"Keep this reply visible"}]}];
+    await route.fulfill({response,json:data});
+  });
+  await page.reload();
+  await expect(page.locator("#decision-content")).toContainText("Keep this reply visible");
+  await expect(page.locator("#reply-form")).toBeHidden();
+  await expect(page.locator("#handoff-button")).toHaveCount(0);
+  arrived=true; await page.reload();
+  await expect(page.locator("#decision-content h3")).toHaveText("Original loaded");
+  await expect(page.locator("#reply-form")).toBeVisible();
+  await expect(page.locator("#handoff-button")).toBeVisible();
+});
