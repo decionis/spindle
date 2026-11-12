@@ -40,6 +40,78 @@ Run: `go test ./internal/wire/... -v -timeout 30s` — all 5 tests pass in ~1 s.
 - No TLS verification test for remote endpoints (Dial enforces TLS for non-loopback; not covered by a test).
 - Lab fixture tests only — independent Ergo + INN2 round-trip not yet demonstrated.
 
+## Decision resurrection (P2 — in progress, 12 November 2026)
+
+### What was done
+
+**SQLite outbox added** (`internal/store/`). Pure Go via `modernc.org/sqlite`.
+- `Reserve(workspaceID, operationID)` persists before any NNTP call
+- Same key + same hash → idempotent return; same key + different hash → caller detects conflict
+- `Transition()` through queued → posting → uncertain → saved / failed
+- `Pending()` for restart recovery of queued/uncertain operations
+- `EnqueueDelivery()` / `PendingDeliveries()` — archive success tracked separately from IRC announcement (D06)
+
+**`workspace.Resurrect(ctx, operationID, ids, title, summary)`** refactored:
+- Persist-before-send: reserve in SQLite before any NNTP call
+- Lost-ACK recovery: uncertain POST → verify article by Message-ID before failing
+- Payload conflict detection: same opID + changed content → `ErrConflict`
+- IRC announcement enqueued as a separate delivery row
+
+**`workspace.Reply()`** follows the same outbox pattern.
+
+**Tests added** (all pass, ~1 s each package):
+
+| Test | Criterion | Result |
+| --- | --- | --- |
+| `TestReserve_Idempotent` | 5 reserves, same key → same record | PASS |
+| `TestReserve_Conflict` | Same key, different hash → original preserved | PASS |
+| `TestTransition` | State progression | PASS |
+| `TestPending` | Queued + uncertain in restart list; saved excluded | PASS |
+| `TestDelivery` | Queue, fetch, mark-sent | PASS |
+| `TestPayloadHash_Deterministic` | 64-char hex, stable, differs on input change | PASS |
+| `TestResurrect_FiveRetriesOneArticle` | 5 Resurrect calls → 1 NNTP article | PASS |
+| `TestResurrect_PayloadConflict` | Changed title on same opID → ErrConflict | PASS |
+| `TestPhoneReply_Deduplicated` | 2 phone replies with same requestID → 1 article | PASS |
+| `TestResurrect_NNTPDownStaysUnsaved` | NNTP down → error; no article in snapshot | PASS |
+
+### Deviations from protocol-contracts.md (P2)
+
+- No automatic recovery worker on Open() — `Pending()` is available; the worker loop that retries queued/uncertain operations on startup is not yet wired (P2 follow-on)
+- SQLite WAL checkpoint tuning not done
+
+## Terminal and browser experience (P3 — in progress, 12 November 2026)
+
+### What was done
+
+**TUI additions:**
+- `m.filter` field added to model
+- `/` key in navigation mode → opens `"search"` input mode
+- `Enter` in search mode applies filter to decisions pane
+- `Esc` in navigation mode clears both selection and filter
+- `memory()` renderer applies text filter to subject + body; shows "no matches" state
+- Footer updated to show `/ search`
+- Mode labels updated to include "Filter decisions"
+
+**Web handler tests added** (`internal/web/server_test.go`, 8 tests, all pass):
+
+| Test | Criterion | Result |
+| --- | --- | --- |
+| `TestHandler_State` | /api/state returns expected fields | PASS |
+| `TestHandler_CrossOriginRejected` | Cross-origin Origin header → 403 | PASS |
+| `TestHandler_MissingClientHeader` | Missing X-Spindle-Client on mutation → 403 | PASS |
+| `TestHandler_ResurrectRequiresOperationID` | Missing operation_id → 400 | PASS |
+| `TestHandler_ResurrectConflict409` | Same opID, different title → 409 | PASS |
+| `TestHandler_MessageIdempotent` | Same request_id + text → same message ID | PASS |
+| `TestHandler_Export` | /api/export returns Markdown with Message-ID | PASS |
+| `TestHandler_EventsSSE` | /api/events returns text/event-stream with initial frame | PASS |
+
+### Remaining P3 gaps
+
+- No TUI keyboard test (Bubble Tea programs require a real TTY; not automatable in unit tests)
+- No multi-width layout capture (80×24 and 120×36 correctness requires visual inspection)
+- No dialog focus restoration test (web — JSDOM or Playwright needed)
+- Primary touch target size (≥44×44 px) not validated (requires browser testing)
+
 ### Not done / not claimed
 
 No live Telegram or other messaging integration has been configured or tested. No messages sent to external people. The Kiro configuration is prepared material; this session is the first actual Kiro execution session. Design mockups are illustrations of intended behavior, not screenshots of a validated application. The local protocol fixture must remain labeled as a fixture.
