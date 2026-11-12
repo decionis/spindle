@@ -9,17 +9,25 @@ Checked **12 November 2026**. This is the owner’s preparation record; the publ
 | Hackathon | [Kiroween 2026](https://kiroween.devpost.com/) |
 | Entry | [Spindle - IRC energy. Usenet memory.](https://devpost.com/software/spindle-irc-energy-usenet-memory) |
 | Category | Resurrection |
-| Story, tagline and technology tags | Saved and verified on the Devpost project page, including 14 technology tags; [submission source](../brief.submission.md) |
+| Story, tagline and technology tags | Saved and verified on the Devpost project page, including first-person challenges, the Kiro report and feedback, and 14 technology tags; [submission source](../brief.submission.md) |
 | Source repository | [decionis/spindle](https://github.com/decionis/spindle), currently **private** |
 | Open-source license | No LICENSE file or detected GitHub license; the earlier README named MIT as a plan |
 | Public app / judge access | No public deployment URL is recorded; local terminal/browser setup is documented |
-| Screen recording / YouTube demo | [Captured terminal demo](../assets/demo/spindle-screen-recording.mp4), 2:07 with captions; the required YouTube field remains empty |
-| Kiro write-up | [Recorded contributions](kiro-development.md); add actual session/version evidence when available |
+| Screen recording / YouTube demo | [Terminal demo and Kiro report](../assets/demo/spindle-screen-recording.mp4), 2:27 with captions; the required YouTube field remains empty |
+| Kiro write-up | [First-person report](kiro-development.md) on KiroCrew, agents, context, specs and steering; saved in the public story and judge-facing technology-requirement answer |
 | Cover and screenshots | Existing cover preserved; two [actual terminal captures](../assets/screenshots/README.md) uploaded with captions and verified on the saved page |
 | Team and eligibility | Preserve the entrant’s actual details and complete the applicable form questions |
 | Final submission | The observed Devpost entry is a draft; updating copy does not complete all submission steps |
 
-Repository visibility and license were checked through GitHub. The ordinary project editor confirmed “Your edits have been saved!”; the public preview showed the revised story, Kiro section, tags, GitHub link and both screenshots. Its video field is optional, so this page update was saved while the competition form's required video remains pending. Publishing the repository, granting a license, deploying a public service and agreeing to the final submission terms are separate actions from this documentation update.
+Repository visibility and license were checked through GitHub. The ordinary project editor confirmed “Your edits have been saved!”; the public preview showed the revised story, Kiro report, feedback, tags, GitHub link and both screenshots. The Additional info form saved the Kiro technology-requirement answer; returning to that form verified the persisted text. Saving advanced to finalization, where the entrant's terms checkbox remained unchecked. The entry is still incomplete and the required YouTube URL remains pending.
+
+## Kiro evidence and attribution
+
+The KiroCrew, agents and context account reflects the project author's reported experience on 12 November 2026. The closing video segment captures that saved first-person report on Devpost. It is a written account of tool usage, not footage of a Kiro agent execution.
+
+Historical Kiro contributions remain in the [earlier README](https://github.com/decionis/spindle/blob/6672251/README.md) and [implementation notes](implementation-status.md). The later [baseline review and five follow-ups](remaining-work.md), terminal design alignment and current verification were performed with Codex. The three `TestResurrect_` workspace tests passed during preparation of this revision; this verifies current behavior and does not independently establish how Kiro was used.
+
+The signed-in Kiro Web account inspected on 12 November showed no active or archived sessions, and no `kiro` or `kiro-cli` executable was on the local PATH. The prepared [verification hook](../.kiro/hooks/verify-go.json) remains disabled. Actual session/version, executed-hook and MCP evidence can be added when available.
 
 ## Verified implementation
 
@@ -40,6 +48,7 @@ A physical-phone observation, manual screen-reader assessment and a developer us
 - [ ] Choose and add the intended open-source license, then make the verified repository public.
 - [ ] Supply a judge-accessible working-app route and any necessary private access instructions.
 - [x] Capture the working terminal journey as a captioned screen recording, including simulator continuation and draft recovery. [Recording and provenance](../assets/demo/README.md).
+- [x] Save the first-person Kiro capabilities report, challenges and feedback; verify the judge-facing Kiro answer and capture the written report for the video.
 - [ ] Add available Kiro session/version evidence, upload the completed YouTube demo, and enter its URL. [Recording guide](demo-script.md).
 - [ ] Review the actual team/eligibility fields and category in Devpost.
 - [x] Verify saved story, tags, links, images and Kiro write-up in the project preview.

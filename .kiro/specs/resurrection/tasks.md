@@ -28,6 +28,7 @@ These were the focused review checks. Subsequent follow-ups added independent-se
 - [x] Refresh the README and Devpost story from demonstrated implementation behavior.
 - [x] Add actual terminal captures and separate Kiro attribution, demo script and readiness guides.
 - [x] Save and verify the revised Devpost project page and capture the actual terminal workflow as a captioned screen recording. The required YouTube upload remains open.
+- [x] Save the first-person Kiro capabilities report, challenges and feedback on Devpost; verify the judge-facing Kiro answer and add the written report to the screen recording.
 - [ ] Complete the license, public repository, YouTube upload, judge access and final Devpost fields.
 
 P7 remains open until all required submission materials are ready.

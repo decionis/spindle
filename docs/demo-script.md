@@ -1,8 +1,8 @@
-# Spindle screen recording and competition cut
+# Spindle screen recording guide
 
-The [captured terminal demo](../assets/demo/spindle-screen-recording.mp4) is **2 minutes 7 seconds**: a screen recording of the actual Bubble Tea application in a local xterm.js terminal, with captions. It shows source selection, a decision, its original context, Markdown export, two replies and a draft retained through a gateway restart. The phone segment is explicitly the local simulator. [Recording notes, transcript and verification](../assets/demo/README.md).
+The [captured demo and Kiro report](../assets/demo/spindle-screen-recording.mp4) is **2 minutes 27 seconds**. The first 2:07 records the actual Bubble Tea application in a local xterm.js terminal: source selection, a decision, its original context, Markdown export, two replies and a draft retained through a gateway restart. The phone segment is explicitly the local simulator. The closing 20 seconds record the saved first-person Kiro report and feedback on Devpost. [Recording notes, transcript and verification](../assets/demo/README.md).
 
-The recording contains no Kiro session or physical-phone footage. A competition cut can add available Kiro session/version evidence before the public YouTube upload. Target length for that cut: **2 minutes 40 seconds**.
+The Kiro segment describes the author's use of KiroCrew, agents, context, specs and steering. It shows the written account and does not depict a Kiro agent execution. Actual session/version evidence can be added when available, keeping the competition upload under three minutes. The recording contains no physical-phone footage.
 
 ## Prepare
 
@@ -12,18 +12,18 @@ For recording, start `bin/spindle demo --addr 127.0.0.1:7331 --data work/recordi
 
 ## Shot list
 
-| Time | Screen and action | Narration point |
+| Time | Screen and action | Caption point |
 | --- | --- | --- |
-| 0:00–0:15 | Open on the actual live deploy discussion | “We decided how retries should work. The next developer needs the reasoning behind it.” |
-| 0:15–0:45 | Home, select three sources, r, title, Enter, decision. Briefly switch title/body with Tab | The developer writes the conclusion while its sources remain visible. |
-| 0:45–1:10 | Save; show the article and s for original context; e for the Markdown export | The decision has an independent NNTP identity, original context and a readable export. |
-| 1:10–1:40 | Show one selected-thread continuation, then its reply in the terminal | A paired Telegram reply returns to this decision. If recording the local phone simulator instead, name it explicitly. |
-| 1:40–2:00 | Keep a draft, stop/restart the gateway using the same data directory, then continue | The draft survives; saved and pending states remain distinct. |
-| 2:00–2:25 | Show the Kiro requirement, the recorded outbox change and its test | Explain the persist-before-send and changed-payload boundary. Use the actual development record; do not stage a tool session. |
-| 2:25–2:40 | Return to the decision with its sources and reply | “A second life for developer conversations.” |
+| 0:00–0:13 | Open the live deploy discussion and select three sources | A second life for developer conversations. |
+| 0:13–0:44 | Write the title and decision with selected context visible, then save | The draft stays visible until the archive confirms it. |
+| 0:44–0:57 | Open original context and export Markdown | The source context remains attached and can be exported. |
+| 0:57–1:37 | Add a terminal reply, review the local simulator handoff and receive its reply | Both replies stay on the same decision; the simulator is named explicitly. |
+| 1:37–2:07 | Show three sources and two replies, then keep a draft through gateway restart | The confirmed discussion and draft remain visible through recovery. |
+| 2:07–2:18 | Show “How I used Kiro” on the saved Devpost page | “I used KiroCrew, agents and project context to guide the work. I used specs and steering to make each task explicit.” |
+| 2:18–2:27 | Scroll to “My feedback on Kiro” | “I found Kiro extremely fast when it split work into sub-agents. I want closer attention to my context and the tasks I assign.” |
 
 The observed provider test used Telegram Desktop. A mobile-device segment needs its own real recording. Keep tokens, chat identifiers and unrelated conversations out of the frame. The screen recording and screenshot gallery use fictional test data.
 
 ## Delivery
 
-Use the [Kiro development record](kiro-development.md) for attribution and the [submission readiness notes](submission-readiness.md) for remaining fields. Check the completed video’s duration and visibility, then place its real YouTube URL in Devpost. A still image or protocol test report does not replace the video.
+Use the [first-person Kiro report](kiro-development.md) for the author's account and the [submission readiness notes](submission-readiness.md) for evidence and remaining fields. Check the completed video’s duration and visibility, then place its real YouTube URL in Devpost.

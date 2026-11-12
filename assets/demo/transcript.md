@@ -25,3 +25,7 @@ Caption-only screen recording; there is no spoken narration.
 00:01:43,000  Keep writing while the gateway is offline. The confirmed discussion and your draft remain visible.
 
 00:01:59,000  Reconnect with the same draft and discussion intact. Spindle · A second life for developer conversations.
+
+00:02:07,000  I used KiroCrew, agents and project context to guide the work. I used specs and steering to make each task explicit. · My report on Devpost
+
+00:02:18,000  I found Kiro extremely fast when it split work into sub-agents. I want closer attention to my context and the tasks I assign.

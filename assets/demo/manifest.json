@@ -1,20 +1,73 @@
 {
   "recorded_date": "2026-11-12",
   "source_commit": "6672251471403b37ae9c9e261e67bc3fdf79c0b3",
-  "capture": "Live Chrome Page.screencastFrame capture of xterm.js/ttyd running the actual bin/spindle tui process; 120x36 terminal cells, 1840x1060 capture pixels.",
+  "capture": "Live Chrome Page.screencastFrame capture of xterm.js/ttyd running the actual bin/spindle tui process; 120x36 terminal cells, 1840x1060 capture pixels. The closing 20 seconds capture the saved first-person Kiro report and feedback on the Devpost project page.",
   "environment": "Isolated local IRC/NNTP demo with fictional seeded conversations. No external provider is enabled.",
   "edits": "Straight cuts, shortened pauses, adjusted pacing and holds on captured frames. Captions are added below the interface. Product pixels are not reconstructed. The local simulator ticket is redacted.",
-  "timing": "Capture frames are ordered by sequence. Edit pacing uses the saved frame file times; original per-frame browser timestamps were not retained after the recording connection reset.",
+  "timing": "Capture frames are ordered by sequence. Terminal edit pacing uses saved frame file times; original per-frame browser timestamps were not retained after the recording connection reset. The later Devpost report capture retains browser timestamps, recorded below.",
   "audio": "No narration or desktop audio was captured. A silent AAC stereo track is included for MP4 compatibility.",
-  "scope": "Core terminal workflow, simulator continuation and observed offline-to-reconnected draft. No physical phone or Kiro session is depicted.",
-  "duration_seconds": 127.0,
-  "captured_frames_used": 341,
+  "scope": "Core terminal workflow, simulator continuation, observed offline-to-reconnected draft, and the author's written report of KiroCrew, agents, context, specs, steering and feedback. The report records the author's account; no physical phone or Kiro agent execution is depicted.",
+  "report_capture": {
+    "url": "https://devpost.com/software/spindle-irc-energy-usenet-memory",
+    "pixels": [
+      1840,
+      929
+    ],
+    "source_document": "../../docs/kiro-development.md",
+    "frames": [
+      {
+        "file": "report-000000.jpg",
+        "sequence": 64,
+        "timestamp": 1794496081.043569,
+        "written_at": "2026-11-12T15:08:01.106Z"
+      },
+      {
+        "file": "report-000001.jpg",
+        "sequence": 66,
+        "timestamp": 1794496106.279484,
+        "written_at": "2026-11-12T15:08:27.017Z"
+      },
+      {
+        "file": "report-000002.jpg",
+        "sequence": 67,
+        "timestamp": 1794496106.360697,
+        "written_at": "2026-11-12T15:08:27.033Z"
+      },
+      {
+        "file": "report-000003.jpg",
+        "sequence": 68,
+        "timestamp": 1794496106.38578,
+        "written_at": "2026-11-12T15:08:27.057Z"
+      },
+      {
+        "file": "report-000004.jpg",
+        "sequence": 69,
+        "timestamp": 1794496107.034785,
+        "written_at": "2026-11-12T15:08:27.098Z"
+      },
+      {
+        "file": "report-000005.jpg",
+        "sequence": 70,
+        "timestamp": 1794496107.077463,
+        "written_at": "2026-11-12T15:08:27.135Z"
+      },
+      {
+        "file": "report-000006.jpg",
+        "sequence": 71,
+        "timestamp": 1794496107.094046,
+        "written_at": "2026-11-12T15:08:27.179Z"
+      }
+    ]
+  },
+  "duration_seconds": 147.0,
+  "captured_frames_used": 348,
   "masked_frames": [
     "frame-000223.jpg",
     "frame-000224.jpg"
   ],
   "clips": [
     {
+      "source_kind": "terminal",
       "source_frames": [
         0,
         0
@@ -24,6 +77,7 @@
       "detail": "Live 120 \u00d7 36 terminal capture \u00b7 fictional demo data"
     },
     {
+      "source_kind": "terminal",
       "source_frames": [
         1,
         8
@@ -33,6 +87,7 @@
       "detail": "Space selects context. Three messages tell the story."
     },
     {
+      "source_kind": "terminal",
       "source_frames": [
         9,
         135
@@ -42,6 +97,7 @@
       "detail": "A human-written decision, linked to the messages behind it."
     },
     {
+      "source_kind": "terminal",
       "source_frames": [
         136,
         142
@@ -51,6 +107,7 @@
       "detail": "The draft stays visible until the archive confirms it."
     },
     {
+      "source_kind": "terminal",
       "source_frames": [
         143,
         143
@@ -60,6 +117,7 @@
       "detail": "The source context remains attached."
     },
     {
+      "source_kind": "terminal",
       "source_frames": [
         144,
         147
@@ -69,6 +127,7 @@
       "detail": "A readable file, saved on this device."
     },
     {
+      "source_kind": "terminal",
       "source_frames": [
         148,
         218
@@ -78,6 +137,7 @@
       "detail": "The terminal reply stays on the original thread."
     },
     {
+      "source_kind": "terminal",
       "source_frames": [
         219,
         224
@@ -87,6 +147,7 @@
       "detail": "This recording uses the local phone simulator."
     },
     {
+      "source_kind": "terminal",
       "source_frames": [
         225,
         285
@@ -96,6 +157,7 @@
       "detail": "The reply is explicitly attributed to phone-simulator."
     },
     {
+      "source_kind": "terminal",
       "source_frames": [
         286,
         287
@@ -105,6 +167,7 @@
       "detail": "IRC energy. Usenet memory."
     },
     {
+      "source_kind": "terminal",
       "source_frames": [
         288,
         339
@@ -114,6 +177,7 @@
       "detail": "The confirmed discussion and your draft remain visible."
     },
     {
+      "source_kind": "terminal",
       "source_frames": [
         341,
         341
@@ -121,15 +185,35 @@
       "duration_seconds": 8,
       "caption": "Reconnect with the same draft and discussion intact.",
       "detail": "Spindle \u00b7 A second life for developer conversations."
+    },
+    {
+      "source_kind": "report",
+      "source_frames": [
+        0,
+        0
+      ],
+      "duration_seconds": 11,
+      "caption": "I used KiroCrew, agents and project context to guide the work.",
+      "detail": "I used specs and steering to make each task explicit. \u00b7 My report on Devpost"
+    },
+    {
+      "source_kind": "report",
+      "source_frames": [
+        1,
+        6
+      ],
+      "duration_seconds": 9,
+      "caption": "I found Kiro extremely fast when it split work into sub-agents.",
+      "detail": "I want closer attention to my context and the tasks I assign."
     }
   ],
   "sha256": {
-    "spindle-screen-recording.mp4": "83e41a0199ec1f98c5da599bd295742dd63e6473bbf45f4dc58af92c4023ab34",
+    "README.md": "dd85044b6a72a3dfb9ce906f0f09d9c9eb012febaac6d7fc998cc677361905c0",
+    "contact-sheet.jpg": "495441c9dfb1d78c050946b7f87598c17173ffe0c808ab6ebe968d83586fdfc4",
     "poster.jpg": "5fabd4401262d5a36c49e8f484d386743c9ec32214d4189352494f92ebf13b96",
-    "README.md": "4d1221512cf0edbafc5b61c922a23ee85f0f5618a04872d9db2a1f27562dfb23",
-    "transcript.md": "1785495980c3b9d0b4c064e2afaaac585f5786836d79fbb2fe97a7d582335093",
-    "contact-sheet.jpg": "eb92caa61b699e686b06e8cb70a90ad4f833828821e512f9c71eaa03df5489fe",
-    "verification.json": "0a311c67e70e82a7d0f7f507111b01c19c51d71b31309f693d6261c9da0b779d",
-    "spindle-screen-recording.srt": "b80130b74847ea8aa6a5d9fe96cbd885b6f82f496edec4ee44ccac987c784e2b"
+    "spindle-screen-recording.mp4": "607f2d40eb5d41b957508a22acd1df3bf48ed810d95b8376f4f5a9a21d25fe09",
+    "spindle-screen-recording.srt": "b491517e7f7842b03a813924e62b009e9db44caed8234061061ae74756a21823",
+    "transcript.md": "27230f3f33208354baabb21c8f23eb42bb841b55d92e6881aa82185544448467",
+    "verification.json": "6cf320d23eb9676eb8c3e3ff04d351e47b75f9130a59dbf525c5f77febb9fda0"
   }
 }

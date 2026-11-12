@@ -10,7 +10,7 @@ Turn a live IRC discussion into a decision with its original context attached. R
 
 *Actual 120×36 terminal output from the isolated demo: three sources, one decision, two replies. [Capture details](assets/screenshots/README.md).*
 
-[Watch the terminal screen recording (2:07)](assets/demo/spindle-screen-recording.mp4) · [Captions and recording notes](assets/demo/README.md)
+[Watch the terminal demo and Kiro report (2:27)](assets/demo/spindle-screen-recording.mp4) · [Captions and recording notes](assets/demo/README.md)
 
 ## Quickstart
 
@@ -154,9 +154,9 @@ The normal test suites use isolated fixtures. The [verification guide](docs/term
 | [Protocol setup](docs/protocol-deployment.md) · [Hosted access](docs/hosted-access.md) | Deploying against your own services |
 | [Telegram continuation](docs/telegram.md) | Explicit pairing, provider delivery and observed live evidence |
 | [Archive synchronization](docs/archive-sync.md) | Pagination, missing-parent reconciliation and cache boundaries |
-| [Kiro development record](docs/kiro-development.md) | Recorded Kiro contributions and their validation |
+| [How I used Kiro](docs/kiro-development.md) | First-person report on KiroCrew, agents, context and feedback |
 | [Devpost story](brief.submission.md) · [Submission readiness](docs/submission-readiness.md) | Submission copy, links and outstanding materials |
-| [Screen recording](assets/demo/README.md) · [Recording guide](docs/demo-script.md) | The captured terminal workflow, captions, provenance and competition cut plan |
+| [Screen recording](assets/demo/README.md) · [Recording guide](docs/demo-script.md) | The terminal workflow, Kiro report, captions and capture provenance |
 
 The code starts in [`cmd/spindle/`](cmd/spindle/). Protocol adapters live in [`internal/wire/`](internal/wire/), coordination and persistence in [`internal/workspace/`](internal/workspace/) and [`internal/store/`](internal/store/), and clients in [`internal/tui/`](internal/tui/) and [`internal/web/`](internal/web/). The tracked [`.kiro/`](.kiro/) directory contains the project specs, steering and prepared hook.
 
