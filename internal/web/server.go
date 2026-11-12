@@ -42,16 +42,21 @@ func Handler(w *workspace.Workspace) http.Handler {
 	})
 	mux.HandleFunc("POST /api/resurrect", func(rw http.ResponseWriter, r *http.Request) {
 		var in struct {
-			MessageIDs []string `json:"message_ids"`
-			Title      string   `json:"title"`
-			Summary    string   `json:"summary"`
+			OperationID string   `json:"operation_id"`
+			MessageIDs  []string `json:"message_ids"`
+			Title       string   `json:"title"`
+			Summary     string   `json:"summary"`
 		}
 		if !decode(rw, r, &in) {
 			return
 		}
+		if in.OperationID == "" {
+			reply(rw, 400, map[string]string{"error": "operation_id is required"})
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
 		defer cancel()
-		value, err := w.Resurrect(ctx, in.MessageIDs, in.Title, in.Summary)
+		value, err := w.Resurrect(ctx, in.OperationID, in.MessageIDs, in.Title, in.Summary)
 		finish(rw, value, err)
 	})
 	mux.HandleFunc("POST /api/replies", func(rw http.ResponseWriter, r *http.Request) {

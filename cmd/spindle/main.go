@@ -150,7 +150,7 @@ func serve(mode string, args []string) error {
 		defer news.Close()
 		*ircEndpoint, *newsEndpoint = irc.Endpoint(), news.Endpoint()
 	}
-	w, err := workspace.Open(ctx, workspace.Config{IRC: *ircEndpoint, NNTP: *newsEndpoint, Nick: *nick, Cache: filepath.Join(*data, "workspace.json"), Lab: mode == "demo"})
+	w, err := workspace.Open(ctx, workspace.Config{WorkspaceID: "spindle-local", IRC: *ircEndpoint, NNTP: *newsEndpoint, Nick: *nick, Cache: filepath.Join(*data, "workspace.json"), Store: filepath.Join(*data, "outbox.db"), Lab: mode == "demo"})
 	if err != nil {
 		return err
 	}

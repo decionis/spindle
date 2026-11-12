@@ -215,11 +215,13 @@ func TestWorkspace_RestartPreservesCache(t *testing.T) {
 
 	cachePath := filepath.Join(dir, "ws.json")
 	cfg := workspace.Config{
-		IRC:   irc.Endpoint(),
-		NNTP:  news.Endpoint(),
-		Nick:  "tester",
-		Cache: cachePath,
-		Lab:   true,
+		WorkspaceID: "test-workspace",
+		IRC:         irc.Endpoint(),
+		NNTP:        news.Endpoint(),
+		Nick:        "tester",
+		Cache:       cachePath,
+		Store:       cachePath + ".db",
+		Lab:         true,
 	}
 
 	// First session: send a message, Resurrect a decision, close.
@@ -242,7 +244,7 @@ func TestWorkspace_RestartPreservesCache(t *testing.T) {
 			t.Fatal("Send:", err)
 		}
 
-		art, err := w.Resurrect(ctx, []string{msg.ID}, "Keep retries idempotent", "Reuse the original key.")
+		art, err := w.Resurrect(ctx, rid, []string{msg.ID}, "Keep retries idempotent", "Reuse the original key.")
 		if err != nil {
 			t.Fatal("Resurrect:", err)
 		}

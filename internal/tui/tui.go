@@ -188,7 +188,7 @@ func (m model) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 						ids = append(ids, id)
 					}
 					m.busy = true
-					return m, m.post("/api/resurrect", map[string]any{"message_ids": ids, "title": m.title, "summary": m.buffer}, "resurrect")
+					return m, m.post("/api/resurrect", map[string]any{"operation_id": m.requestID, "message_ids": ids, "title": m.title, "summary": m.buffer}, "resurrect")
 				case "chat":
 					m.busy = true
 					return m, m.post("/api/messages", map[string]string{"text": m.buffer, "request_id": m.requestID}, "chat")
