@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
@@ -24,13 +25,13 @@ var ErrArticleNotFound = errors.New("article not found")
 
 func EncodeArticle(a domain.Article) []byte {
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "From: %s <member@spindle.local>\r\nSubject: %s\r\nNewsgroups: %s\r\nDate: %s\r\nMessage-ID: %s\r\nPath: spindle.local!not-for-mail\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\nX-Spindle-Origin: %s\r\n", mime.QEncoding.Encode("utf-8", a.Author), mime.QEncoding.Encode("utf-8", a.Subject), a.Group, a.Time.Format(time.RFC1123Z), a.ID, a.Origin)
+	fmt.Fprintf(&b, "From: %s\r\nSubject: %s\r\nNewsgroups: %s\r\nDate: %s\r\nMessage-ID: %s\r\nPath: spindle.local!not-for-mail\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\nX-Spindle-Origin: %s\r\n", (&mail.Address{Name: a.Author, Address: "member@spindle.local"}).String(), mime.QEncoding.Encode("utf-8", a.Subject), a.Group, a.Time.Format(time.RFC1123Z), a.ID, a.Origin)
 	if len(a.References) > 0 {
-		fmt.Fprintf(&b, "References: %s\r\n", strings.Join(a.References, " "))
+		fmt.Fprintf(&b, "References: %s\r\n", strings.Join(a.References, "\r\n "))
 	}
 	if len(a.SourceIDs) > 0 {
-		b.WriteString("X-Spindle-Source-IDs:")
-		for _, id := range a.SourceIDs {
+		fmt.Fprintf(&b, "X-Spindle-Source-IDs: %s", a.SourceIDs[0])
+		for _, id := range a.SourceIDs[1:] {
 			fmt.Fprintf(&b, "\r\n %s", id)
 		}
 		b.WriteString("\r\n")
@@ -131,10 +132,18 @@ func ValidateArticle(a domain.Article) error {
 type NNTP struct {
 	Endpoint string
 	Trace    TraceFunc
+	Auth     Credentials
+	RootCAs  *x509.CertPool
 }
 
 func (n NNTP) connect(ctx context.Context) (*textproto.Conn, error) {
-	c, err := Dial(ctx, n.Endpoint)
+	if !strings.HasPrefix(n.Endpoint, "nntp://") && !strings.HasPrefix(n.Endpoint, "nntps://") {
+		return nil, errors.New("NNTP requires an nntp:// or nntps:// endpoint")
+	}
+	if err := n.Auth.validate(n.Endpoint); err != nil {
+		return nil, err
+	}
+	c, err := dial(ctx, n.Endpoint, n.RootCAs)
 	if err != nil {
 		return nil, err
 	}
@@ -144,11 +153,104 @@ func (n NNTP) connect(ctx context.Context) (*textproto.Conn, error) {
 	}
 	_ = c.SetDeadline(deadline)
 	p := textproto.NewConn(c)
-	if _, _, err = p.ReadCodeLine(200); err != nil {
-		_ = p.Close()
+	ok := false
+	defer func() {
+		if !ok {
+			_ = p.Close()
+		}
+	}()
+	code, _, err := p.ReadCodeLine(0)
+	if err != nil {
 		return nil, err
 	}
+	if code != 200 && code != 201 {
+		return nil, fmt.Errorf("NNTP greeting rejected (%d)", code)
+	}
+	caps, err := n.capabilities(p)
+	if err != nil {
+		return nil, err
+	}
+	if n.Auth.enabled() {
+		if err = n.authenticate(p); err != nil {
+			return nil, err
+		}
+		caps, err = n.capabilities(p)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if caps["MODE-READER"] && !caps["READER"] {
+		if err = p.PrintfLine("MODE READER"); err != nil {
+			return nil, err
+		}
+		code, _, err = p.ReadCodeLine(0)
+		if err != nil {
+			return nil, err
+		}
+		if code != 200 && code != 201 {
+			return nil, fmt.Errorf("NNTP reader mode rejected (%d)", code)
+		}
+		if _, err = n.capabilities(p); err != nil {
+			return nil, err
+		}
+	}
+	ok = true
 	return p, nil
+}
+
+func (n NNTP) capabilities(p *textproto.Conn) (map[string]bool, error) {
+	if err := p.PrintfLine("CAPABILITIES"); err != nil {
+		return nil, err
+	}
+	code, _, err := p.ReadCodeLine(0)
+	if err != nil {
+		return nil, err
+	}
+	caps := map[string]bool{}
+	if code == 500 || code == 501 || (code == 480 && n.Auth.enabled()) {
+		return caps, nil
+	}
+	if code != 101 {
+		return nil, fmt.Errorf("NNTP capabilities unavailable (%d)", code)
+	}
+	raw, err := io.ReadAll(io.LimitReader(p.DotReader(), 16385))
+	if err != nil {
+		return nil, err
+	}
+	if len(raw) > 16384 {
+		return nil, errors.New("NNTP capability list too large")
+	}
+	for _, line := range strings.Split(string(raw), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) > 0 {
+			caps[strings.ToUpper(fields[0])] = true
+		}
+	}
+	return caps, nil
+}
+
+func (n NNTP) authenticate(p *textproto.Conn) error {
+	if err := p.PrintfLine("AUTHINFO USER %s", n.Auth.Username); err != nil {
+		return err
+	}
+	code, _, err := p.ReadCodeLine(0)
+	if err != nil {
+		return errors.New("NNTP authentication interrupted")
+	}
+	if code == 381 {
+		if err = p.PrintfLine("AUTHINFO PASS %s", n.Auth.Password); err != nil {
+			return errors.New("NNTP authentication interrupted")
+		}
+		code, _, err = p.ReadCodeLine(0)
+		if err != nil {
+			return errors.New("NNTP authentication interrupted")
+		}
+	}
+	if code != 281 {
+		return fmt.Errorf("NNTP authentication rejected (%d)", code)
+	}
+	n.trace("in", "281 authenticated")
+	return nil
 }
 func (n NNTP) trace(direction, detail string) {
 	if n.Trace != nil {

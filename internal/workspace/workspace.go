@@ -5,6 +5,7 @@ package workspace
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"reflect"
@@ -21,12 +22,14 @@ var ErrUnavailable = errors.New("service unavailable")
 var ErrConflict = errors.New("request conflicts with an existing record")
 
 type Config struct {
-	WorkspaceID string // stable identifier for this workspace; used as outbox key
-	IRC, NNTP   string
-	Cache       string // path for JSON article/message cache (offline reading)
-	Store       string // path for SQLite outbox; use ":memory:" in tests
-	Nick        string
-	Lab         bool
+	WorkspaceID       string // stable identifier for this workspace; used as outbox key
+	IRC, NNTP         string
+	Cache             string // path for JSON article/message cache (offline reading)
+	Store             string // path for SQLite outbox; use ":memory:" in tests
+	Nick              string
+	Lab               bool
+	IRCAuth, NNTPAuth wire.Credentials
+	RootCAs           *x509.CertPool
 }
 type cache struct {
 	Messages []domain.Message `json:"messages"`
@@ -92,7 +95,7 @@ func Open(parent context.Context, cfg Config) (*Workspace, error) {
 		_ = db.Close()
 		return nil, err
 	}
-	w.news = wire.NNTP{Endpoint: cfg.NNTP, Trace: w.addTrace}
+	w.news = wire.NNTP{Endpoint: cfg.NNTP, Trace: w.addTrace, Auth: cfg.NNTPAuth, RootCAs: cfg.RootCAs}
 	ctx, cancel := context.WithCancel(parent)
 	w.cancel = cancel
 	w.connect(ctx)
@@ -137,7 +140,7 @@ func (w *Workspace) connect(ctx context.Context) {
 	if old != nil {
 		old.Close()
 	}
-	c, err := wire.ConnectIRC(ctx, w.config.IRC, w.config.Nick, w.addTrace, w.ingest, func(err error) {
+	c, err := wire.ConnectIRCWithOptions(ctx, w.config.IRC, w.config.Nick, wire.IRCOptions{Auth: w.config.IRCAuth, RootCAs: w.config.RootCAs}, w.addTrace, w.ingest, func(err error) {
 		w.mu.Lock()
 		defer w.mu.Unlock()
 		w.ircOnline = false

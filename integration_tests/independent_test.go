@@ -1,0 +1,158 @@
+//go:build interop
+
+package integration_tests
+
+import (
+	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
+	"fmt"
+	"net"
+	"net/mail"
+	"net/textproto"
+	"net/url"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"spindle.local/spindle/internal/domain"
+	"spindle.local/spindle/internal/wire"
+)
+
+func independentConnection(t *testing.T, endpoint string, roots *x509.CertPool) *textproto.Conn {
+	t.Helper()
+	u, err := url.Parse(endpoint)
+	if err != nil || u.Host == "" {
+		t.Fatal("run bash scripts/test-interop.sh to supply independent endpoints")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	dialer := tls.Dialer{NetDialer: &net.Dialer{Timeout: time.Second}, Config: &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}}
+	for {
+		conn, err := dialer.DialContext(ctx, "tcp", u.Host)
+		if err == nil {
+			_ = conn.SetDeadline(time.Now().Add(15 * time.Second))
+			return textproto.NewConn(conn)
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatal(err)
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+}
+
+func TestIndependentServers(t *testing.T) {
+	pem, err := os.ReadFile(os.Getenv("SPINDLE_TEST_CA"))
+	if err != nil {
+		t.Fatal("run bash scripts/test-interop.sh: ", err)
+	}
+	roots := x509.NewCertPool()
+	if !roots.AppendCertsFromPEM(pem) {
+		t.Fatal("invalid test CA")
+	}
+	ircEndpoint, newsEndpoint := os.Getenv("SPINDLE_TEST_IRC"), os.Getenv("SPINDLE_TEST_NNTP")
+	nick := "spindle" + domain.NewID()[:8]
+	password := "spindle-integration-only"
+	// Register a fresh exact account with the independent server, then reconnect
+	// using SASL. No server database or authentication fixture is substituted.
+	p := independentConnection(t, ircEndpoint, roots)
+	_ = p.PrintfLine("NICK %s", nick)
+	_ = p.PrintfLine("USER %s 0 * :Spindle interoperability test", nick)
+	registered := false
+	for !registered {
+		line, err := p.ReadLine()
+		if err != nil {
+			t.Fatal("IRC registration: ", err)
+		}
+		m, err := wire.ParseIRC(line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch m.Command {
+		case "PING":
+			_ = p.PrintfLine("PONG :%s", m.Params[len(m.Params)-1])
+		case "001":
+			_ = p.PrintfLine("PRIVMSG NickServ :REGISTER %s", password)
+		case "900":
+			registered = true
+		case "NOTICE":
+			text := strings.ToLower(strings.Join(m.Params, " "))
+			registered = strings.Contains(text, "account created") || strings.Contains(text, "successfully registered")
+		}
+	}
+	_ = p.PrintfLine("QUIT :reconnect with SASL")
+	_ = p.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	c, err := wire.ConnectIRCWithOptions(ctx, ircEndpoint, nick, wire.IRCOptions{Auth: wire.Credentials{Username: nick, Password: password}, RootCAs: roots}, nil, nil, nil)
+	if err != nil {
+		t.Fatal("Ergo SASL: ", err)
+	}
+	defer c.Close()
+	m, err := c.Send(ctx, "Keep the same retry key — verified with Ergo", "interop", domain.NewID())
+	if err != nil || !domain.ValidSourceID(m.ID) {
+		t.Fatalf("Ergo receipt: %+v %v", m, err)
+	}
+	n := wire.NNTP{Endpoint: newsEndpoint, Auth: wire.Credentials{Username: "spindle", Password: password}, RootCAs: roots}
+	ready := independentConnection(t, newsEndpoint, roots)
+	code, message, err := ready.ReadCodeLine(0)
+	if err != nil || (code != 200 && code != 201) {
+		t.Fatalf("INN2 readiness: %d %s %v", code, message, err)
+	}
+	_ = ready.Close()
+	root := domain.Article{ID: domain.ArticleID("independent", domain.NewID()), Group: domain.Group, Subject: "Independent server decision — résumé", Author: nick, Body: "Keep the key.\n. Preserve dot-stuffing.\nUnicode: 日本語", Time: time.Now().UTC().Truncate(time.Second), SourceIDs: []string{m.ID}, Origin: "interop"}
+	if err := n.Post(ctx, root); err != nil {
+		t.Fatal("INN2 POST: ", err)
+	}
+	reply := domain.Article{ID: domain.ArticleID("independent-reply", domain.NewID()), Group: domain.Group, Subject: "Re: " + root.Subject, Author: nick, Body: "The reply stays attached.", Time: root.Time, References: []string{root.ID}, Origin: "interop"}
+	if err := n.Post(ctx, reply); err != nil {
+		t.Fatal("INN2 reply: ", err)
+	}
+	for {
+		got, err := n.Article(ctx, reply.ID)
+		if err == nil {
+			if got.ID != reply.ID || len(got.References) != 1 || got.References[0] != root.ID {
+				t.Fatal("reply identity changed")
+			}
+			break
+		}
+		if !errors.Is(err, wire.ErrArticleNotFound) {
+			t.Fatal(err)
+		}
+		select {
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		case <-time.After(100 * time.Millisecond):
+		}
+	}
+	// A separate reader uses standard textproto/mail, independently of our NNTP
+	// adapter and decoder, to verify the actual archived headers and provenance.
+	reader := independentConnection(t, newsEndpoint, roots)
+	defer reader.Close()
+	if _, _, err := reader.ReadCodeLine(200); err != nil {
+		t.Fatal(err)
+	}
+	_ = reader.PrintfLine("AUTHINFO USER spindle")
+	if _, _, err := reader.ReadCodeLine(381); err != nil {
+		t.Fatal(err)
+	}
+	_ = reader.PrintfLine("AUTHINFO PASS %s", password)
+	if _, _, err := reader.ReadCodeLine(281); err != nil {
+		t.Fatal(err)
+	}
+	_ = reader.PrintfLine("ARTICLE %s", root.ID)
+	if _, _, err := reader.ReadCodeLine(220); err != nil {
+		t.Fatal(err)
+	}
+	article, err := mail.ReadMessage(reader.DotReader())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if article.Header.Get("Message-ID") != root.ID || article.Header.Get("X-Spindle-Source-IDs") != m.ID {
+		t.Fatal("independent reader lost identity or source ID")
+	}
+	fmt.Println("Verified Ergo SASL + server msgid, INN2 AUTHINFO + Unicode POST/reply, independent NNTP reader, verified TLS")
+}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -21,6 +22,7 @@ import (
 	"spindle.local/spindle/internal/media"
 	"spindle.local/spindle/internal/tui"
 	"spindle.local/spindle/internal/web"
+	"spindle.local/spindle/internal/wire"
 	"spindle.local/spindle/internal/workspace"
 )
 
@@ -113,6 +115,10 @@ func serve(mode string, args []string) error {
 	ircEndpoint := f.String("irc", "", "IRC endpoint (ircs://host:port for remote)")
 	newsEndpoint := f.String("nntp", "", "NNTP endpoint (nntps://host:port for remote)")
 	nick := f.String("nick", "you", "IRC nickname")
+	workspaceID := f.String("workspace-id", "spindle-local", "stable workspace identity")
+	ircUser := f.String("irc-user", "", "SASL account; password from SPINDLE_IRC_PASSWORD")
+	newsUser := f.String("nntp-user", "", "NNTP account; password from SPINDLE_NNTP_PASSWORD")
+	caFile := f.String("ca-cert", "", "PEM CA certificate to add to system trust for IRC/NNTP")
 	if err := f.Parse(args); err != nil {
 		return err
 	}
@@ -125,7 +131,29 @@ func serve(mode string, args []string) error {
 		return errors.New("this local prototype must bind a numeric loopback address")
 	}
 	if mode == "serve" && (*ircEndpoint == "" || *newsEndpoint == "") {
-		return errors.New("serve requires --irc and --nntp; authentication-enabled servers are a later integration milestone")
+		return errors.New("serve requires --irc and --nntp")
+	}
+	var roots *x509.CertPool
+	if *caFile != "" {
+		pem, err := os.ReadFile(*caFile)
+		if err != nil {
+			return err
+		}
+		roots, err = x509.SystemCertPool()
+		if err != nil {
+			roots = x509.NewCertPool()
+		}
+		if !roots.AppendCertsFromPEM(pem) {
+			return errors.New("ca-cert contains no CA certificates")
+		}
+	}
+	ircAuth := wire.Credentials{Username: *ircUser}
+	newsAuth := wire.Credentials{Username: *newsUser}
+	if *ircUser != "" {
+		ircAuth.Password = os.Getenv("SPINDLE_IRC_PASSWORD")
+	}
+	if *newsUser != "" {
+		newsAuth.Password = os.Getenv("SPINDLE_NNTP_PASSWORD")
 	}
 	if err := os.MkdirAll(*data, 0700); err != nil {
 		return err
@@ -150,7 +178,7 @@ func serve(mode string, args []string) error {
 		defer news.Close()
 		*ircEndpoint, *newsEndpoint = irc.Endpoint(), news.Endpoint()
 	}
-	w, err := workspace.Open(ctx, workspace.Config{WorkspaceID: "spindle-local", IRC: *ircEndpoint, NNTP: *newsEndpoint, Nick: *nick, Cache: filepath.Join(*data, "workspace.json"), Store: filepath.Join(*data, "outbox.db"), Lab: mode == "demo"})
+	w, err := workspace.Open(ctx, workspace.Config{WorkspaceID: *workspaceID, IRC: *ircEndpoint, NNTP: *newsEndpoint, Nick: *nick, Cache: filepath.Join(*data, "workspace.json"), Store: filepath.Join(*data, "outbox.db"), Lab: mode == "demo", IRCAuth: ircAuth, NNTPAuth: newsAuth, RootCAs: roots})
 	if err != nil {
 		return err
 	}

@@ -188,11 +188,11 @@ Kiro wrote `TestMeasure_IndependentNNTPReader`: a bare `wire.NNTP` client (not g
 
 ---
 
+Authenticated IRC/NNTP setup and the disposable Ergo + INN2 interoperability command are documented in [protocol deployment](docs/protocol-deployment.md). The five follow-up changesets are tracked in [remaining work](docs/remaining-work.md).
+
 ## Gaps — not claiming
 
-- Independent Ergo + INN2 round-trip (lab fixture only)
 - Telegram Bot API (no token configured; simulator path tested)
-- SASL IRC authentication
 - Real device receives a decision
 - P6 user study (3–5 consenting developers; run separately before submission)
 
