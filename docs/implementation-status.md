@@ -112,6 +112,28 @@ Run: `go test ./internal/wire/... -v -timeout 30s` — all 5 tests pass in ~1 s.
 - No dialog focus restoration test (web — JSDOM or Playwright needed)
 - Primary touch target size (≥44×44 px) not validated (requires browser testing)
 
+## Mobile handoff — simulator path (P4 — in progress, 12 November 2026)
+
+### What was done
+
+**Handoff tests added** (`internal/workspace/handoff_test.go`, 5 tests, all pass):
+
+| Test | Criterion | Result |
+| --- | --- | --- |
+| `TestHandoff_InvalidTicketRejected` | No ticket → error | PASS |
+| `TestHandoff_DuplicateReplyDeduped` | Same requestID → one reply article | PASS |
+| `TestHandoff_ReplyReferences` | Reply article has correct References to root | PASS |
+| `TestHandoff_RevokeStopsDeliveries` | Revoke → new replies rejected; archive intact | PASS |
+| `TestHandoff_Idempotent` | Same thread → same ticket within 24 h | PASS |
+
+All tests use the labeled LOCAL SIMULATOR path (`origin: "phone-simulator"`). Telegram and other provider integrations are not configured.
+
+### Not claiming
+
+- Real phone receives a decision (requires Telegram token and test account)
+- Telegram Bot API: pairing, long polling, webhook, update deduplication
+- Unrelated-chat and wrong-thread filtering for provider updates
+
 ### Not done / not claimed
 
 No live Telegram or other messaging integration has been configured or tested. No messages sent to external people. The Kiro configuration is prepared material; this session is the first actual Kiro execution session. Design mockups are illustrations of intended behavior, not screenshots of a validated application. The local protocol fixture must remain labeled as a fixture.
