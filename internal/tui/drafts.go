@@ -13,13 +13,15 @@ import (
 )
 
 type diskDraft struct {
-	Mode      string   `json:"mode"`
-	Buffer    string   `json:"buffer"`
-	Title     string   `json:"title"`
-	RequestID string   `json:"request_id"`
-	Target    string   `json:"target"`
-	Sources   []string `json:"sources"`
-	Frozen    bool     `json:"frozen"`
+	Mode      string           `json:"mode"`
+	Buffer    string           `json:"buffer"`
+	Title     string           `json:"title"`
+	RequestID string           `json:"request_id"`
+	Target    string           `json:"target"`
+	Sources   []string         `json:"sources"`
+	Frozen    bool             `json:"frozen"`
+	Summary   string           `json:"summary,omitempty"`
+	Context   []domain.Message `json:"context,omitempty"`
 }
 type draftFile struct {
 	Workspace string               `json:"workspace"`
@@ -80,10 +82,14 @@ func (m *model) loadDraftFile() (err error) {
 		if _, exists := m.drafts[key]; exists {
 			continue
 		}
-		if len(d.Buffer) > 4000 || len(d.Title) > 4000 || len(d.Sources) > 12 || !domain.ValidRequestID(d.RequestID) {
+		if len(d.Buffer) > 4000 || len(d.Title) > 4000 || len(d.Summary) > 4000 || len(d.Sources) > 12 || len(d.Context) > 12 || !domain.ValidRequestID(d.RequestID) {
 			continue
 		}
-		m.drafts[key] = inputDraft{mode: d.Mode, buffer: domain.Clean(d.Buffer), title: domain.Clean(d.Title), requestID: d.RequestID, target: d.Target, sources: d.Sources, frozen: d.Frozen}
+		for i := range d.Context {
+			d.Context[i].Author = domain.Clean(d.Context[i].Author)
+			d.Context[i].Text = domain.Clean(d.Context[i].Text)
+		}
+		m.drafts[key] = inputDraft{mode: d.Mode, buffer: domain.Clean(d.Buffer), title: domain.Clean(d.Title), requestID: d.RequestID, target: d.Target, sources: d.Sources, frozen: d.Frozen, summary: domain.Clean(d.Summary), context: append([]domain.Message(nil), d.Context...)}
 	}
 	if len(m.drafts) > 0 {
 		m.notice = "Drafts restored from this device. Open the same composer to continue."
@@ -93,7 +99,7 @@ func (m *model) loadDraftFile() (err error) {
 func (m model) diskDrafts() draftFile {
 	result := draftFile{Workspace: m.state.WorkspaceID, Origin: m.url, Drafts: map[string]diskDraft{}}
 	for key, d := range m.drafts {
-		result.Drafts[key] = diskDraft{Mode: d.mode, Buffer: d.buffer, Title: d.title, RequestID: d.requestID, Target: d.target, Sources: append([]string(nil), d.sources...), Frozen: d.frozen}
+		result.Drafts[key] = diskDraft{Mode: d.mode, Buffer: d.buffer, Title: d.title, RequestID: d.requestID, Target: d.target, Sources: append([]string(nil), d.sources...), Frozen: d.frozen, Summary: d.summary, Context: append([]domain.Message(nil), d.context...)}
 	}
 	return result
 }

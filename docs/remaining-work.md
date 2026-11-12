@@ -1,6 +1,6 @@
 # Five implementation follow-ups
 
-The onboarding/recovery baseline is [PR #6](https://github.com/decionis/spindle/pull/6). Five follow-up PRs build on it in order, each targeting the previous branch so reviewers see only that changeset. Merge from the bottom of the stack and retarget the next PR to `master`.
+The onboarding/recovery baseline is [PR #6](https://github.com/decionis/spindle/pull/6). The five follow-up PRs below were reviewed as a stack and are now integrated into `master`. The separate terminal design alignment continues D07/D12/D13/D14; its behavior and repeatable checks are in [terminal verification](terminal-verification.md).
 
 1. **[Authenticated protocols — PR #7](https://github.com/decionis/spindle/pull/7)** — IRC SASL, NNTP AUTHINFO, verified TLS/private CA configuration, independent Ergo and INN2 round trip.
 2. **[Hosted sessions — PR #8](https://github.com/decionis/spindle/pull/8)** — explicit HTTPS deployment, owner login, expiring sessions, one-use scoped phone pairing, revocation and CSRF protection.

@@ -116,8 +116,12 @@ func TestASCIIAndNoColorHaveTextFocusCues(t *testing.T) {
 		m.width, m.height = size[0], size[1]
 		m.notice = strings.Repeat("A long recovery notice ", 50)
 		text := m.View().Content
-		if strings.ContainsAny(text, "\x1b╭╮╰╯█") || !strings.Contains(text, "[LIVE]") {
-			t.Fatal("ASCII/no-color focus contract not met")
+		focus := "[LIVE]"
+		if m.wide() {
+			focus = "> #build-room"
+		}
+		if strings.ContainsAny(text, "\x1b╭╮╰╯█") || !strings.Contains(text, focus) {
+			t.Fatalf("ASCII/no-color focus contract not met at %dx%d; wanted %q:\n%s", size[0], size[1], focus, text)
 		}
 		if lipgloss.Width(text) > size[0] || lipgloss.Height(text) > size[1] {
 			t.Fatal("long notice overflowed supported viewport")
@@ -136,8 +140,12 @@ func TestLiveFocusAndUnreadRemainStableAcrossIncomingMessages(t *testing.T) {
 		t.Fatal("incoming message moved source focus or lost unread cue")
 	}
 	m, _ = key(m, tea.KeyTab, "")
+	if m.unread != 1 {
+		t.Fatal("switching to an older message silently cleared unread")
+	}
+	m, _ = key(m, tea.KeyEnd, "")
 	if m.unread != 0 {
-		t.Fatal("reading the live pane did not clear unread")
+		t.Fatal("reaching the latest message did not clear unread")
 	}
 }
 

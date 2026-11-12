@@ -10,9 +10,15 @@ IRC cannot guarantee exactly-once delivery when a message reached the server but
 
 `spindle tui` stores unsent drafts in a private JSON file under the operating system's user cache directory, with a filename derived from the gateway URL and workspace ID. `--drafts PATH` selects an explicit file; `demo --tui` keeps the file in its workspace data directory. Files are bound to the same gateway and workspace and written atomically with mode 0600.
 
-Esc keeps a draft, Ctrl+X discards it, and reopening the same composer restores its text, selected source IDs, reply target and request ID. Writes run in the background with serialized revisions. Submission waits for its draft to persist, and Ctrl+C flushes the final draft before returning. An unreadable or unwritable draft location prevents submission. A malformed/truncated success response freezes the original payload for an unchanged retry.
+Esc keeps a draft, Ctrl+X discards it, and reopening the same composer restores its text, selected source IDs and their local text snapshots, both decision fields, reply target and request ID. Writes run in the background with serialized revisions. Submission waits for its draft to persist, and Ctrl+C flushes the final draft before returning. An unreadable or unwritable draft location prevents submission. A malformed/truncated success response freezes the original payload for an unchanged retry.
 
-Confirmed save responses immediately select their returned decision, so pressing reply before the next background refresh targets that decision. View navigation remains available while a request is pending. Hosted handoff creates a one-use HTTPS phone link; the local demo clearly labels its simulator.
+Confirmed save responses immediately select their returned decision, so pressing reply before the next background refresh targets that decision. View navigation remains available while a request is pending. Confirmed chat and reply receipts stay visible across an older in-flight snapshot. Queued archive work is marked saved only after its article appears in a confirmed snapshot. The interface distinguishes an uncertain archive post from a queued one and from a saved article whose room announcement is still pending.
+
+Explicit multiline chat sends up to 12 non-empty IRC lines, each at most 360 bytes. Each line keeps its own request ID. After a partial send, the complete draft remains immutable; retry retrieves confirmed receipts for the earlier lines before continuing. No claim of exactly-once delivery is made when an IRC echo was never received.
+
+Handoff opens a destination/scope review and creates the link only on Enter. Hosted handoff creates a one-use HTTPS phone link; the local demo clearly labels its simulator. An ended handoff retains any open reply draft and prevents another send through that scope.
+
+The terminal’s e action saves an atomic 0600 Markdown export in `exports/` beside its draft file and displays the full path. A failed export leaves any existing file intact. The file contains the decision, original conversation and replies with their article identities.
 
 ## Restoring legacy operations
 
