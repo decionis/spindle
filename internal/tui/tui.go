@@ -14,6 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"spindle.local/spindle/internal/client"
 	"spindle.local/spindle/internal/domain"
 	"spindle.local/spindle/internal/workspace"
 )
@@ -49,8 +50,12 @@ type actionMsg struct {
 type tickMsg struct{}
 
 func Run(url string) error {
-	m := model{url: strings.TrimRight(url, "/"), client: &http.Client{Timeout: 15 * time.Second}, selected: map[string]bool{}, width: 110, height: 32}
-	_, err := tea.NewProgram(m).Run()
+	httpClient, err := client.New(url)
+	if err != nil {
+		return err
+	}
+	m := model{url: strings.TrimRight(url, "/"), client: httpClient, selected: map[string]bool{}, width: 110, height: 32}
+	_, err = tea.NewProgram(m).Run()
 	return err
 }
 func (m model) Init() tea.Cmd { return m.fetch() }

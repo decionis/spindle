@@ -60,6 +60,7 @@
 </div>
 <div class="topbar-right">
 <span class="tiny-tag" id="environment-label">CONNECTING</span>
+<button type="button" class="button ghost small" id="sign-out" hidden>Sign out</button>
 <button type="button" class="button ghost small" id="show-guide" aria-controls="onboarding">Getting started</button>
 <button class="button ghost small" id="toggle-log" aria-expanded="false" aria-controls="protocol-log">Connection details <span>⌘</span>
 </button>
@@ -242,7 +243,14 @@
 </div>
 <iframe id="phone-frame" title="Spindle local phone simulator">
 </iframe>
-<p class="form-hint">Local simulator. External messaging is not connected.</p>
+<div id="device-link-panel" hidden>
+<p>Open this one-use link on your phone within 10 minutes. It shares only this decision.</p>
+<label for="device-link">Phone pairing link</label>
+<input id="device-link" type="text" readonly>
+<button id="copy-device-link" type="button" class="button primary">Copy phone link</button>
+<button id="end-device-link" type="button" class="text-button">End this handoff</button>
+</div>
+<p id="phone-dialog-hint" class="form-hint">Local simulator. External messaging is not connected.</p>
 </dialog>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden>
 </div>

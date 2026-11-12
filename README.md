@@ -188,7 +188,7 @@ Kiro wrote `TestMeasure_IndependentNNTPReader`: a bare `wire.NNTP` client (not g
 
 ---
 
-Authenticated IRC/NNTP setup and the disposable Ergo + INN2 interoperability command are documented in [protocol deployment](docs/protocol-deployment.md). The five follow-up changesets are tracked in [remaining work](docs/remaining-work.md).
+Hosted owner sign-in and scoped phone access are documented in [hosted access](docs/hosted-access.md). Authenticated IRC/NNTP setup and the disposable Ergo + INN2 interoperability command are documented in [protocol deployment](docs/protocol-deployment.md). The five follow-up changesets are tracked in [remaining work](docs/remaining-work.md).
 
 ## Gaps — not claiming
 

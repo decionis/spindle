@@ -2,6 +2,12 @@
 
 Updated 12 November 2026.
 
+## Follow-up 2/5 — hosted owner and device sessions
+
+Added explicit HTTPS deployment, owner sign-in, expiring hashed sessions, CSRF checks, bounded login attempts and one-use phone links. Devices receive only the chosen thread and lose access immediately when the handoff ends. CLI/TUI credentials require verified HTTPS and stay at the configured origin. Session persistence, replay, cross-thread denial, revocation and TLS credential containment pass Go race tests. The nine existing browser journeys still pass; the new separate-browser HTTPS journey is verified with this changeset.
+
+See [hosted access](hosted-access.md) for deployment and pairing. PR #7's unit/browser and independent-server CI jobs passed.
+
 ## Follow-up 1/5 — authenticated protocols
 
 Implemented IRC SASL PLAIN, NNTP AUTHINFO, private CA configuration and verified TLS. The independent server test found and fixed an NNTP header-folding incompatibility that the local fixture accepted. `bash scripts/test-interop.sh` now passes against Ergo v2.19.1 and INN2 2.7.1, including server-assigned IRC IDs, Unicode posting, reply References and a separate NNTP reader. The Go race suite and vet pass; certificate rejection, failed authentication and SASL chunking are covered. PR #6's hosted CI checks also passed.
@@ -38,8 +44,8 @@ Initial verification attempts ran out of local disk space; after clearing genera
 
 ### Remaining product boundaries
 
-- Authenticated Ergo/INN2 interoperability is now demonstrated by follow-up 1/5; hosted browser/device sessions are next.
-- Phone continuation remains a local simulator. Telegram pairing, provider updates and real-device delivery are not implemented.
+- Authenticated Ergo/INN2 interoperability is now demonstrated by follow-up 1/5; hosted browser/device sessions are implemented by follow-up 2/5.
+- Phone continuation supports one-use scoped HTTPS sessions as well as the local simulator. Telegram pairing, provider updates and real-device delivery are next.
 - The archive client still limits reads to 512 articles. Orphan reference display and large-archive pagination remain open.
 - Chat retries deduplicate from the bounded local receipt cache; transport-level exactly-once delivery is not promised.
 - Browser drafts survive reloads in one tab; unsent TUI drafts survive mode switches only within the running UI. Legacy pending operations created before full payload storage need their original draft submitted again.

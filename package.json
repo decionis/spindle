@@ -2,7 +2,7 @@
   "name": "spindle-browser-tests",
   "private": true,
   "scripts": {
-    "test:browser": "go build -o bin/spindle ./cmd/spindle && playwright test",
+    "test:browser": "go build -o bin/spindle ./cmd/spindle && go build -o bin/hosted-browser-fixture ./integration_tests/browser/hosted_fixture && playwright test",
     "test:integration": "go test ./integration_tests -count=1"
   },
   "devDependencies": {
