@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sign in — Spindle</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/login.js" defer></script>
+</head>
+<body>
+<main class="phone-view">
+  <a class="brand" href="/"><img src="/static/brand.svg" alt="" width="26" height="26"><span>spindle</span></a>
+  <h1>Your workspace.<br>Right where you left it.</h1>
+  <p>Enter the access token configured by this workspace’s owner.</p>
+  <form id="login-form" class="phone-form">
+    <label for="access-token">Workspace access token</label>
+    <input type="password" id="access-token" name="token" autocomplete="current-password" minlength="32" maxlength="512" required autofocus>
+    <button type="submit" class="button primary">Sign in</button>
+    <p id="login-error" class="form-error" role="alert" hidden></p>
+  </form>
+  <p class="muted">This device stays signed in for up to 12 hours. Sign out when you finish on a shared device.</p>
+</main>
+</body>
+</html>

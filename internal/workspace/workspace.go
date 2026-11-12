@@ -334,6 +334,14 @@ func (w *Workspace) Handoff(rootID string) (domain.Handoff, error) {
 }
 
 func (w *Workspace) PhoneReply(ctx context.Context, ticket, text, requestID string) (domain.Article, error) {
+	return w.phoneReply(ctx, ticket, text, requestID, "phone-simulator")
+}
+
+func (w *Workspace) DeviceReply(ctx context.Context, ticket, text, requestID string) (domain.Article, error) {
+	return w.phoneReply(ctx, ticket, text, requestID, "phone")
+}
+
+func (w *Workspace) phoneReply(ctx context.Context, ticket, text, requestID, origin string) (domain.Article, error) {
 	w.op.Lock()
 	defer w.op.Unlock()
 	w.mu.Lock()
@@ -347,7 +355,7 @@ func (w *Workspace) PhoneReply(ctx context.Context, ticket, text, requestID stri
 	if handoff.ID == "" || handoff.Status == "revoked" || time.Since(handoff.Time) > 24*time.Hour {
 		return domain.Article{}, errors.New("handoff expired or unavailable")
 	}
-	return w.reply(ctx, handoff.ThreadID, text, requestID, "phone-simulator", ticket)
+	return w.reply(ctx, handoff.ThreadID, text, requestID, origin, ticket)
 }
 
 func (w *Workspace) Revoke(ticket string) error {

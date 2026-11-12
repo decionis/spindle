@@ -2,7 +2,10 @@
 
 const $ = (selector) => document.querySelector(selector);
 const page = document.body.dataset.page;
-const ticketID = new URLSearchParams(location.search).get("ticket") || "";
+let ticketID = new URLSearchParams(location.search).get("ticket") || "";
+let pairingCode = new URLSearchParams(location.hash.slice(1)).get("pair") || "";
+if (pairingCode) history.replaceState(null, "", location.pathname);
+let hosted = false, csrf = "", sessionReady = false, sessionLoading, currentHandoff = "";
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
 const clock = (value) => new Date(value).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
 const archiveEmpty = $("#decision-content")?.innerHTML || "";
@@ -61,11 +64,39 @@ function validateText(text, limit, label) {
     throw new Error(`${label} is too long. Use at most ${limit} bytes; emoji and some letters use more than one byte.`);
   }
 }
+function requestHeaders() {
+  return {"X-Spindle-Client": "1", ...(csrf ? {"X-Spindle-CSRF": csrf} : {}), ...(page === "phone" ? {"X-Spindle-Device": "1"} : {})};
+}
+async function loadSession() {
+  if (sessionReady) return;
+  if (sessionLoading) return sessionLoading;
+  sessionLoading = (async () => {
+    let value;
+    if (page === "phone" && pairingCode) {
+      value = await post("/api/device-session", {code: pairingCode});
+      pairingCode = "";
+    } else {
+      const response = await fetch(page === "phone" ? "/api/device-session" : "/api/session", {headers: requestHeaders(), signal: AbortSignal.timeout(10000)});
+      if (response.status === 401 && page === "app") { location.replace("/login"); throw new Error("Sign in required"); }
+      if (!response.ok) throw Object.assign(new Error("Open a fresh phone pairing link from your workspace."), {status: response.status});
+      value = await response.json();
+    }
+    hosted = Boolean(value.hosted);
+    csrf = value.csrf || "";
+    if (page === "phone" && hosted) {
+      ticketID = value.ticket_id;
+      $("#phone-mode").textContent = "PAIRED PHONE";
+    }
+    if (page === "app") $("#sign-out").hidden = !hosted;
+    sessionReady = true;
+  })();
+  try { await sessionLoading; } finally { sessionLoading = null; }
+}
 async function post(path, body) {
   let res;
   try {
     res = await fetch(path, {
-      method: "POST", headers: {"Content-Type": "application/json", "X-Spindle-Client": "1"},
+      method: "POST", headers: {"Content-Type": "application/json", ...requestHeaders()},
       body: JSON.stringify(body), signal: AbortSignal.timeout(16000),
     });
   } catch {
@@ -75,6 +106,7 @@ async function post(path, body) {
   try { result = await res.json(); } catch {
     throw Object.assign(new Error("The response could not be read. Retry this draft to check the result."), {ambiguous: true});
   }
+  if (res.status === 401 && page === "app") location.assign("/login");
   if (!res.ok) throw Object.assign(new Error(result.error || "The action could not be completed."), {status: res.status});
   return result;
 }
@@ -149,10 +181,11 @@ function status(selector, online, name) {
 async function refresh() {
   const seq = ++fetchSequence;
   try {
+    await loadSession();
     const path = page === "phone" ? `/api/handoff?ticket=${encodeURIComponent(ticketID)}` : "/api/state";
-    const response = await fetch(path, {signal: AbortSignal.timeout(10000)});
+    const response = await fetch(path, {headers: requestHeaders(), signal: AbortSignal.timeout(10000)});
     if (seq < appliedSequence) return;
-    if (page === "phone" && response.status === 410) {
+    if (page === "phone" && [401, 403, 410].includes(response.status)) {
       appliedSequence = seq;
       gatewayOnline = true;
       phoneEnded = true;
@@ -160,6 +193,7 @@ async function refresh() {
       showConnectivity();
       return;
     }
+    if (response.status === 401 && page === "app") location.replace("/login");
     if (!response.ok) throw new Error("Workspace unavailable");
     const data = await response.json();
     if (seq < appliedSequence) return;
@@ -170,10 +204,15 @@ async function refresh() {
     if (page === "app") renderApp();
     if (page === "phone") renderPhone();
     showConnectivity();
-  } catch {
+  } catch (error) {
     if (seq < appliedSequence) return;
     gatewayOnline = false;
     showConnectivity();
+    if (page === "phone" && [401, 403, 410].includes(error.status)) {
+      phoneEnded = true;
+      renderPhone();
+      $("#phone-connection").textContent = error.message;
+    }
   }
 }
 function renderApp() {
@@ -262,7 +301,7 @@ function renderArchive() {
   }
   const root = thread.root, parts = bodyParts(root), url = encodeURIComponent(root.id);
   $("#decision-content").dataset.threadId = root.id;
-  $("#decision-content").innerHTML = `<article class="decision-card"><p class="eyebrow">SAVED DECISION · ${esc(clock(root.time))}</p><h3 tabindex="-1">${esc(root.subject)}</h3><p class="decision-body">${esc(parts.decision)}</p>${parts.context ? `<details class="source-details"><summary>Original conversation · ${(root.source_ids || []).length} messages</summary><pre>${esc(parts.context)}</pre></details>` : ""}<div class="decision-actions"><button type="button" class="button secondary small" id="handoff-button">Open phone simulator <span>↗</span></button><a class="button ghost small" href="/api/export?id=${url}" download>Export .md <span>↓</span></a></div><details class="source-details"><summary>Article identity &amp; source</summary><pre>Message-ID: ${esc(root.id)}\nNewsgroup: ${esc(root.group)}\nSources: ${esc((root.source_ids || []).join(", "))}</pre><a class="text-button" href="/api/article?id=${url}" target="_blank" rel="noopener">View the NNTP article</a></details>${thread.replies.length ? `<div class="reply-list">${repliesHTML(thread.replies)}</div>` : ""}</article>`;
+  $("#decision-content").innerHTML = `<article class="decision-card"><p class="eyebrow">SAVED DECISION · ${esc(clock(root.time))}</p><h3 tabindex="-1">${esc(root.subject)}</h3><p class="decision-body">${esc(parts.decision)}</p>${parts.context ? `<details class="source-details"><summary>Original conversation · ${(root.source_ids || []).length} messages</summary><pre>${esc(parts.context)}</pre></details>` : ""}<div class="decision-actions"><button type="button" class="button secondary small" id="handoff-button">${hosted ? "Continue on phone" : "Open phone simulator"} <span>↗</span></button><a class="button ghost small" href="/api/export?id=${url}" download>Export .md <span>↓</span></a></div><details class="source-details"><summary>Article identity &amp; source</summary><pre>Message-ID: ${esc(root.id)}\nNewsgroup: ${esc(root.group)}\nSources: ${esc((root.source_ids || []).join(", "))}</pre><a class="text-button" href="/api/article?id=${url}" target="_blank" rel="noopener">View the NNTP article</a></details>${thread.replies.length ? `<div class="reply-list">${repliesHTML(thread.replies)}</div>` : ""}</article>`;
   if (previousThread === root.id) {
     $("#decision-content").querySelectorAll("details").forEach((el, i) => { el.open = openDetails[i] || false; });
     if (focusedAction) document.getElementById(focusedAction)?.focus({preventScroll: true});
@@ -391,12 +430,33 @@ if (page === "app") {
     button.disabled = true;
     try {
       const handoff = await post("/api/handoff", {thread_id: threadID});
-      $("#phone-frame").src = `/phone?ticket=${encodeURIComponent(handoff.id)}`;
+      currentHandoff = handoff.id;
+      $("#phone-frame").hidden = hosted;
+      $("#device-link-panel").hidden = !hosted;
+      $("#phone-dialog-title").textContent = hosted ? "CONTINUE ON YOUR PHONE" : "LOCAL PHONE SIMULATOR";
+      $("#close-phone").setAttribute("aria-label", hosted ? "Close phone handoff" : "Close phone simulator");
+      $("#phone-dialog-hint").textContent = hosted ? "The link is exchanged for a four-hour session. End the handoff to revoke access immediately." : "Local simulator. External messaging is not connected.";
+      if (hosted) {
+        const link = await post("/api/device-links", {ticket_id: handoff.id});
+        $("#device-link").value = link.url;
+      } else $("#phone-frame").src = `/phone?ticket=${encodeURIComponent(handoff.id)}`;
       $("#phone-dialog").showModal();
       await refresh();
     } catch (error) { toast(error.message, true); } finally { button.disabled = false; }
   });
   $("#close-phone").addEventListener("click", () => $("#phone-dialog").close());
+  $("#copy-device-link").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("#device-link").value); toast("Phone link copied. It can be used once."); }
+    catch { $("#device-link").select(); toast("Select and copy the phone link."); }
+  });
+  $("#end-device-link").addEventListener("click", async () => {
+    try { await post("/api/handoff/revoke", {ticket_id: currentHandoff}); $("#phone-dialog").close(); await refresh(); }
+    catch (error) { toast(error.message, true); }
+  });
+  $("#sign-out").addEventListener("click", async () => {
+    try { persistDrafts(); await post("/api/logout", {}); location.assign("/login"); }
+    catch (error) { toast(error.message, true); }
+  });
   $("#phone-dialog").addEventListener("close", () => { $("#phone-frame").removeAttribute("src"); $("#handoff-button")?.focus(); refresh(); });
   $("#toggle-log").addEventListener("click", () => {
     const log = $("#protocol-log"); log.hidden = !log.hidden;
@@ -473,12 +533,14 @@ if (page === "phone") {
 if (page === "app" || page === "phone") {
   updateControls();
   refresh();
-  const events = new EventSource("/api/events");
-  events.addEventListener("changed", refresh);
-  events.onopen = refresh;
-  events.onerror = () => { gatewayOnline = false; showConnectivity(); };
-  const poll = setInterval(refresh, 30000);
+  const events = page === "app" ? new EventSource("/api/events") : null;
+  if (events) {
+    events.addEventListener("changed", refresh);
+    events.onopen = refresh;
+    events.onerror = () => { gatewayOnline = false; showConnectivity(); };
+  }
+  const poll = setInterval(refresh, page === "phone" ? 3000 : 30000);
   window.addEventListener("online", refresh);
   window.addEventListener("offline", () => { gatewayOnline = false; showConnectivity(); });
-  window.addEventListener("pagehide", () => { persistDrafts(); events.close(); clearInterval(poll); });
+  window.addEventListener("pagehide", () => { persistDrafts(); events?.close(); clearInterval(poll); });
 }

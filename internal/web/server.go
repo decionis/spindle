@@ -8,9 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"net"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 
@@ -23,12 +21,26 @@ import (
 var files embed.FS
 
 func Handler(w *workspace.Workspace) http.Handler {
+	handler, _ := NewHandler(w, Config{})
+	return handler
+}
+
+func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
+	guard, err := newGuard(w, config)
+	if err != nil {
+		return nil, err
+	}
 	mux := http.NewServeMux()
+	guard.routes(mux)
 	mux.HandleFunc("GET /api/state", func(rw http.ResponseWriter, r *http.Request) { reply(rw, 200, w.Snapshot()) })
 	mux.HandleFunc("GET /api/health", func(rw http.ResponseWriter, r *http.Request) {
 		reply(rw, 200, map[string]string{"status": "ok", "name": "Spindle"})
 	})
 	mux.HandleFunc("GET /api/handoff", func(rw http.ResponseWriter, r *http.Request) {
+		if !guard.ticket(r, r.URL.Query().Get("ticket")) {
+			reply(rw, 403, map[string]string{"error": "this session cannot access that handoff"})
+			return
+		}
 		state, err := w.PhoneState(r.URL.Query().Get("ticket"))
 		if err != nil {
 			reply(rw, http.StatusGone, map[string]string{"error": err.Error()})
@@ -113,9 +125,19 @@ func Handler(w *workspace.Workspace) http.Handler {
 		if !decode(rw, r, &in) {
 			return
 		}
+		if !guard.ticket(r, in.TicketID) {
+			reply(rw, 403, map[string]string{"error": "this session cannot reply to that handoff"})
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
 		defer cancel()
-		value, err := w.PhoneReply(ctx, in.TicketID, in.Text, in.RequestID)
+		var value domain.Article
+		var err error
+		if guard.access != nil {
+			value, err = w.DeviceReply(ctx, in.TicketID, in.Text, in.RequestID)
+		} else {
+			value, err = w.PhoneReply(ctx, in.TicketID, in.Text, in.RequestID)
+		}
 		finish(rw, value, err)
 	})
 	mux.HandleFunc("POST /api/handoff/revoke", func(rw http.ResponseWriter, r *http.Request) {
@@ -123,6 +145,10 @@ func Handler(w *workspace.Workspace) http.Handler {
 			TicketID string `json:"ticket_id"`
 		}
 		if !decode(rw, r, &in) {
+			return
+		}
+		if !guard.ticket(r, in.TicketID) {
+			reply(rw, 403, map[string]string{"error": "this session cannot revoke that handoff"})
 			return
 		}
 		finish(rw, map[string]bool{"revoked": true}, w.Revoke(in.TicketID))
@@ -167,9 +193,19 @@ func Handler(w *workspace.Workspace) http.Handler {
 			case <-r.Context().Done():
 				return
 			case <-ch:
+				if guard.access != nil {
+					if session, _ := guard.credentials(r); session.Kind != "owner" {
+						return
+					}
+				}
 				_, _ = fmt.Fprint(rw, "event: changed\ndata: {}\n\n")
 				flusher.Flush()
 			case <-ticker.C:
+				if guard.access != nil {
+					if session, _ := guard.credentials(r); session.Kind != "owner" {
+						return
+					}
+				}
 				_, _ = fmt.Fprint(rw, ": keepalive\n\n")
 				flusher.Flush()
 			}
@@ -177,7 +213,7 @@ func Handler(w *workspace.Workspace) http.Handler {
 	})
 	static, _ := fs.Sub(files, "static")
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.FS(static))))
-	for route, file := range map[string]string{"/": "index.html", "/app": "app.html", "/phone": "phone.html"} {
+	for route, file := range map[string]string{"/": "index.html", "/app": "app.html", "/phone": "phone.html", "/login": "login.html"} {
 		mux.HandleFunc("GET "+route, func(rw http.ResponseWriter, r *http.Request) {
 			if r.URL.Path != route {
 				http.NotFound(rw, r)
@@ -194,27 +230,14 @@ func Handler(w *workspace.Workspace) http.Handler {
 		rw.Header().Set("Cache-Control", "no-store")
 		rw.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
 		rw.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'self'")
-		host := r.Host
-		if h, _, err := net.SplitHostPort(host); err == nil {
-			host = h
+		if guard.access != nil {
+			rw.Header().Set("Strict-Transport-Security", "max-age=31536000")
 		}
-		if host != "127.0.0.1" && host != "localhost" && host != "::1" {
-			http.Error(rw, "Spindle's local demo only accepts loopback hosts", 403)
-			return
-		}
-		if origin := r.Header.Get("Origin"); origin != "" {
-			u, err := url.Parse(origin)
-			if err != nil || u.Host != r.Host || u.Scheme != "http" {
-				http.Error(rw, "cross-origin requests are not allowed", 403)
-				return
-			}
-		}
-		if r.Method != "GET" && r.Method != "HEAD" && r.Header.Get("X-Spindle-Client") != "1" {
-			reply(rw, 403, map[string]string{"error": "missing same-origin client header"})
+		if !guard.authorize(rw, r) {
 			return
 		}
 		mux.ServeHTTP(rw, r)
-	})
+	}), nil
 }
 
 func decode(rw http.ResponseWriter, r *http.Request, value any) bool {

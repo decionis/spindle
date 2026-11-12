@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
 	"errors"
@@ -18,6 +19,7 @@ import (
 	"syscall"
 	"time"
 
+	"spindle.local/spindle/internal/client"
 	"spindle.local/spindle/internal/lab"
 	"spindle.local/spindle/internal/media"
 	"spindle.local/spindle/internal/tui"
@@ -81,8 +83,11 @@ func run(args []string) error {
 			}
 			path = "/api/export?id=" + url.QueryEscape(*id)
 		}
-		client := http.Client{Timeout: 10 * time.Second}
-		r, err := client.Get(strings.TrimRight(*base, "/") + path)
+		httpClient, err := client.New(*base)
+		if err != nil {
+			return err
+		}
+		r, err := httpClient.Get(strings.TrimRight(*base, "/") + path)
 		if err != nil {
 			return err
 		}
@@ -109,7 +114,7 @@ func usage() {
 
 func serve(mode string, args []string) error {
 	f := flag.NewFlagSet(mode, flag.ContinueOnError)
-	addr := f.String("addr", "127.0.0.1:7331", "loopback HTTP address")
+	addr := f.String("addr", "127.0.0.1:7331", "gateway listen address (loopback unless HTTPS is configured)")
 	data := f.String("data", ".spindle", "private local data directory")
 	terminal := f.Bool("tui", false, "open the terminal UI")
 	ircEndpoint := f.String("irc", "", "IRC endpoint (ircs://host:port for remote)")
@@ -119,6 +124,9 @@ func serve(mode string, args []string) error {
 	ircUser := f.String("irc-user", "", "SASL account; password from SPINDLE_IRC_PASSWORD")
 	newsUser := f.String("nntp-user", "", "NNTP account; password from SPINDLE_NNTP_PASSWORD")
 	caFile := f.String("ca-cert", "", "PEM CA certificate to add to system trust for IRC/NNTP")
+	publicURL := f.String("public-url", "", "explicit HTTPS origin for hosted owner/device sessions")
+	tlsCert := f.String("tls-cert", "", "HTTPS certificate chain PEM")
+	tlsKey := f.String("tls-key", "", "HTTPS private key PEM")
 	if err := f.Parse(args); err != nil {
 		return err
 	}
@@ -127,8 +135,26 @@ func serve(mode string, args []string) error {
 		return err
 	}
 	ip := net.ParseIP(host)
-	if ip == nil || !ip.IsLoopback() {
-		return errors.New("this local prototype must bind a numeric loopback address")
+	if *publicURL == "" && (ip == nil || !ip.IsLoopback()) {
+		return errors.New("non-loopback binding requires public-url, tls-cert, tls-key and SPINDLE_OWNER_TOKEN")
+	}
+	var certificate tls.Certificate
+	if *publicURL != "" {
+		if mode == "demo" {
+			return errors.New("demo fixtures stay on loopback; hosted access requires serve")
+		}
+		if *terminal {
+			return errors.New("for a hosted gateway, start spindle tui separately with SPINDLE_ACCESS_TOKEN")
+		}
+		if *tlsCert == "" || *tlsKey == "" || len(os.Getenv("SPINDLE_OWNER_TOKEN")) < 32 {
+			return errors.New("hosted access requires tls-cert, tls-key and SPINDLE_OWNER_TOKEN (at least 32 bytes)")
+		}
+		certificate, err = tls.LoadX509KeyPair(*tlsCert, *tlsKey)
+		if err != nil {
+			return err
+		}
+	} else if *tlsCert != "" || *tlsKey != "" {
+		return errors.New("TLS certificates require public-url")
 	}
 	if mode == "serve" && (*ircEndpoint == "" || *newsEndpoint == "") {
 		return errors.New("serve requires --irc and --nntp")
@@ -196,9 +222,24 @@ func serve(mode string, args []string) error {
 		return err
 	}
 	base := "http://" + listener.Addr().String()
-	server := http.Server{Handler: web.Handler(w), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 45 * time.Second, MaxHeaderBytes: 16 * 1024}
+	if *publicURL != "" {
+		base = strings.TrimRight(*publicURL, "/")
+	}
+	handler, err := web.NewHandler(w, web.Config{PublicURL: *publicURL, OwnerToken: os.Getenv("SPINDLE_OWNER_TOKEN"), SessionsPath: filepath.Join(*data, "sessions.json")})
+	if err != nil {
+		_ = listener.Close()
+		return err
+	}
+	server := http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 45 * time.Second, MaxHeaderBytes: 16 * 1024}
 	serverErr := make(chan error, 1)
-	go func() { serverErr <- server.Serve(listener) }()
+	go func() {
+		if *publicURL != "" {
+			server.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{certificate}}
+			serverErr <- server.ServeTLS(listener, "", "")
+		} else {
+			serverErr <- server.Serve(listener)
+		}
+	}()
 	defer server.Close()
 	details := map[string]string{"workspace": base + "/app", "website": base, "irc": *ircEndpoint, "nntp": *newsEndpoint, "data": *data}
 	record, _ := json.MarshalIndent(details, "", "  ")
