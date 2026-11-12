@@ -2,6 +2,10 @@
 
 Updated 12 November 2026.
 
+## Submission and README refresh
+
+The README now leads with the working product, a consistent `bin/spindle` quickstart, actual terminal captures and a [2:07 screen recording](../assets/demo/README.md). The revised Devpost story, Kiro write-up, 14 tags, repository link and two screenshots were saved and verified on the project page. Detailed Kiro evidence and the competition recording plan have dedicated guides. [Submission readiness](submission-readiness.md) tracks the private repository, missing license, empty YouTube field and remaining human evidence.
+
 ## Terminal alignment with the design PDF
 
 The terminal now follows PDF pages 8 and 14–16: the room/live/decision layout, shared palette, text focus and saved-source cues, retained selected context above the editor, cursor editing, explicit multiline chat, title/body navigation, scoped handoff confirmation and private Markdown export. Drafts remain visible during a pending send; source previews survive live-cache eviction and terminal restart. Queued, checking, saved-with-announcement-pending, offline and revoked states remain distinct.
@@ -241,14 +245,8 @@ Terminal sharing (asciicast) not implemented — out of competition-critical pat
 
 P6 user study requires human participants — run separately before submission.
 
-## P7 — Submission README and demo script (phase partial, 12 November 2026)
+## P7 — Submission materials (in progress)
 
-- `README.md`: install, architecture, test table, measured performance, Kiro evidence, gaps
-- `scripts/demo.sh`: 12-step smoke test; `bash scripts/demo.sh --headless` exits 0
+The current [README](../README.md), [Devpost story](../brief.submission.md), [Kiro development record](kiro-development.md), [recording plan](demo-script.md) and [screenshot gallery](../assets/screenshots/README.md) describe verified behavior. `bash scripts/demo.sh --headless` remains the reproducible smoke rehearsal.
 
-**Outstanding (owner):**
-- Record YouTube demo, add LICENSE, publish public repository, run P6 user study, add Telegram test account, run against independent Ergo + INN2 servers, fill Devpost fields.
-
-### Not done / not claimed
-
-No live Telegram or other messaging integration has been configured or tested. No messages sent to external people. The Kiro configuration is prepared material; this session is the first actual Kiro execution session. Design mockups are illustrations of intended behavior, not screenshots of a validated application. The local protocol fixture must remain labeled as a fixture.
+Public repository access, an explicit license, the YouTube demo, judge access and final entrant declarations remain outstanding. A physical-phone run, user study and manual accessibility assessment remain distinct from the observed Telegram Desktop and automated tests. See [submission readiness](submission-readiness.md) for current state.

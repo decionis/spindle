@@ -1,0 +1,135 @@
+{
+  "recorded_date": "2026-11-12",
+  "source_commit": "6672251471403b37ae9c9e261e67bc3fdf79c0b3",
+  "capture": "Live Chrome Page.screencastFrame capture of xterm.js/ttyd running the actual bin/spindle tui process; 120x36 terminal cells, 1840x1060 capture pixels.",
+  "environment": "Isolated local IRC/NNTP demo with fictional seeded conversations. No external provider is enabled.",
+  "edits": "Straight cuts, shortened pauses, adjusted pacing and holds on captured frames. Captions are added below the interface. Product pixels are not reconstructed. The local simulator ticket is redacted.",
+  "timing": "Capture frames are ordered by sequence. Edit pacing uses the saved frame file times; original per-frame browser timestamps were not retained after the recording connection reset.",
+  "audio": "No narration or desktop audio was captured. A silent AAC stereo track is included for MP4 compatibility.",
+  "scope": "Core terminal workflow, simulator continuation and observed offline-to-reconnected draft. No physical phone or Kiro session is depicted.",
+  "duration_seconds": 127.0,
+  "captured_frames_used": 341,
+  "masked_frames": [
+    "frame-000223.jpg",
+    "frame-000224.jpg"
+  ],
+  "clips": [
+    {
+      "source_frames": [
+        0,
+        0
+      ],
+      "duration_seconds": 6,
+      "caption": "A second life for developer conversations.",
+      "detail": "Live 120 \u00d7 36 terminal capture \u00b7 fictional demo data"
+    },
+    {
+      "source_frames": [
+        1,
+        8
+      ],
+      "duration_seconds": 7,
+      "caption": "Select the messages that explain the decision.",
+      "detail": "Space selects context. Three messages tell the story."
+    },
+    {
+      "source_frames": [
+        9,
+        135
+      ],
+      "duration_seconds": 24,
+      "caption": "Write the conclusion with its original context in view.",
+      "detail": "A human-written decision, linked to the messages behind it."
+    },
+    {
+      "source_frames": [
+        136,
+        142
+      ],
+      "duration_seconds": 7,
+      "caption": "Save the decision as an NNTP article.",
+      "detail": "The draft stays visible until the archive confirms it."
+    },
+    {
+      "source_frames": [
+        143,
+        143
+      ],
+      "duration_seconds": 7,
+      "caption": "Read the original conversation beside the decision.",
+      "detail": "The source context remains attached."
+    },
+    {
+      "source_frames": [
+        144,
+        147
+      ],
+      "duration_seconds": 6,
+      "caption": "Export the decision and context as Markdown.",
+      "detail": "A readable file, saved on this device."
+    },
+    {
+      "source_frames": [
+        148,
+        218
+      ],
+      "duration_seconds": 18,
+      "caption": "Add a follow-up to the same saved decision.",
+      "detail": "The terminal reply stays on the original thread."
+    },
+    {
+      "source_frames": [
+        219,
+        224
+      ],
+      "duration_seconds": 9,
+      "caption": "Review the destination before creating a handoff.",
+      "detail": "This recording uses the local phone simulator."
+    },
+    {
+      "source_frames": [
+        225,
+        285
+      ],
+      "duration_seconds": 13,
+      "caption": "Continue the same discussion through the simulator.",
+      "detail": "The reply is explicitly attributed to phone-simulator."
+    },
+    {
+      "source_frames": [
+        286,
+        287
+      ],
+      "duration_seconds": 6,
+      "caption": "One decision. Three sources. Two attributed replies.",
+      "detail": "IRC energy. Usenet memory."
+    },
+    {
+      "source_frames": [
+        288,
+        339
+      ],
+      "duration_seconds": 16,
+      "caption": "Keep writing while the gateway is offline.",
+      "detail": "The confirmed discussion and your draft remain visible."
+    },
+    {
+      "source_frames": [
+        341,
+        341
+      ],
+      "duration_seconds": 8,
+      "caption": "Reconnect with the same draft and discussion intact.",
+      "detail": "Spindle \u00b7 A second life for developer conversations."
+    }
+  ],
+  "sha256": {
+    "spindle-screen-recording.mp4": "83e41a0199ec1f98c5da599bd295742dd63e6473bbf45f4dc58af92c4023ab34",
+    "poster.jpg": "5fabd4401262d5a36c49e8f484d386743c9ec32214d4189352494f92ebf13b96",
+    "README.md": "4d1221512cf0edbafc5b61c922a23ee85f0f5618a04872d9db2a1f27562dfb23",
+    "transcript.md": "1785495980c3b9d0b4c064e2afaaac585f5786836d79fbb2fe97a7d582335093",
+    "contact-sheet.jpg": "eb92caa61b699e686b06e8cb70a90ad4f833828821e512f9c71eaa03df5489fe",
+    "verification.json": "0a311c67e70e82a7d0f7f507111b01c19c51d71b31309f693d6261c9da0b779d",
+    "spindle-screen-recording.srt": "b80130b74847ea8aa6a5d9fe96cbd885b6f82f496edec4ee44ccac987c784e2b"
+  }
+}

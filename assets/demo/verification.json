@@ -1,0 +1,20 @@
+{
+  "ok": true,
+  "file": "spindle-screen-recording.mp4",
+  "duration_seconds": 127.0,
+  "size_bytes": 3933772,
+  "width": 1920,
+  "height": 1080,
+  "fps": 30.0,
+  "video_codec": "h264",
+  "audio_codec": "aac",
+  "checks": {
+    "duration_within_limit": true,
+    "size_within_limit": true,
+    "resolution_matches": true,
+    "frame_rate_matches": true,
+    "video_codec_h264": true,
+    "audio_present": true,
+    "audio_codec_aac": true
+  }
+}

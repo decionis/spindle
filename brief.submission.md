@@ -1,189 +1,106 @@
-# Spindle - initial Devpost submission
+# Spindle — Devpost submission
 
-Draft v0.1 | 12 November 2026 | Kiroween 2026 | Proposed category: **Resurrection**
-
-**Current status:** design and execution documents are complete; application implementation is paused. The existing Go code is an unreviewed scaffold. This is an initial submission draft, not a claim of a working entry. Update the story from demonstrated behavior before submitting. The preparation notes after the project story are for the project owner.
+Updated 12 November 2026 from the implemented and verified project, including the terminal design alignment in PR #13. Submission materials and unresolved publication fields are tracked in [submission readiness](docs/submission-readiness.md).
 
 ## Project overview
 
-**Project name:** Spindle
+| Field | Copy |
+| --- | --- |
+| Project name | Spindle - IRC energy. Usenet memory. |
+| Tagline | Give developer conversations a second life: turn IRC discussions into lasting NNTP decisions, with optional Telegram replies. |
+| Category | Resurrection |
+| Cover headline | IRC energy. Usenet memory. |
+| Brand line | A second life for developer conversations. |
 
-**Tagline:** Give developer conversations a second life. Turn live IRC into portable NNTP decision threads, then pick them up on your phone.
-
-**Cover headline:** IRC energy. Usenet memory.
-
-**Brand line:** A second life for developer conversations.
-
-**Primary category:** Resurrection
-
-**Category rationale:** Spindle gives Usenet's article-and-thread model a new job: preserving the reasoning behind developer decisions. Live IRC supplies the conversation; NNTP supplies portable, linked articles; a modern phone bridge is intended to carry the same discussion beyond the terminal. The older model becomes useful through a deliberate action called **Resurrect**.
-
-IRC and NNTP still have active users. The category argument is the revival of an overlooked interaction model for a current problem. If the final build's strongest evidence is the terminal-to-phone integration, **Frankenstein** is the alternative: live chat, asynchronous articles, and mobile messaging joined through one thread identity. Choose one primary category for the final entry.
-
-**Cover image:** [cover.devpost.png](assets/submission/cover.devpost.png)
-
-**Image description:** Spindle's green and violet woven thread continues to an amber phone outline on a dark background. The headline reads “IRC energy. Usenet memory.” Below it: “A second life for developer conversations.”
+**Category rationale:** Spindle gives Usenet’s article-and-thread model a new role in developer collaboration. IRC supplies a live conversation; NNTP preserves a deliberate, human-authored decision and its sources. A modern terminal, browser workspace and Telegram bridge make that durable thread useful throughout the working day.
 
 ## Project story
 
 ### Inspiration
 
-The decision was made in chat. The reason disappeared into the scrollback.
+The decision was made in chat. Its reasoning disappeared into the scrollback.
 
-A teammate returns the next morning and asks why a retry works that way, why a migration was delayed, or why an incident workaround still exists. The conversation may be searchable, but someone still has to reconstruct the decision and its context.
+A teammate returns the next morning and asks why a retry works that way or why an incident workaround still exists. Finding the conversation is only the beginning: someone must reconstruct the conclusion and the context behind it.
 
-Spindle starts with a small audience: engineering teams and open-source maintainers who already spend much of their day in terminals. We want the useful part of a conversation to survive the moment it happened.
-
-Usenet offers a compelling building block: an article has an identity, and replies carry references to the discussion they belong to. Spindle brings that model into a modern developer workflow, alongside the immediacy of IRC.
+Spindle grew from that familiar developer experience. We wanted a small, deliberate action that preserves what a team decided, why it matters, and the conversation that led there. Usenet’s portable articles and explicit reply references offered a useful foundation alongside the immediacy of IRC.
 
 ### What it does
 
-Spindle is being designed as a terminal-first workspace with one defining action: **Resurrect**.
+Spindle is a terminal-first workspace with one defining action: **Resurrect**.
 
-The target workflow is deliberately short:
+1. **Talk it through.** Read and write messages in a live IRC room from the terminal or browser.
+2. **Keep the why.** Select 1–12 messages, write the decision in your own words, and save it as an NNTP article with the original conversation attached.
+3. **Pick up the thread.** Reply in the terminal or browser, or explicitly send that decision to a paired Telegram account. The reply returns to the same archived discussion.
 
-1. **Talk it through.** Discuss an issue in a live IRC room.
-2. **Keep the why.** Select the relevant messages, write the decision in your own words, and publish a private NNTP article with the original context attached.
-3. **Pick up the thread.** Send that selected decision to a paired phone chat, add a reply, and return to the same thread in the terminal.
+The demo follows a deploy worker that retries after an acknowledgement timeout. The team decides to reuse the original idempotency key and limit retries. Spindle keeps that conclusion beside the messages that explain it, and the next reply stays attached to the same decision.
 
-The proposed demo follows a deploy worker that retries after an acknowledgement timeout. The team agrees to reuse an idempotency key. A developer preserves that decision and its sources, then adds “Also test a delayed success receipt” from a phone. The intended result is one continuous discussion with its reasoning intact.
+The working interface includes first-use guidance, search, Markdown export, preserved drafts, keyboard editing and clear delivery states. The terminal shows rooms, live messages and decisions together at 120×36, with a single active pane at 80×24. Selected context remains visible while writing, and a pending send keeps the draft on screen.
 
-The design includes keyboard navigation, clear pending and confirmed states, readable exports, and an accessible browser companion. Optional media-to-ASCII previews and read-only terminal recordings would keep supporting evidence beside the decision. These are planned capabilities; the final submission will include only those verified in the working build.
+### How we built it
 
-### How we are building it
+A Go gateway coordinates the protocol adapters and serves both the Bubble Tea terminal client and an embedded HTML/CSS/JavaScript browser workspace. SQLite records source messages, outgoing operations and delivery receipts; a local cache keeps confirmed conversations readable offline.
 
-The selected core is **Go with Bubble Tea**. Go fits the project's network adapters, concurrent connections, and straightforward command-line distribution. A browser companion handles onboarding and reading on smaller screens.
+IRC server message IDs become the provenance of the decision. NNTP Message-ID and References preserve the article and reply identities. Each archive operation is persisted before its network side effect. After an uncertain response, the gateway checks the intended article before retrying; changed content under an existing operation ID is rejected.
 
-One personal gateway coordinates IRCv3, a private NNTP service, a planned SQLite cache and outbox, and the first proposed phone transport, Telegram Bot API. The gateway preserves message identities across these surfaces. A retried save retains its operation ID; an article is shown as saved only after NNTP confirmation or verification. A phone delivery has its own receipt and can fail without erasing a saved decision.
+The Telegram bridge uses explicit account pairing, destination confirmation and per-thread delivery receipts. Incoming updates are journaled before processing and keep a stable identity across replay or restart. Hosted access adds HTTPS, owner sign-in and scoped phone sessions. The local demo includes an explicitly labeled phone simulator so the core journey can be tried without an external account.
 
-Work completed so far includes the product brief, a 19-page design document, brand assets, interface mockups, protocol contracts, media and handoff designs, a phased implementation plan, and prepared Kiro project configuration. An exploratory Go scaffold exists, but its interoperability and acceptance criteria remain unverified.
+Development used Kiro for the recorded initial implementation work and Codex for subsequent review, reliability improvements, UI alignment and verification. The repository retains the specifications, steering, accepted code and repeatable tests.
 
-### Challenges identified so far
+### Challenges we ran into
 
-The central challenge is preserving meaning across systems with different ideas of a message. IRC has live messages and server receipts. NNTP has articles and reference chains. A phone provider has its own accounts, chat IDs, and delivery updates.
+**A lost acknowledgement is not proof of failure.** We needed to distinguish queued work, an uncertain post, a confirmed archive write and a separate chat announcement. Persisting the complete operation and checking its article identity made retries recoverable without presenting unconfirmed work as saved.
 
-The design therefore treats identity, acknowledgement, and retries as product behavior. An uncertain network response must not quietly create a duplicate decision. A display name must not become proof of identity. A delayed phone reply must remain attached to its original thread.
+**Context must outlive the visible chat window.** Sources and confirmed chat receipts originally depended too much on the short live view. They now persist independently, while terminal decision drafts retain their own selected source snapshots across eviction and restart.
 
-Another challenge is restraint. The original idea could grow into a general messenger, file-sharing system, and video platform. The submission plan prioritizes a single useful journey: conversation, decision, continuation. Media features follow only after that journey works reliably.
+**Cross-surface replies need an exact destination.** Telegram display names cannot establish identity, and an ordinary message should not silently choose a thread. Explicit pairing and provider receipt mappings connect each accepted reply to its original decision.
+
+**Terminal layout is part of correctness.** Bounds tests alone did not reveal every visual problem. Running the actual binary at both supported sizes exposed hidden source context, wrapped controls and pending-state issues. Real PTY captures now complement the keyboard and recovery tests.
 
 ### Accomplishments we are proud of
 
-We have turned a broad combination of old protocols into a focused product concept with a specific audience and a clear central action.
+The central journey is working and repeatable. The terminal verification creates one decision from three sources, adds two replies, exports it, and preserves the workspace through a gateway restart. The browser suite covers fourteen journeys, including onboarding, responsive layouts, hosted sessions, focus recovery and accessibility checks.
 
-The design connects the terminal, website, and phone through a consistent visual language: living green for conversation, violet for memory, and amber for continuation. It also specifies the less visible details that determine trust: original sources, preserved drafts, delivery status, keyboard access, and recoverable failures.
+Spindle also passes an authenticated round trip against independent Ergo and INN2 servers. A separate NNTP reader can retrieve the article and its source identities. In the observed live Telegram test, a reply in Telegram Desktop returned to the correct NNTP thread and produced an attributed IRC announcement; the handoff was then revoked.
 
-These are design accomplishments. End-to-end operation, real mobile delivery, user outcomes, and meaningful Kiro development evidence are still to be demonstrated.
+The result is a coherent way to keep the useful part of a conversation, with an inspectable identity and a readable export.
 
 ### What we learned
 
-IRC history and durable decisions solve different problems. Keeping a log does not automatically preserve a team's conclusion or make its reasoning easy to reuse.
+Preserving a conversation and preserving a decision serve different needs. The developer’s conclusion gives the thread a purpose; the original messages make its reasoning inspectable later.
 
-A useful revival also needs more than a retro appearance. Spindle's strongest idea is applying NNTP's portable article model to something developers do today. The value will come from how naturally people can preserve and continue a discussion.
+We also learned to test through independent implementations and real interfaces. INN2 exposed a header-folding issue that the local fixture accepted. Terminal captures exposed presentation failures that simple size assertions missed. Those checks made the implementation stronger and the demonstration more credible.
 
-The planning process also made the evidence requirement concrete: prepared Kiro files describe an intended workflow; real Kiro sessions, accepted changes, and observed checks must show how that workflow helped build the application.
+### What’s next for Spindle
 
-### What's next for Spindle
+The next validation steps are a physical-phone run, a manual assistive-technology review, and a small study with developers completing the core journey. We want to observe whether they can find a decision, inspect its sources and add a useful reply without help.
 
-First, validate the IRC and NNTP round trip against independent servers. Then complete decision saving, source provenance, reply threading, restart recovery, and the terminal interface. After that, implement and verify one opt-in phone handoff with an actual provider account.
+Further work includes source-retention controls and an archive index that can grow beyond the full local cache. The immediate release work is to finish the public demonstration and submission materials around the working core.
 
-We plan to test the core journey with a small group of developers and observe whether they can find the decision, understand its sources, and add a reply without help. Media previews and terminal sharing remain secondary to that result.
+## How Kiro was used
 
-The aim is simple: make the next developer's question easier to answer because the previous conversation left something useful behind.
+The recorded Kiro implementation work connected the project’s specifications to concrete code and tests. The clearest example was the resurrection boundary: the original source-derived identity was insufficient for a persist-before-send operation with changed-payload rejection. Kiro added the SQLite reservation flow and tests for repeated saves, conflicts and an unavailable archive.
 
-## Kiro use - draft evidence section
+The development record also attributes the Bubble Tea v2 paste build fix, the missing terminal search handler and an independent NNTP reader test to Kiro. The root `.kiro/` directory retains the requirements, design, task plan and steering used to frame that work. Its verification hook remains prepared and disabled; no executed-hook or Crew contribution is claimed.
 
-**Not yet ready for the final submission.** No executed Kiro session is documented in the current project status. The specs, steering files, and disabled verification hook are prepared inputs. The design package and exploratory scaffold were prepared with Codex; they must not be attributed to Kiro.
+Codex subsequently reviewed and extended recovery, authenticated protocols, hosted sessions, Telegram, archive synchronization and the terminal experience. [The Kiro development record](docs/kiro-development.md) keeps the earlier contributions, current validation and attribution boundaries together.
 
-Use Kiro for substantive implementation work and replace this section with a factual account. A useful first example is an uncertain NNTP acknowledgement: define the expected behavior in a spec, implement or correct it, exercise the failure, and record what changed.
+## Built with
 
-For each real example, record:
+Go, Bubble Tea, SQLite, IRCv3, NNTP, HTML, CSS, JavaScript, Telegram Bot API, Kiro, Codex, Playwright, axe-core, GitHub Actions.
 
-| Evidence | What to capture |
+## Links and media
+
+| Item | Location |
 | --- | --- |
-| Context | Date, Kiro version and surface, and the concrete development task |
-| Spec | Requirement and design decision that shaped the accepted implementation |
-| Steering | A persistent instruction and an observed effect on the work |
-| Hook | An actual invocation, its output, and the work it automated |
-| Result | Accepted code change, meaningful check, observed result, and limitation |
+| Project page | [Spindle on Devpost](https://devpost.com/software/spindle-irc-energy-usenet-memory) |
+| Code and setup | [decionis/spindle](https://github.com/decionis/spindle) — currently private; publication tracked separately |
+| Getting started | [README](README.md#quickstart) |
+| Cover | [Devpost cover PNG](assets/submission/cover.devpost.png) — original concept artwork |
+| Working terminal | [120×36 capture](assets/screenshots/terminal-120x36.png) |
+| Narrow decision editor | [80×24 capture](assets/screenshots/terminal-compose-80x24.png) |
+| Capture provenance | [Screenshot notes and test report](assets/screenshots/README.md) |
+| Captured terminal demo | [2:07 screen recording](assets/demo/spindle-screen-recording.mp4) · [captions and provenance](assets/demo/README.md) |
+| Competition recording plan | [2:40 script](docs/demo-script.md) |
+| Required fields and evidence | [Submission readiness](docs/submission-readiness.md) |
 
-A finished paragraph should explain the problem, which Kiro capability helped, what was accepted or corrected, and how the result was checked. Use additional capabilities only where they contribute to the build. Do not invent sessions, screenshots, time savings, or test results.
-
-## Built with - provisional
-
-**Selected:** Go, Bubble Tea, IRCv3, NNTP, HTML, CSS, JavaScript.
-
-**Planned and subject to verification:** SQLite, Telegram Bot API, Kiro. Add media libraries or other tools only if they are actually used in the submitted application. Kiro must become a demonstrated part of development before this can be an eligible working entry.
-
-## Demo outline - target 2 minutes 40 seconds
-
-This is a recording plan. Capture the working application after the relevant acceptance checks pass; the cover illustration and design mockups are not proof of functionality.
-
-| Time | Show | Point to communicate |
-| --- | --- | --- |
-| 0:00-0:15 | Spindle cover, then the deploy discussion | A useful decision is easy to lose in a moving conversation. |
-| 0:15-0:45 | Select sources and edit a decision in the terminal | The developer chooses what matters and writes the conclusion. |
-| 0:45-1:10 | Save, reopen the actual NNTP article, reveal original sources | The decision has durable identity and provenance. |
-| 1:10-1:40 | Send the selected thread to a paired phone, reply, return to the terminal | The same discussion continues across devices. |
-| 1:40-2:00 | Brief reconnect or retry example | A pending operation recovers without silently duplicating the decision. |
-| 2:00-2:25 | A real Kiro spec, accepted change, and check | Show one concrete way Kiro improved the build. |
-| 2:25-2:40 | Close on the preserved decision | A second life for developer conversations. |
-
-If a feature is incomplete, remove it from the demonstration and update the story. Never present the local phone simulator as a live provider integration. Optional ASCII or terminal-sharing footage can replace a short segment only if it improves the same story and works reliably.
-
-## Submission preparation - owner notes
-
-### Links and fields to complete
-
-| Field | Current value / next action |
-| --- | --- |
-| Public GitHub repository | Pending; publish the verified project with setup instructions, an open-source license, and root `.kiro/` material. |
-| Working application URL | Pending; provide a functioning judge-accessible entry point and clear terminal installation/run instructions. |
-| Public YouTube demo | Pending; record the actual application and keep the video under three minutes. |
-| Judge access | Add any test credentials to the private submission field, never this public document. |
-| Team and contributions | Add the actual contributors and their roles. |
-| Kiro write-up | Replace the evidence plan above with documented usage. |
-| Category | Resurrection proposed; reassess against the strongest demonstrated result. |
-| Bonus entries | None selected in this draft. |
-
-### Evidence that will strengthen the entry
-
-The five judging criteria are equally weighted at 20%. The following are **Spindle's proposed proof points**, not claims of results or extra competition requirements.
-
-| Criterion | Proof to collect |
-| --- | --- |
-| Potential Impact | Observe 3-5 target developers completing the journey; report task success, confusion, and candid feedback. |
-| Technological Implementation | Show meaningful Kiro use and a verified identity/retry boundary, with the actual change and check. |
-| Design | Demonstrate a coherent terminal-to-phone flow, preserved drafts, keyboard access, and understandable failure states. |
-| Innovation / Idea | Demonstrate real NNTP portability and deliberate IRC provenance; explain the distinction from ordinary chat history and existing threaded chat tools. |
-| Presentation | Tell one clear story in the running product and keep every claim consistent with what judges can inspect. |
-
-### Release checks
-
-- [ ] Complete the applicable acceptance gates in [brief.implement.md](brief.implement.md), including independent protocol interoperability and the real phone round trip.
-- [ ] Update this story and the technology tags to match the tested application.
-- [ ] Replace planned Kiro evidence with actual usage and observed results.
-- [ ] Fill the repository, working-app, video, team, and judge-access fields.
-- [ ] Check naming availability, third-party asset permissions, and the project's license before publication.
-- [ ] Confirm eligibility and creation dates against the official rules; disclose incorporated pre-existing work.
-- [ ] Keep judge access available through the judging period and verify the final entry before the deadline.
-
-**Deadline checked on 12 November 2026:** 4 December 2026 at 14:00 PST, or **23:00 Europe/Stockholm**. The announced judging period ends 29 January 2027. Recheck the official pages before submission.
-
-## Cover package and design references
-
-- [Upload PNG](assets/submission/cover.devpost.png): 1800 x 1200 pixels, 3:2, under Devpost's 5 MB limit.
-- [Editable SVG](assets/submission/cover.devpost.svg): vector shapes and live text.
-- [Cover PDF](assets/submission/cover.devpost.pdf): one vector page for a presentation or submission packet.
-- [Cover notes](assets/submission/README.md): colors, typography, image description, and usage.
-- [Full design source](brief.design.md): D01-D03 for product/category, D04-D06 for identity and architecture, D07-D09 for interfaces, D10-D11 for optional media, D12-D14 for brand and accessibility, D16 for evidence.
-- [Implementation status](docs/implementation-status.md): authority for what has and has not been demonstrated.
-
-The cover is original brand artwork illustrating the concept. It is not a screenshot, official competition artwork, or evidence that the application has shipped.
-
-## Sources
-
-Checked 12 November 2026.
-
-- [Kiroween official rules](https://kiroween.devpost.com/rules): category definitions, eligibility, judging criteria, dates, and submission requirements.
-- [Kiroween submission overview](https://kiroween.devpost.com/): required materials and Kiro write-up guidance.
-- [Devpost submission steps](https://help.devpost.com/article/126-know-your-submission-steps): project fields; JPG, PNG, or GIF thumbnail under 5 MB; recommended 3:2 ratio.
+The project story and Kiro write-up were saved together in the public About field. Tagline, technology tags, repository link and both terminal screenshots were also saved and verified. The video field remains empty until a real YouTube upload exists. Keep the readiness notes outside the public story.
