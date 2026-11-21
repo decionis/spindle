@@ -185,3 +185,11 @@ Same surface and setup, on branch `codex/kiro-t9`.
 | 14 | T9 | Attach a recording from the TUI. `GET /api/recordings` lists unattached recordings with the scan stored at upload. Ctrl+R in the decision or reply editor lists, plays privately and attaches only after confirmation; with possible secrets it needs `a` then Enter. Saved threads show a recording card that `m` plays. 21 TUI tests and 4 web tests failed first. The PTY journey records `printf hello-recording` with `spindle record`, attaches it at 80x24 ASCII and checks the card at 120x36 color. | Re-ran `-race` on tui, web, media and workspace, `go vet ./...`, and the PTY journey (PASS). Looked at the 80x24 confirm screen and the 120x36 card capture. | `8b72e8c` |
 
 Limits Kiro reported: recordings uploaded before this change have no stored scan and are not listed; the PTY journey covers only the no-secrets path, so the `a` then Enter path is covered by unit tests only.
+
+## Record: T10 (21 November 2026, night)
+
+Same surface and setup, on branch `codex/kiro-t10`.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 15 | T10 | Browser attach dialog and player. Frames are built with `createElement` and `textContent` only. With possible secrets, Attach needs a ticked "I reviewed these positions". Buttons are at least 44x44 px with a polite status line, and reduced motion turns off autoplay. All 11 new Playwright tests failed first. Kiro then fixed three of its own tests (reduced motion, the 2x status text, keyboard focus) without changing the code. | Full browser suite 29 of 29 with installed Chrome. Checked that `recording.js` uses no `innerHTML`. | `ce7f44a` |
