@@ -175,3 +175,13 @@ Same surface and setup, on branch `codex/kiro-t8`.
 | 13 | T8 | `spindle record` and `spindle play`. Raw mode is restored on every exit path, Ctrl+] stops without being recorded, resizes are recorded, the upload prints secret hits as positions only, and an unreachable gateway keeps the file at mode 0600. `play` draws only `screen.Frame` spans. An end-to-end test records `printf hello` under a real PTY, uploads it to the real handler and plays it back. Tests failed to build before the code. | `go vet ./...`, `GOOS=windows go build ./...`, and `-race` on `cmd/spindle` and `internal/termshare`. Found `go.mod` left untidy, which would have failed the release workflow's `go mod tidy -diff`; fixed in a separate commit. | `86f785d`, `64fa1a9` (mine) |
 
 Not run: `spindle record` on a real Windows machine. Only `GOOS=windows` vet and build were checked.
+
+## Record: T9 (21 November 2026, night)
+
+Same surface and setup, on branch `codex/kiro-t9`.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 14 | T9 | Attach a recording from the TUI. `GET /api/recordings` lists unattached recordings with the scan stored at upload. Ctrl+R in the decision or reply editor lists, plays privately and attaches only after confirmation; with possible secrets it needs `a` then Enter. Saved threads show a recording card that `m` plays. 21 TUI tests and 4 web tests failed first. The PTY journey records `printf hello-recording` with `spindle record`, attaches it at 80x24 ASCII and checks the card at 120x36 color. | Re-ran `-race` on tui, web, media and workspace, `go vet ./...`, and the PTY journey (PASS). Looked at the 80x24 confirm screen and the 120x36 card capture. | `8b72e8c` |
+
+Limits Kiro reported: recordings uploaded before this change have no stored scan and are not listed; the PTY journey covers only the no-secrets path, so the `a` then Enter path is covered by unit tests only.
