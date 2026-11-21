@@ -152,7 +152,17 @@ func ConnectIRCWithOptions(ctx context.Context, endpoint, nick string, options I
 	go c.read()
 	for _, line := range []string{"CAP LS 302", "NICK " + nick, "USER " + nick + " 0 * :Spindle client"} {
 		if err := c.write(line); err != nil {
-			c.Close()
+			// The reader may already have rejected the server (for example,
+			// missing capabilities) and closed the connection under us. Its
+			// reason is the useful one; a closed-socket write error is not.
+			c.Close() // waits for the reader to finish
+			select {
+			case reason := <-c.ready:
+				if reason != nil {
+					return nil, reason
+				}
+			default:
+			}
 			return nil, err
 		}
 	}
