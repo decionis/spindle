@@ -184,6 +184,9 @@ CREATE TABLE IF NOT EXISTS source_messages (
 			}
 		}
 	}
+	if _, err = db.Exec(archiveSchema); err != nil {
+		return err
+	}
 	_, err = db.Exec(`UPDATE deliveries SET workspace_id = COALESCE(
     (SELECT workspace_id FROM operations WHERE operations.id=deliveries.operation_id LIMIT 1), '')
 WHERE workspace_id=''`)

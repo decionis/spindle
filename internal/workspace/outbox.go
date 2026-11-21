@@ -372,8 +372,14 @@ func (w *Workspace) cacheConfirmed(a domain.Article, ticket string) error {
 			}
 		}
 	}
-	if err := domain.SaveJSON(w.config.Cache, next); err != nil {
+	if err := w.saveArchiveLocked(context.Background(), []domain.Article{a}, w.data.Archive); err != nil {
 		return err
+	}
+	if ticket != "" {
+		if err := w.saveCache(next); err != nil {
+			w.data.Articles = next.Articles // the article itself is stored
+			return err
+		}
 	}
 	w.data, w.nntpOnline = next, true
 	w.notifyLocked()

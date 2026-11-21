@@ -98,7 +98,7 @@ func (w *Workspace) Forget(ctx context.Context, rootID string) (ForgetResult, er
 	}
 	// Persist the hidden list first. If deleting bytes fails afterwards, the
 	// decision is still gone from view and the error is reported.
-	if err := domain.SaveJSON(w.config.Cache, next); err != nil {
+	if err := w.saveCache(next); err != nil {
 		return ForgetResult{}, err
 	}
 	w.data = next
@@ -135,7 +135,7 @@ func (w *Workspace) Restore(rootID string) error {
 	}
 	next := w.data
 	next.Hidden = slices.Delete(slices.Clone(w.data.Hidden), i, i+1)
-	if err := domain.SaveJSON(w.config.Cache, next); err != nil {
+	if err := w.saveCache(next); err != nil {
 		return err
 	}
 	w.data = next
@@ -167,7 +167,7 @@ func (w *Workspace) SetSourceRetention(ctx context.Context, days int) (Retention
 	w.mu.Lock()
 	next := w.data
 	next.SourceRetentionDays = days
-	err := domain.SaveJSON(w.config.Cache, next)
+	err := w.saveCache(next)
 	if err == nil {
 		w.data = next
 		w.lastRetention = time.Time{}
@@ -235,7 +235,7 @@ func (w *Workspace) applyRetention(ctx context.Context, now time.Time) (int, err
 	if len(kept) != len(w.data.Messages) {
 		next := w.data
 		next.Messages = kept
-		if err := domain.SaveJSON(w.config.Cache, next); err != nil {
+		if err := w.saveCache(next); err != nil {
 			return removed, err
 		}
 		w.data = next

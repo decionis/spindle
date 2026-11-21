@@ -43,7 +43,7 @@ type ArchiveSync struct {
 type cache struct {
 	Archive  ArchiveSync      `json:"archive_sync"`
 	Messages []domain.Message `json:"messages"`
-	Articles []domain.Article `json:"articles"`
+	Articles []domain.Article `json:"articles,omitempty"` // legacy; now in SQLite
 	Handoffs []domain.Handoff `json:"handoffs"`
 	// Hidden lists decision Message-IDs removed from this workspace. The
 	// articles stay on the NNTP server, so they are kept here as a list
@@ -73,13 +73,15 @@ type Snapshot struct {
 }
 
 type Workspace struct {
-	mu                    sync.Mutex
-	op                    sync.Mutex
-	config                Config
-	data                  cache
-	db                    *store.Store
-	media                 *media.Service
-	lastRetention         time.Time
+	mu            sync.Mutex
+	op            sync.Mutex
+	config        Config
+	data          cache
+	db            *store.Store
+	media         *media.Service
+	lastRetention time.Time
+	// failArchiveWrite is a test hook that makes the next archive write fail.
+	failArchiveWrite      func() error
 	irc                   *wire.IRCClient
 	news                  wire.NNTP
 	ircOnline, nntpOnline bool
@@ -125,6 +127,10 @@ func Open(parent context.Context, cfg Config) (*Workspace, error) {
 	if err := domain.LoadJSON(cfg.Cache, &w.data); err != nil {
 		_ = db.Close()
 		return nil, err
+	}
+	if err := w.loadArchive(parent); err != nil {
+		_ = db.Close()
+		return nil, fmt.Errorf("open archive cache: %w", err)
 	}
 	// Upgrade the retained cache into the durable source/receipt journal.
 	for i, m := range w.data.Messages {
@@ -288,7 +294,7 @@ func (w *Workspace) ingest(m domain.Message) {
 	if len(next.Messages) > 200 {
 		next.Messages = next.Messages[len(next.Messages)-200:]
 	}
-	if err := domain.SaveJSON(w.config.Cache, next); err != nil {
+	if err := w.saveCache(next); err != nil {
 		w.notice = "Live receipt could not be cached: " + err.Error()
 		w.notifyLocked()
 		return
@@ -356,7 +362,7 @@ func (w *Workspace) refresh(ctx context.Context) error {
 				next.Articles = append(next.Articles, a)
 			}
 		}
-		if err = domain.SaveJSON(w.config.Cache, next); err != nil {
+		if err = w.saveArchiveLocked(ctx, page.Articles, sync); err != nil {
 			w.notice = "Archive read succeeded, but local persistence failed. Cursor retained for retry."
 			w.notifyLocked()
 			return err
@@ -381,11 +387,9 @@ func (w *Workspace) RescanArchive(ctx context.Context) error {
 	w.op.Lock()
 	defer w.op.Unlock()
 	w.mu.Lock()
-	next := w.data
-	next.Archive = ArchiveSync{}
-	err := domain.SaveJSON(w.config.Cache, next)
+	err := w.saveArchiveLocked(ctx, nil, ArchiveSync{})
 	if err == nil {
-		w.data = next
+		w.data.Archive = ArchiveSync{}
 	}
 	w.mu.Unlock()
 	if err != nil {
@@ -461,7 +465,7 @@ func (w *Workspace) Handoff(rootID string) (domain.Handoff, error) {
 	if len(next.Handoffs) > 100 {
 		next.Handoffs = next.Handoffs[len(next.Handoffs)-100:]
 	}
-	if err := domain.SaveJSON(w.config.Cache, next); err != nil {
+	if err := w.saveCache(next); err != nil {
 		return h, err
 	}
 	w.data = next
@@ -511,7 +515,7 @@ func (w *Workspace) Revoke(ticket string) error {
 	if !found {
 		return errors.New("handoff not found")
 	}
-	if err := domain.SaveJSON(w.config.Cache, next); err != nil {
+	if err := w.saveCache(next); err != nil {
 		return err
 	}
 	w.data = next
