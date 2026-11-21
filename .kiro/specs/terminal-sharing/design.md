@@ -45,7 +45,7 @@ Notes for later tasks:
 - During T1 the corpus test had a bug: it searched for C1 controls as the bytes `\x9b` and `\x9f`, which also match inside valid UTF-8 (the emoji in `wide_combining`). It now searches for the runes U+009B and so on. This fixed a false failure and made no check weaker.
 - Frames cover the visible screen only. Scrollback is not exposed.
 - Block cutting (T3a): `x/vt` drops a combining mark that arrives in a different `Write` call from its base letter, so the adapter collects output and hands the emulator blocks of about 32 KiB. A block is cut at the last grapheme cluster boundary (`rivo/uniseg`) at or before 32 KiB, and never inside a UTF-8 sequence or an open escape sequence (CSI, OSC, DCS and other strings). If no such boundary exists, the bytes stay pending; if pending would pass 128 KiB, it is flushed anyway, which can split a cluster or sequence but keeps memory bounded. Cut points depend only on the bytes, so chunking cannot change the frame. `Close` needs `Emulator.InputPipe()` to return an `*io.PipeWriter`, and a test fails if a library upgrade changes that.
-- Known limit: `x/vt` takes about 7 s for `CSI 33333333 b` (repeat last character), and `go test -fuzz` flagged it as a hang (input `"0\x9b33333333b"`, five renders, over 30 s). It is not caused by the adapter. Not fixed in T3a; a later task should bound the repeat count before the emulator sees it.
+- Known limit (fixed in T3b): `x/vt` took about 7 s for `CSI 33333333 b` (input `"0\x9b33333333b"`). The adapter now clamps CSI parameters. Repetition cost is not limited in the adapter, because that would drop output; see Limits below.
 
 ## Data flow
 
@@ -70,6 +70,42 @@ These are design defaults. Measure them before claiming them.
 | Viewers per share | 5 |
 | Viewer link lifetime | 30 minutes, one use |
 | Viewer queue | 32 frames |
+| CSI numeric parameter | 30,000 (`MaxCols*MaxRows`), clamped before the emulator |
+| Render deadline | 10 s for a recording at upload (T7); a live share is stopped when rendering is more than 2 s behind (T12) |
+
+### Escape-sequence cost limits (T3b)
+
+A few bytes can make `x/vt` do a lot of work, and in Stage B the gateway renders live streams itself. The adapter (`internal/termshare/screen/clamp.go`) filters bytes before they reach the emulator. The filter follows the emulator's own parser states (7-bit and 8-bit C1 introducers, UTF-8 sequences, string bodies), keeps its state across `Write` calls, and so gives the same result for any chunking.
+
+**Parameter clamp.** Every numeric parameter of a CSI sequence, in 7-bit (`ESC [`) and 8-bit (`0x9b`) form, is clamped to at most `MaxCols*MaxRows` = 30,000. This covers repeat, cursor move, insert, delete, erase, scroll and tab counts. Nothing on a 300x100 screen needs a larger count, and a test compares frames for every counted operation at 99,999,999 and at 30,000. Text in OSC, DCS, SOS, PM and APC strings is not touched, and neither is a `0x9b` byte inside a UTF-8 sequence. Empty parameters stay empty, and leading zeros are dropped (`005` becomes `5`).
+
+**No output is dropped.** The screen package never discards or rewrites input except for the clamp above. An earlier T3b draft added a per-byte work budget that removed line feeds when output was dense. Review showed it corrupts ordinary output: `seq 1 100000` written to an 80x24 screen in one call ended with rows starting at 99936 and merged numbers, because line feeds were dropped. The budget is removed. `TestSeqOutputIsNotDropped` writes that output and requires the last 23 numbers on consecutive rows (it uses 10,000 lines under the race detector, to stay within the time limit) and `TestFilterDropsNothing` requires the filter to return every byte unchanged when no parameter is oversized.
+
+**Remaining linear cost.** After the clamp, each operation costs time proportional to the screen size, and the emulator does about 0.13 ms per scroll at 300x100. Only the clamp bounds the cost of one sequence; the cost of a whole input still grows with its length, and a few bytes can repeat an operation (`ESC c` is 2 bytes). Measured on darwin/arm64, go1.26.4, 300x100, best of 3 (`SCREEN_COSTS=1 go test -run TestReportCosts -v ./internal/termshare/screen`; a 3 s cap is marked "gave up"):
+
+| Input | Cost |
+|---|---|
+| `CSI 33333333 b` (8-bit or 7-bit) | 2 ms (was about 7 s before the clamp) |
+| `CSI 30000 b` x 1000 (9 KB) | over 3 s (gave up) |
+| `CSI 65535 b` x 100 (900 B) | 1.2 s |
+| `ESC c` and `ESC # 8` x 100,000 (500 KB) | over 3 s (gave up) |
+| 100,000 line feeds in a full-screen scroll region (200 KB) | over 3 s (gave up) |
+| 100,000 reverse index at the top (200 KB) | over 3 s (gave up) |
+| `CSI ?1049 h/l` x 100,000 (1.6 MB) | over 3 s (gave up) |
+| `CSI 2 J`, `CSI 3 J` x 100,000 (800 KB) | over 3 s (gave up) |
+| insert/delete line x 50,000 (500 KB) | 0.56 s |
+| wide characters (1.5 MB) | 0.80 s |
+| 200,000 SGR sequences with 12 parameters (5.6 MB) | 0.24 s |
+| OSC, DCS and APC strings of 2 MiB | 27 to 33 ms |
+
+Strings and plain text are cheap; repeated scrolls, resets and erases are not. A 2 MiB recording made only of line feeds would take minutes to render. The limit therefore sits where the work is done, not in the filter.
+
+**Design: deadline-bounded rendering (T7, T12; not implemented in T3c).**
+- Every render of a recording or a live stream runs with a deadline in a bounded worker, like the image previews in `internal/media`. The worker can be abandoned and its screen discarded; there is no partial frame.
+- On upload (T7), the recording is rendered once under a 10 s deadline. If it does not finish, the upload is refused with "This recording is too heavy to play back; record a shorter or quieter session."
+- A live share (T12) whose rendering falls behind the incoming stream by more than 2 s is stopped. The reason is shown to the owner and to the viewers.
+
+Not changed by T3b/T3c: scrollback size (setting it to 1 line made no measurable difference), DCS and OSC payload handling inside `x/vt`, and any cost that scales with the screen size you configure. The costs above are for the maximum 300x100 screen; smaller screens are cheaper per operation.
 
 ## Failure states (D14)
 

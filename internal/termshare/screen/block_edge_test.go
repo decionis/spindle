@@ -97,3 +97,81 @@ func TestCutPointAvoidsEscapeAndStaysBounded(t *testing.T) {
 		}
 	}
 }
+
+// TestCutPointEightBitIntroducers: an 8-bit CSI (and the other C1 introducers)
+// that spans the block edge keeps the cut before it, as the 7-bit form does.
+func TestCutPointEightBitIntroducers(t *testing.T) {
+	for name, intro := range map[string]string{
+		"CSI 0x9b": "\x9b31m", "OSC 0x9d": "\x9d0;title\x07", "DCS 0x90": "\x90q#0\x9c",
+		"SOS 0x98": "\x98x\x9c", "PM 0x9e": "\x9ex\x9c", "APC 0x9f": "\x9fx\x9c",
+	} {
+		in := []byte(strings.Repeat("a", flushBlock-2) + intro + strings.Repeat("b", flushBlock+10))
+		if n := cutPoint(in); n != flushBlock-2 {
+			t.Errorf("%s at the edge: cut at %d, want %d (before the introducer)", name, n, flushBlock-2)
+		}
+		// The 7-bit form behaves the same.
+		in7 := []byte(strings.Repeat("a", flushBlock-2) + "\x1b[31m" + strings.Repeat("b", flushBlock+10))
+		if n := cutPoint(in7); n != flushBlock-2 {
+			t.Errorf("7-bit CSI at the edge: cut at %d, want %d", n, flushBlock-2)
+		}
+	}
+	// An 8-bit CSI ends at its final byte: a cut after it is allowed.
+	in := []byte(strings.Repeat("a", flushBlock-4) + "\x9b31m" + strings.Repeat("b", flushBlock+10))
+	if n := cutPoint(in); n != flushBlock {
+		t.Errorf("cut after a complete 8-bit CSI: got %d, want %d", n, flushBlock)
+	}
+	// 0x9b inside a UTF-8 sequence (U+201B is E2 80 9B) is not a CSI.
+	in = []byte(strings.Repeat("a", flushBlock-3) + "\u201b" + strings.Repeat("b", flushBlock+10))
+	if n := cutPoint(in); n != flushBlock {
+		t.Errorf("U+201B at the edge: cut at %d, want %d (0x9b is a continuation byte, not CSI)", n, flushBlock)
+	}
+	// The same bytes after a lone lead byte are still consumed as the rune.
+	for _, s := range []string{"\xe2\x80\x9b", "\xc3\x9b", "\xf0\x9f\x9b\x9b"} {
+		var e escState
+		for i := 0; i < len(s); i++ {
+			e = e.next(s[i])
+		}
+		if e != escGround {
+			t.Errorf("%+q leaves the tracker in state %d, want ground", s, e)
+		}
+	}
+	// A stray 0x9b is CSI, and a stray 0x9c ends a string.
+	var e escState
+	for _, c := range []byte("x\x9b3") {
+		e = e.next(c)
+	}
+	if e != escCSI {
+		t.Errorf("stray 0x9b: state %d, want escCSI", e)
+	}
+	e = escGround
+	for _, c := range []byte("\x9dabc\x9c") {
+		e = e.next(c)
+	}
+	if e != escGround {
+		t.Errorf("OSC closed by 0x9c: state %d, want ground", e)
+	}
+}
+
+// An 8-bit CSI split across the block edge renders the same as one call and
+// as 1-byte calls.
+func TestEightBitCSIOnBlockEdge(t *testing.T) {
+	in := []byte(strings.Repeat("\r", flushBlock-2) + "\x9b31mR" + strings.Repeat("\r", 2*flushBlock))
+	whole := newCharm(20, 3)
+	defer whole.(io.Closer).Close()
+	whole.Write(in)
+	bytewise := newCharm(20, 3)
+	defer bytewise.(io.Closer).Close()
+	for i := range in {
+		bytewise.Write(in[i : i+1])
+	}
+	a, b := whole.Frame(), bytewise.Frame()
+	if !reflect.DeepEqual(a, b) {
+		t.Errorf("renders differ: %q vs %q", a.Text(), b.Text())
+	}
+	if c := a.Lines[0].Text(); !strings.HasPrefix(c, "R") {
+		t.Errorf("first line %q, want it to start with R", c)
+	}
+	if len(a.Lines[0]) == 0 || a.Lines[0][0].FG.Kind != Color16 {
+		t.Errorf("8-bit CSI 31m was not applied: %+v", a.Lines[0])
+	}
+}

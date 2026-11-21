@@ -9,11 +9,14 @@ Kiro CLI command used so far: `kiro-cli chat --v3 --no-interactive --trust-tools
 - [x] T1 Emulator decision. Build the testdata corpus. Write `screen` with both candidate emulators behind the interface, and run the corpus test on both. Keep the one that passes with fewer exceptions, and record the result in design.md. Proof: corpus test (S8).
 - [x] T2 `cast` reader and writer with bounds. Proof: input events rejected, oversize and non-monotonic files rejected, round trip of a valid file (S3, S4).
 - [x] T3 Fuzz target for `screen.Write`, run for 60 s in the session. No panic, and nothing outside the allowlist in any frame (S8).
-- [ ] T3a Follow-up from the T3 review. (1) The 32 KiB flush blocks are cut at fixed byte offsets, so a combining mark that lands exactly on a block edge is still dropped, now deterministically. Cut blocks at a grapheme boundary instead (`github.com/rivo/uniseg` is already a dependency), with a test that puts an accent at byte 32767. (2) `charmScreen.Close` relies on `Emulator.InputPipe()` being an `*io.PipeWriter`. Add a test that fails if that ever stops being true, so a library upgrade cannot silently bring the race back.
+- [x] T3a Follow-up from the T3 review. (1) The 32 KiB flush blocks are cut at fixed byte offsets, so a combining mark that lands exactly on a block edge is still dropped, now deterministically. Cut blocks at a grapheme boundary instead (`github.com/rivo/uniseg` is already a dependency), with a test that puts an accent at byte 32767. (2) `charmScreen.Close` relies on `Emulator.InputPipe()` being an `*io.PipeWriter`. Add a test that fails if that ever stops being true, so a library upgrade cannot silently bring the race back.
+- [x] T3b Bound costly escape sequences found by the T3a fuzz run: clamp CSI parameters to 30,000 (7-bit and 8-bit), restore the regression input, track 8-bit C1 introducers at block edges.
+- [x] T3c Review fix for T3b: remove the work budget that dropped line feeds (`TestSeqOutputIsNotDropped`), keep the cost sweep out of the normal and race runs, and record how linear cost is bounded (deadlines in T7 and T12).
 - [ ] T4 `record` on Unix with a fake clock: indicator text, 5-minute and 2 MiB stops with the reason, no environment in the file, typed input absent (S1-S4). Windows returns the S12 error.
 - [ ] T5 `scan` with one test per pattern. Reports time and line only (S6).
 - [ ] T6 Workspace storage and envelope: private asset, envelope fields, required caption, NNTP round trip, export text, delete keeps the envelope (S5, S7, S10, S11). Image validation unchanged.
 - [ ] T7 HTTP routes: upload (owner only, bounded) and frames (S5, S8). Tests include the HTML-injection case and the hosted-mode auth case.
+  - Acceptance: on upload the recording is rendered once, in a bounded worker, under a 10 s deadline. A recording that does not finish is refused with "This recording is too heavy to play back; record a shorter or quieter session." Test: a 2 MiB recording of only line feeds is refused within about 10 s and nothing is stored; a normal recording is accepted.
 - [ ] T8 CLI `spindle record` and `spindle play` (S1, S2, S9, S12).
 - [ ] T9 TUI attach flow: list, private play, scan hits, explicit confirm, recording card in the thread. Add PTY journey steps to `scripts/test-terminal.py` (S6, S9).
 - [ ] T10 Browser player and attach flow, plus a Playwright journey: play, pause, seek, text-only view, no injected elements, keyboard reachable, 44 px targets (S6, S8, S9).
@@ -22,6 +25,7 @@ Kiro CLI command used so far: `kiro-cli chat --v3 --no-interactive --trust-tools
 ## Stage B (only after T11)
 
 - [ ] T12 `hub` with a bounded queue per viewer, skip-to-latest, and Stop within 1 s (S13, S16).
+  - Acceptance: a live share whose rendering falls behind the incoming stream by more than 2 s is stopped, in a bounded worker with a deadline. The reason is shown to the owner and to the viewers. Test: a fast stream of line feeds stops the share with that reason, and a normal stream does not.
 - [ ] T13 Share routes and one-use viewer links, reusing the device-link code in `internal/access`: 5 viewers, 30-minute expiry, refusal reasons (S14, S18).
 - [ ] T14 Publisher CLI `spindle share` with audience count, elapsed time and Stop (S13).
 - [ ] T15 Viewer page and reconnect labelled "joined at mm:ss" (S15, S17).
