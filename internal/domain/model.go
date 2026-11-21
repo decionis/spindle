@@ -38,7 +38,12 @@ type Message struct {
 }
 
 // MediaRef keeps an attachment identifiable when its private bytes are unavailable.
+// MediaRef is the envelope of an attachment. Kind is empty for images, which
+// keeps their JSON, and so their payload hash, identical to older releases.
+// Terminal recordings use the same envelope with Kind, DurationMS, Cols and
+// Rows set; AltText holds the required one-line caption.
 type MediaRef struct {
+	Kind     string `json:"kind,omitempty"`
 	AssetID  string `json:"asset_id"`
 	Hash     string `json:"hash"`
 	MIMEType string `json:"mime_type"`
@@ -50,6 +55,14 @@ type MediaRef struct {
 	Bytes    int64  `json:"bytes"`
 	Width    int    `json:"width,omitempty"`
 	Height   int    `json:"height,omitempty"`
+
+	DurationMS int `json:"duration_ms,omitempty"`
+	Cols       int `json:"cols,omitempty"`
+	Rows       int `json:"rows,omitempty"`
+
+	// Unavailable is set only on copies handed to views and exports when the
+	// local bytes of a recording are gone. It is never stored or sent to NNTP.
+	Unavailable bool `json:"unavailable,omitempty"`
 }
 
 type Article struct {

@@ -42,6 +42,7 @@ func EncodeArticle(a domain.Article) []byte {
 		writeJSONHeader(&b, "X-Spindle-Source-Event", source)
 	}
 	for _, att := range a.Attachments {
+		att.Unavailable = false // a view flag, never part of the envelope
 		writeJSONHeader(&b, "X-Spindle-Attachment", att)
 	}
 	b.WriteString("\r\n")

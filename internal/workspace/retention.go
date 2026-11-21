@@ -41,18 +41,33 @@ func (w *Workspace) hiddenLocked(id string) bool {
 }
 
 // visibleArticlesLocked drops hidden decisions and every reply to them.
+// Recording envelopes whose local bytes are gone are marked Unavailable on
+// the copies returned here (S11); the stored articles are not edited.
 func (w *Workspace) visibleArticlesLocked() []domain.Article {
-	if len(w.data.Hidden) == 0 {
-		return w.data.Articles
-	}
 	visible := make([]domain.Article, 0, len(w.data.Articles))
 	for _, a := range w.data.Articles {
 		if w.hiddenLocked(a.ID) || (len(a.References) > 0 && w.hiddenLocked(a.References[0])) {
 			continue
 		}
-		visible = append(visible, a)
+		visible = append(visible, w.markRecordings(a))
 	}
 	return visible
+}
+
+func (w *Workspace) markRecordings(a domain.Article) domain.Article {
+	var copied bool
+	for i, ref := range a.Attachments {
+		if !ref.IsRecording() || w.media.Exists(ref.AssetID) {
+			continue
+		}
+		if !copied {
+			a.Attachments = slices.Clone(a.Attachments)
+			copied = true
+		}
+		ref.Unavailable = true
+		a.Attachments[i] = ref
+	}
+	return a
 }
 
 // Forget removes a decision thread from this workspace: it disappears from

@@ -14,7 +14,7 @@ Kiro CLI command used so far: `kiro-cli chat --v3 --no-interactive --trust-tools
 - [x] T3c Review fix for T3b: remove the work budget that dropped line feeds (`TestSeqOutputIsNotDropped`), keep the cost sweep out of the normal and race runs, and record how linear cost is bounded (deadlines in T7 and T12).
 - [x] T4 `record` on Unix with a fake clock: indicator text, 5-minute and 2 MiB stops with the reason, no environment in the file, typed input absent (S1-S4). Windows returns the S12 error.
 - [x] T5 `scan` with one test per pattern. Reports time and line only (S6).
-- [ ] T6 Workspace storage and envelope: private asset, envelope fields, required caption, NNTP round trip, export text, delete keeps the envelope (S5, S7, S10, S11). Image validation unchanged.
+- [x] T6 Workspace storage and envelope: private asset, envelope fields, required caption, NNTP round trip, export text, delete keeps the envelope (S5, S7, S10, S11). Image validation unchanged.
 - [ ] T7 HTTP routes: upload (owner only, bounded) and frames (S5, S8). Tests include the HTML-injection case and the hosted-mode auth case.
   - Acceptance: on upload the recording is rendered once, in a bounded worker, under a 10 s deadline. A recording that does not finish is refused with "This recording is too heavy to play back; record a shorter or quieter session." Test: a 2 MiB recording of only line feeds is refused within about 10 s and nothing is stored; a normal recording is accepted.
 - [ ] T8 CLI `spindle record` and `spindle play` (S1, S2, S9, S12).

@@ -107,6 +107,13 @@ Strings and plain text are cheap; repeated scrolls, resets and erases are not. A
 
 Not changed by T3b/T3c: scrollback size (setting it to 1 line made no measurable difference), DCS and OSC payload handling inside `x/vt`, and any cost that scales with the screen size you configure. The costs above are for the maximum 300x100 screen; smaller screens are cheaper per operation.
 
+## Workspace storage notes (T6)
+
+- `MediaRef.Kind` is empty for images, so image JSON and payload hashes are unchanged. Recordings use `Kind: "terminal-recording"`, MIME `application/x-asciicast`, and the alt text field as the required one-line caption.
+- Duration, size in cells and byte count come from the file read by `cast.Read`; the header size is used for Cols/Rows.
+- `Unavailable` is a view-only flag set on copies in snapshots, phone threads and export when a recording's bytes are gone. It is never stored or sent to NNTP.
+- Recordings are refused by the image preview and original paths (`media.ErrNotImage`).
+
 ## Failure states (D14)
 
 | State | What the person sees |
