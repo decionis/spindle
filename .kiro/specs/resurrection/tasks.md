@@ -21,7 +21,8 @@ Phase gates close only when both the code exit and the required evidence are obs
 - P6: Independent interoperability, fresh-start demos and user evaluation.
   - [x] Code exit: independent NNTP reader and loopback latency measured.
   - [x] Archive-scale and heap measurement recorded (R12), see `docs/implementation-status.md`.
-  - [ ] Evidence: a 3 to 5 developer study and clean-install time (R16).
+  - [x] R12 limits enforced and background catch-up fixed; R16 machine install time measured (`scripts/measure-install.sh`).
+  - [ ] Evidence: a 3 to 5 developer study, including the observed install time for a person (R16).
 - P7: Factual Kiro evidence and judge-ready materials.
   - [ ] Public repository, license on `master`, YouTube upload, judge access, entrant declarations, first-person Kiro record.
 

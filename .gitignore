@@ -11,3 +11,7 @@ coverage.out
 /node_modules/
 /test-results/
 /playwright-report/
+/dist/
+/deploy/judge/.env
+/deploy/judge/certs/
+/deploy/judge/internal-ca.key

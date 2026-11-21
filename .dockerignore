@@ -1,0 +1,11 @@
+.git
+.spindle
+bin
+dist
+work
+node_modules
+test-results
+playwright-report
+deploy/judge/.env
+deploy/judge/certs
+*.test

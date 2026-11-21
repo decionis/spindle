@@ -1,0 +1,104 @@
+# GoReleaser v2 configuration. Build locally without publishing:
+#   goreleaser release --snapshot --clean
+# A tag push (v*) runs .github/workflows/release.yml, which publishes the
+# GitHub release. Homebrew and Scoop are published only when their tokens
+# are set; otherwise those steps are skipped, not failed.
+version: 2
+
+project_name: spindle
+
+before:
+  hooks:
+    - go mod tidy -diff
+    - go test ./cmd/spindle ./internal/domain ./internal/wire
+
+builds:
+  - id: spindle
+    main: ./cmd/spindle
+    binary: spindle
+    env:
+      - CGO_ENABLED=0 # SQLite is pure Go (modernc.org/sqlite)
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{ .Version }} -X main.commit={{ .ShortCommit }} -X main.date={{ .Date }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - docs/install.md
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+nfpms:
+  - id: linux-packages
+    package_name: spindle
+    vendor: Decionis
+    homepage: https://github.com/decionis/spindle
+    maintainer: Decionis <noreply@github.com>
+    description: Turn useful IRC discussion into durable NNTP decisions, with an opt-in phone handoff.
+    license: Apache-2.0
+    formats: [deb, rpm, apk]
+    bindir: /usr/bin
+    contents:
+      - src: LICENSE
+        dst: /usr/share/doc/spindle/LICENSE
+
+homebrew_casks:
+  - name: spindle
+    repository:
+      owner: decionis
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    skip_upload: '{{ if isEnvSet "HOMEBREW_TAP_TOKEN" }}false{{ else }}true{{ end }}'
+    homepage: https://github.com/decionis/spindle
+    description: Turn useful IRC discussion into durable NNTP decisions
+    license: Apache-2.0
+    commit_author:
+      name: spindle-release
+      email: noreply@github.com
+    # The binaries are not notarized. Without this, macOS Gatekeeper blocks
+    # the first run of a cask-installed binary. Remove once signing is set up.
+    hooks:
+      post:
+        install: |
+          if OS.mac?
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/spindle"]
+          end
+
+scoops:
+  - name: spindle
+    repository:
+      owner: decionis
+      name: scoop-bucket
+      token: "{{ .Env.SCOOP_BUCKET_TOKEN }}"
+    skip_upload: '{{ if isEnvSet "SCOOP_BUCKET_TOKEN" }}false{{ else }}true{{ end }}'
+    homepage: https://github.com/decionis/spindle
+    description: Turn useful IRC discussion into durable NNTP decisions
+    license: Apache-2.0
+    commit_author:
+      name: spindle-release
+      email: noreply@github.com
+
+release:
+  github:
+    owner: decionis
+    name: spindle
+  draft: true # review the notes and assets, then publish by hand
+  prerelease: auto
+
+changelog:
+  use: github
+  filters:
+    exclude: ["^docs:", "^test:", "^wip"]
