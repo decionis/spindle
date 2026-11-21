@@ -74,14 +74,24 @@ homebrew_casks:
     commit_author:
       name: spindle-release
       email: noreply@github.com
+    # Homebrew 7 rejects `zap :not_required`, which GoReleaser writes when no
+    # zap is set, and deprecates Ruby `postflight` blocks in favour of
+    # declarative `postflight_steps`. Both are set explicitly here.
+    # zap only runs on `brew uninstall --zap`; it removes the workspace data.
+    zap:
+      trash:
+        - "~/Library/Application Support/spindle"
     # The binaries are not notarized. Without this, macOS Gatekeeper blocks
     # the first run of a cask-installed binary. Remove once signing is set up.
-    hooks:
-      post:
-        install: |
-          if OS.mac?
-            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/spindle"]
-          end
+    custom_block: |
+      postflight_steps do
+        on_macos do
+          run "/usr/bin/xattr",
+              args:         ["-dr", "com.apple.quarantine", "spindle"],
+              chdir:        ".",
+              must_succeed: false
+        end
+      end
 
 scoops:
   - name: spindle

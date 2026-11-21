@@ -45,6 +45,7 @@ jobs:
             dist/*.apk
             dist/checksums.txt
             dist/metadata.json
+            dist/homebrew/Casks/spindle.rb
 
   unix-install:
     needs: snapshot
@@ -90,6 +91,28 @@ jobs:
         run: docker compose -f deploy/judge/compose.yml logs --tail 80
       - if: always()
         run: docker compose -f deploy/judge/compose.yml down --volumes
+
+  homebrew-cask:
+    # Loads the generated cask in real Homebrew. v0.5.0 shipped a cask that
+    # Homebrew 7 rejected ("invalid 'zap' stanza"); this catches that class
+    # of break before a release. The snapshot cask points at a release that
+    # does not exist, so this checks the definition, not the download.
+    needs: snapshot
+    runs-on: macos-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - run: |
+          brew tap-new --no-git local/spindle-ci
+          tap="$(brew --repository local/spindle-ci)"
+          mkdir -p "$tap/Casks"
+          cp dist/homebrew/Casks/spindle.rb "$tap/Casks/spindle.rb"
+          brew trust --tap local/spindle-ci
+          brew info --cask local/spindle-ci/spindle
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
 
   deb-install:
     needs: snapshot
