@@ -157,3 +157,11 @@ Same surface and setup, on branch `codex/kiro-t6`.
 | 11 | T6 | Recordings stored privately next to images and carried as an NNTP envelope (kind, hash, size, duration, cells, caption), never the bytes. Image envelopes stay byte-identical, so old image payload hashes do not change. Recordings are refused by image preview and download. Tests were written first; the first run failed to build. One test then caught an export rounding slip (12.5 s shown as `0:13`). | `go test -race ./...`, `go vet ./...`, and the 3 image browser journeys. | `cab774b` |
 
 Kiro said it could not add the recording to the Ergo/INN2 interop test, because Docker is not on this machine. Its independent-reader test runs against the in-repo lab server.
+
+## Record: T7 (21 November 2026, night)
+
+Same surface and setup, on branch `codex/kiro-t7`.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 12 | T7 | Upload and frame routes for recordings. Upload renders once in the existing two-worker pool under a 10 s deadline before storing; a too-heavy recording is refused with 422 and nothing is stored. Frames come only from `screen.Frame`. Eight tests failed first with 405 or 404. Kiro noted that "2 MiB of only line feeds" cannot fit the file cap, because JSON doubles each `\n`, and used about 1 million line feeds instead. | `-race` on web, media and workspace; `go vet ./...`. | `f1fac66` |
