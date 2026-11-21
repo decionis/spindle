@@ -15,6 +15,14 @@ func (w *Workspace) AddAttachment(ctx context.Context, reader io.Reader, filenam
 	return w.media.Import(ctx, reader, filename, alt, "workspace-owner:"+w.config.WorkspaceID, origin, mime)
 }
 
+// AddRecording stores a terminal recording privately. The whole file is read
+// (at most cast.MaxFileBytes) and validated by the cast reader before anything
+// is written. Its duration, size and hash come from the file. The caption must
+// be one line. Recordings never pass through image decoding.
+func (w *Workspace) AddRecording(ctx context.Context, reader io.Reader, caption string) (domain.MediaRef, error) {
+	return w.media.ImportRecording(ctx, reader, caption, "workspace-owner:"+w.config.WorkspaceID)
+}
+
 // AttachmentIDs resolves only assets imported by this workspace. Client JSON
 // cannot inject an arbitrary fetch URL, author, content hash or access scope.
 func (w *Workspace) AttachmentIDs(ids []string) ([]domain.MediaRef, error) {
@@ -85,7 +93,20 @@ func attachmentExport(a domain.Article) string {
 	for _, ref := range a.Attachments {
 		// Captions and integrity remain useful without exposing a locator or
 		// causing a Markdown viewer to automatically fetch private content.
+		if ref.IsRecording() {
+			note := "terminal recording kept in the workspace"
+			if ref.Unavailable {
+				note = "Terminal recording no longer available"
+			}
+			fmt.Fprintf(&out, "\nRecording: %s\n\n- Duration: %s\n- SHA-256: `%s`\n- %s\n", ref.AltText, formatDuration(ref.DurationMS), ref.Hash, note)
+			continue
+		}
 		fmt.Fprintf(&out, "\nAttachment: %s — %s\n\n- Type: %s; %d bytes; %d × %d pixels\n- SHA-256: `%s`\n- Scope: %s. Open the original from the authorized workspace.\n", ref.Filename, ref.AltText, ref.MIMEType, ref.Bytes, ref.Width, ref.Height, ref.Hash, ref.Scope)
 	}
 	return out.String()
+}
+
+func formatDuration(ms int) string {
+	seconds := ms / 1000
+	return fmt.Sprintf("%d:%02d", seconds/60, seconds%60)
 }

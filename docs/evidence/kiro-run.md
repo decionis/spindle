@@ -147,3 +147,13 @@ Same surface and setup, on branch `codex/kiro-t5`.
 | 10 | T5a | Added `screen.New` and `Close()` on the `Screen` interface, and removed the shortcut. | `-race` on all of `internal/termshare`, `go vet ./...`, and `gitleaks dir` on the whole tree: no leaks. | `02c07be` |
 
 Known limits Kiro reported and left documented: a secret longer than about 2 KiB that is split across events can be missed; a token wrapped across screen rows is found only in the raw scan; two secrets of one rule within 500 ms show as one hit.
+
+## Record: T6 (21 November 2026, evening)
+
+Same surface and setup, on branch `codex/kiro-t6`.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 11 | T6 | Recordings stored privately next to images and carried as an NNTP envelope (kind, hash, size, duration, cells, caption), never the bytes. Image envelopes stay byte-identical, so old image payload hashes do not change. Recordings are refused by image preview and download. Tests were written first; the first run failed to build. One test then caught an export rounding slip (12.5 s shown as `0:13`). | `go test -race ./...`, `go vet ./...`, and the 3 image browser journeys. | `cab774b` |
+
+Kiro said it could not add the recording to the Ergo/INN2 interop test, because Docker is not on this machine. Its independent-reader test runs against the in-repo lab server.

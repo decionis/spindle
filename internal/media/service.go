@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"image"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -18,9 +19,11 @@ import (
 	"time"
 
 	"spindle.local/spindle/internal/domain"
+	"spindle.local/spindle/internal/termshare/cast"
 )
 
 var ErrBusy = errors.New("two image jobs are already running; try again shortly")
+var ErrNotImage = errors.New("a terminal recording is not an image and has no image preview")
 var ErrUnavailable = errors.New("attachment unavailable here; its caption and hash are still saved")
 
 const renderBudget = 2 * time.Second
@@ -127,38 +130,107 @@ func (s *Service) Import(ctx context.Context, reader io.Reader, filename, alt, a
 		if err := ctx.Err(); err != nil {
 			return asset{}, err
 		}
-		if s.root == "" {
-			s.mu.Lock()
-			s.assets[id] = asset{ref, append([]byte(nil), data...)}
-			s.mu.Unlock()
-		} else {
-			path := filepath.Join(s.root, id+".bin")
-			f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
-			if err != nil {
-				return asset{}, err
-			}
-			_, err = f.Write(data)
-			if err == nil {
-				err = f.Sync()
-			}
-			closeErr := f.Close()
-			if err == nil {
-				err = closeErr
-			}
-			if err == nil {
-				err = ctx.Err()
-			}
-			if err == nil {
-				err = domain.SaveJSON(filepath.Join(s.root, id+".json"), ref)
-			}
-			if err != nil {
-				_ = os.Remove(path)
-				return asset{}, err
-			}
+		if err := s.persist(ctx, ref, data); err != nil {
+			return asset{}, err
 		}
 		return asset{Ref: ref}, nil
 	})
 	return value.Ref, err
+}
+
+// ImportRecording validates a whole asciicast file with the cast reader and
+// stores it privately like an image: same hashing, locator and scope. The
+// duration, size in cells and byte count come from the file, never from the
+// caller. The bytes never reach an image decoder. Nothing is stored when the
+// file or the caption is rejected.
+func (s *Service) ImportRecording(ctx context.Context, reader io.Reader, caption, author string) (domain.MediaRef, error) {
+	if err := domain.ValidateText(caption, 240, false); err != nil {
+		return domain.MediaRef{}, errors.New("a recording needs a one-line caption of at most 240 bytes")
+	}
+	value, err := s.job(ctx, func(ctx context.Context) (asset, error) {
+		data, err := io.ReadAll(io.LimitReader(contextReader{ctx, reader}, cast.MaxFileBytes+1))
+		if err != nil {
+			return asset{}, err
+		}
+		if len(data) > cast.MaxFileBytes {
+			return asset{}, &cast.LimitError{Limit: cast.LimitBytes}
+		}
+		file, err := cast.Read(bytes.NewReader(data))
+		if err != nil {
+			return asset{}, fmt.Errorf("not a valid terminal recording: %w", err)
+		}
+		var last float64
+		for _, e := range file.Events {
+			last = math.Max(last, e.Time)
+		}
+		sum := sha256.Sum256(data)
+		id := domain.NewID()
+		ref := domain.MediaRef{Kind: domain.KindTerminalRecording, AssetID: id, Hash: hex.EncodeToString(sum[:]), MIMEType: domain.RecordingMIMEType, Bytes: int64(len(data)), DurationMS: int(math.Round(last * 1000)), Cols: file.Header.Width, Rows: file.Header.Height, Filename: "terminal-recording.cast", AltText: caption, AuthorID: author, Scope: "private", Locator: "spindle://" + s.namespace + "/" + id}
+		if err := domain.ValidateMediaRef(ref); err != nil {
+			return asset{}, err
+		}
+		if err := ctx.Err(); err != nil {
+			return asset{}, err
+		}
+		if err := s.persist(ctx, ref, data); err != nil {
+			return asset{}, err
+		}
+		return asset{Ref: ref}, nil
+	})
+	return value.Ref, err
+}
+
+// Exists reports whether the bytes and metadata of an asset are stored here.
+func (s *Service) Exists(id string) bool {
+	if _, err := s.Ref(id); err != nil {
+		return false
+	}
+	if s.root == "" {
+		return true
+	}
+	f, err := os.OpenInRoot(s.root, id+".bin")
+	if err != nil {
+		return false
+	}
+	_ = f.Close()
+	return true
+}
+
+// persist stores the bytes and metadata of a validated reference under the
+// private asset root, or in memory for an ephemeral workspace. Images and
+// recordings share it, so both get the same file modes and cleanup.
+func (s *Service) persist(ctx context.Context, ref domain.MediaRef, data []byte) error {
+	id := ref.AssetID
+	if s.root == "" {
+		s.mu.Lock()
+		s.assets[id] = asset{ref, append([]byte(nil), data...)}
+		s.mu.Unlock()
+	} else {
+		path := filepath.Join(s.root, id+".bin")
+		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if err != nil {
+			return err
+		}
+		_, err = f.Write(data)
+		if err == nil {
+			err = f.Sync()
+		}
+		closeErr := f.Close()
+		if err == nil {
+			err = closeErr
+		}
+		if err == nil {
+			err = ctx.Err()
+		}
+		if err == nil {
+			err = domain.SaveJSON(filepath.Join(s.root, id+".json"), ref)
+		}
+		if err != nil {
+			_ = os.Remove(path)
+			return err
+		}
+	}
+	return nil
 }
 
 // Delete removes a locally stored asset's bytes and metadata. Deleting an
@@ -207,6 +279,9 @@ func (s *Service) Ref(id string) (domain.MediaRef, error) {
 }
 
 func (s *Service) bytes(ctx context.Context, ref domain.MediaRef) ([]byte, error) {
+	if ref.IsRecording() {
+		return nil, ErrNotImage
+	}
 	if err := domain.ValidateMediaRef(ref); err != nil {
 		return nil, err
 	}
@@ -279,6 +354,9 @@ func (s *Service) Original(ctx context.Context, ref domain.MediaRef) ([]byte, er
 }
 
 func (s *Service) Preview(ctx context.Context, ref domain.MediaRef, options Options) ([]byte, error) {
+	if ref.IsRecording() {
+		return nil, ErrNotImage
+	}
 	if err := domain.ValidateMediaRef(ref); err != nil {
 		return nil, err
 	}
