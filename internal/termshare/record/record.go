@@ -108,6 +108,9 @@ func mss(d time.Duration) string {
 	return fmt.Sprintf("%d:%02d", s/60, s%60)
 }
 
+// Size is a terminal size in cells.
+type Size struct{ Cols, Rows int }
+
 // Config describes one recording.
 type Config struct {
 	// Command and Args name the program to run. An empty Command runs the
@@ -127,6 +130,11 @@ type Config struct {
 	Display io.Writer
 	// Output receives the asciicast file. Required.
 	Output io.Writer
+	// Resize, if set, delivers window size changes. Each valid size (within
+	// the cast limits) is applied to the command's terminal and recorded as
+	// an "r" event (S3). Invalid sizes are ignored. The caller owns the
+	// channel; Record does not close it and stops reading when it returns.
+	Resize <-chan Size
 	// Clock defaults to the real clock.
 	Clock Clock
 	// Status, if set, is called at the start and at least once per second.
