@@ -1,0 +1,2 @@
+dir  file.sh  plain
+red.txt

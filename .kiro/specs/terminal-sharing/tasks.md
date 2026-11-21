@@ -6,9 +6,10 @@ Kiro CLI command used so far: `kiro-cli chat --v3 --no-interactive --trust-tools
 
 ## Stage A
 
-- [ ] T1 Emulator decision. Build the testdata corpus. Write `screen` with both candidate emulators behind the interface, and run the corpus test on both. Keep the one that passes with fewer exceptions, and record the result in design.md. Proof: corpus test (S8).
-- [ ] T2 `cast` reader and writer with bounds. Proof: input events rejected, oversize and non-monotonic files rejected, round trip of a valid file (S3, S4).
-- [ ] T3 Fuzz target for `screen.Write`, run for 60 s in the session. No panic, and nothing outside the allowlist in any frame (S8).
+- [x] T1 Emulator decision. Build the testdata corpus. Write `screen` with both candidate emulators behind the interface, and run the corpus test on both. Keep the one that passes with fewer exceptions, and record the result in design.md. Proof: corpus test (S8).
+- [x] T2 `cast` reader and writer with bounds. Proof: input events rejected, oversize and non-monotonic files rejected, round trip of a valid file (S3, S4).
+- [x] T3 Fuzz target for `screen.Write`, run for 60 s in the session. No panic, and nothing outside the allowlist in any frame (S8).
+- [ ] T3a Follow-up from the T3 review. (1) The 32 KiB flush blocks are cut at fixed byte offsets, so a combining mark that lands exactly on a block edge is still dropped, now deterministically. Cut blocks at a grapheme boundary instead (`github.com/rivo/uniseg` is already a dependency), with a test that puts an accent at byte 32767. (2) `charmScreen.Close` relies on `Emulator.InputPipe()` being an `*io.PipeWriter`. Add a test that fails if that ever stops being true, so a library upgrade cannot silently bring the race back.
 - [ ] T4 `record` on Unix with a fake clock: indicator text, 5-minute and 2 MiB stops with the reason, no environment in the file, typed input absent (S1-S4). Windows returns the S12 error.
 - [ ] T5 `scan` with one test per pattern. Reports time and line only (S6).
 - [ ] T6 Workspace storage and envelope: private asset, envelope fields, required caption, NNTP round trip, export text, delete keeps the envelope (S5, S7, S10, S11). Image validation unchanged.

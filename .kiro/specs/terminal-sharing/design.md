@@ -25,6 +25,26 @@ Do not hand-write an emulator. Evaluate two maintained Go options against the sa
 
 The corpus lives in `internal/termshare/screen/testdata/` and must include: colored `ls` output, a `vim`-style alternate screen, cursor movement and line clearing, UTF-8 wide characters and combining marks, OSC 52 clipboard, OSC 8 hyperlink, OSC 0/2 title, DCS and Sixel, Kitty graphics, bracketed-paste and mouse mode toggles, device status queries, and a 1 MiB random-byte fuzz seed. Pass condition: the frame text is correct, and nothing outside the allowlist appears in any `Frame`.
 
+### Result (T1)
+
+Both candidates were built behind `screen.Screen` and run against the same corpus: 17 cases (`.in` bytes, `.txt` expected text, generated 1 MiB random seed with fixed seed 20261121 fed in uneven chunks) plus attribute and resize tests. Frames are checked by `Frame.Validate` (allowlisted attributes, valid colors, printable UTF-8 only, no ESC or C0/C1) and, for named cases, for leaked payload strings.
+
+| | `charmbracelet/x/vt` v0.1.0 | `hinshun/vt10x` v0.0.0-20220301184237-5011da428d02 |
+|---|---|---|
+| 17 corpus cases (ls colors, alt screen enter/exit, cursor and clear, wide and combining, OSC 52, OSC 8, OSC 0/1/2, DCS, Sixel, Kitty, iTerm2, mode toggles, device queries, bell, malformed escape, SGR) | pass | pass |
+| 1 MiB random seed, no panic, nothing outside allowlist | pass | pass |
+| Resize (grow, clamp, 0x0) | pass | pass |
+| Attributes and colors | pass | **fail**: SGR 2 (faint) is not tracked, so faint is lost; bold turns color 4 into 12 (bold-as-bright); 24-bit colors below 256 are indistinguishable from palette colors |
+
+Chosen: `charmbracelet/x/vt`. It passes every case, and vt10x loses faint and alters colors, which S8 lists as required attributes. `vt10x` and its dependency were removed. No allowlist check was weakened.
+
+Notes for later tasks:
+
+- `x/vt` answers device queries by writing to an `io.Pipe`. With no reader, `Write` blocks forever on the first query. The adapter reads and discards that pipe in a goroutine, so no reply leaves the emulator. Call `Close()` on the concrete adapter to stop it. The `Screen` interface is unchanged.
+- The adapter's span builder replaces any non-printable rune with a space, as a second barrier behind `Validate`.
+- During T1 the corpus test had a bug: it searched for C1 controls as the bytes `\x9b` and `\x9f`, which also match inside valid UTF-8 (the emoji in `wide_combining`). It now searches for the runes U+009B and so on. This fixed a false failure and made no check weaker.
+- Frames cover the visible screen only. Scrollback is not exposed.
+
 ## Data flow
 
 Recording: command → PTY → `record` copies to the user's terminal and to `cast` (output and resize only) → finished file → `POST /api/recordings` → private asset.
