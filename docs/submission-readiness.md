@@ -11,7 +11,7 @@ Checked **12 November 2026**. This is the owner’s preparation record; the publ
 | Category | Resurrection |
 | Story, tagline and technology tags | Saved and verified on the Devpost project page, including first-person challenges, the Kiro report and feedback, and 14 technology tags; [submission source](../brief.submission.md) |
 | Source repository | [decionis/spindle](https://github.com/decionis/spindle), currently **private** |
-| Open-source license | No LICENSE file or detected GitHub license; the earlier README named MIT as a plan |
+| Open-source license | Apache License 2.0 in `LICENSE` (the unmodified text from apache.org). GitHub detection is unchecked until the change is merged |
 | Public app / judge access | No public deployment URL is recorded; local terminal/browser setup is documented |
 | Screen recording / YouTube demo | [Terminal demo and Kiro report](../assets/demo/spindle-screen-recording.mp4), 2:27 with captions; the required YouTube field remains empty |
 | Kiro write-up | [First-person report](kiro-development.md) on KiroCrew, agents, context, specs and steering; saved in the public story and judge-facing technology-requirement answer |
@@ -47,7 +47,8 @@ The user confirmed that no phone, study or Kiro execution results are recorded y
 
 ## Remaining submission materials
 
-- [ ] Choose and add the intended open-source license, then make the verified repository public.
+- [x] Add the Apache 2.0 `LICENSE`.
+- [ ] Confirm GitHub detects the license, then make the verified repository public.
 - [ ] Supply a judge-accessible working-app route and any necessary private access instructions.
 - [x] Capture the working terminal journey as a captioned screen recording, including simulator continuation and draft recovery. [Recording and provenance](../assets/demo/README.md).
 - [x] Save the first-person Kiro capabilities report, challenges and feedback; verify the judge-facing Kiro answer and capture the written report for the video.
