@@ -110,6 +110,8 @@ go vet ./...
 bash scripts/demo.sh --headless
 ```
 
+A gitleaks secret scan (full history and working tree, redacted) runs in CI via `.github/workflows/secrets.yml`; run it locally with `gitleaks git --redact .` and `gitleaks dir --redact .`.
+
 | Coverage | Evidence |
 | --- | --- |
 | Protocol and storage | Real loopback IRC/NNTP journeys, immutable retries, restart recovery, source provenance and reply identity |
