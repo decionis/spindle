@@ -16,8 +16,10 @@ Scope rule: only Kiro work counts. Changes made with Codex, KiroCrew sub-agents 
 - `kiro` and `kiro-cli` are **not on the PATH**. No separate Kiro IDE app was found in `/Applications`.
 - `~/.kiro/` holds Kiro Crew agent definitions and four session folders. Their contents were not inspected.
 
-- Later on 21 November the Kiro CLI was installed with the vendor script from `https://cli.kiro.dev/install`, run with `--no-modify-path`. `~/.local/bin/kiro-cli --version` reports **kiro-cli 3.5.0**. The directory `~/.local/bin` is not on the PATH, so call it by full path or add it yourself. `kiro-cli whoami` reports **Not logged in**.
-- Next human step: run `~/.local/bin/kiro-cli login` and finish the browser sign-in. Nothing in steps 2 to 4 can run before that.
+- Later on 21 November the Kiro CLI was installed with the vendor script from `https://cli.kiro.dev/install`, run with `--no-modify-path`. `~/.local/bin/kiro-cli --version` reports **kiro-cli 3.5.0**. The directory `~/.local/bin` is not on the PATH, so call it by full path or add it yourself. `kiro-cli whoami` now reports a signed-in GitHub account.
+- **Hook run, 21 November 2026 (Kiro CLI 3.5.0, `--v3 --no-interactive`):** `Stop` is a valid trigger name. A temporary probe file with hooks on `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop` logged all five. `Stop` fired once, after the last answer. The default no-interactive engine did not fire hooks. Use `--v3`.
+- The Go checks then ran from a hook fired by Kiro. The command in `verify-go.json`, wrapped to write its output to a file, exited with `EXIT=0` and `ok` for all 14 test packages. All results were cached, so the checks passed but did not rerun the tests. The wrapper was a temporary second hook file, since removed. `verify-go.json` was disabled during that run to avoid a double run. It is now `enabled: true`.
+- The agent task in that session only read `go.mod`. No spec task or code review ran, so steps 3 and 6 are still open.
 
 The Kiro Crew line above records an installed Kiro Crew version only. It is not a Kiro IDE or CLI version, and it is not evidence that a Kiro spec, steering file or hook ran. Report the surface exactly as observed, for example "Kiro Crew 0.12.2", and do not relabel it as Kiro IDE.
 
@@ -38,7 +40,7 @@ Use the task the submission draft already suggests: an **uncertain NNTP acknowle
 
 ## 4. Run the hook for real
 
-The tracked hook `.kiro/hooks/verify-go.json` is `enabled: false`.
+The tracked hook `.kiro/hooks/verify-go.json` is now `enabled: true` (first fired 21 November 2026, see step 1). It only fires on the v3 engine.
 
 1. Check the hook schema and trigger names for your installed version: [Kiro hooks](https://kiro.dev/docs/hooks/), or run `kiro-cli` in the project and type `/guide`, then ask which trigger names hooks accept. The file uses trigger `Stop`. I could not confirm that name from the docs, so verify it. CLI 3.x loads standalone files from `.kiro/hooks/` when a session starts.
 2. Enable the hook in Kiro. Do this in a branch, not on `master`.

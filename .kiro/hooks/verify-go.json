@@ -3,8 +3,8 @@
   "hooks": [
     {
       "name": "Verify the Go phase before handoff",
-      "description": "Prepared configuration. Disabled during the documentation phase; verify and enable in the installed Kiro version when implementation resumes.",
-      "enabled": false,
+      "description": "Runs Go tests and vet when the agent finishes a turn.",
+      "enabled": true,
       "trigger": "Stop",
       "timeout": 60,
       "action": {
