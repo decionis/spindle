@@ -19,7 +19,11 @@ func mediaRoutes(mux *http.ServeMux, w *workspace.Workspace, g *guard) {
 		// leave the two image workers occupied by a stalled upload indefinitely.
 		controller := http.NewResponseController(rw)
 		_ = controller.SetReadDeadline(time.Now().Add(2 * time.Second))
-		defer controller.SetReadDeadline(time.Time{})
+		// Keep the deadline after the handler returns. On an early error, such
+		// as all image workers being busy, net/http drains the unread body
+		// before it sends the reply. Clearing the deadline here let a stalled
+		// upload hold that reply and its connection open with no limit. The
+		// server sets a fresh deadline for the next request on the connection.
 		r.Body = http.MaxBytesReader(rw, r.Body, domain.MaxMediaBytes)
 		ref, err := w.AddAttachment(r.Context(), r.Body, r.URL.Query().Get("filename"), r.URL.Query().Get("alt"), g.config.PublicURL, r.Header.Get("Content-Type"))
 		if err != nil {

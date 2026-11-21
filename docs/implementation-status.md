@@ -1,5 +1,37 @@
 # Implementation status
 
+## Current summary (21 November 2026)
+
+This table is the current state. Sections below the "Historical phase records" banner were written during the first phase pass on 12 November and are superseded where they disagree with the sections above that banner. The full phase review is in [P0-P7 review](p0-p7-review.md).
+
+| Phase | Code exit | Evidence still open |
+| --- | --- | --- |
+| P0 Design baseline | Met | None |
+| P1 Protocol foundation | Met: SASL, AUTHINFO, verified TLS, SQLite, reconnect backoff (PR #18), Ergo 2.19.1 and INN2 2.7.1 round trip | Met: Kiro CLI found and fixed the R10 transport-error gap, see [Kiro evidence](evidence/kiro-run.md) |
+| P2 Resurrection and replies | Met: operation IDs, payload hash, lost-ACK verification, restart recovery, export | Kiro correctness session on P2 with a finding and fix: not yet. Kiro's P2 review found no defect |
+| P3 Terminal and browser | Met: 80x24 and 120x36 PTY, 17 browser journeys, axe audits, 44 px targets | Walkthrough by another person; manual screen-reader review |
+| P4 Mobile handoff | Met on Telegram Desktop with pairing, dedup and revocation | Physical phone; sanitized provider receipts |
+| P5 Media and sharing | Media met, including the stalled-upload test (R14). Sharing (D11) cut on purpose | None required |
+| P6 Validation | Interoperability, independent reader, loopback latency and archive-scale heap met | Developer study; install time and keyboard completion unmeasured |
+| P7 Judge-ready | README, demo script, 2:27 recording | Public repo, YouTube upload, judge access, entrant declarations |
+
+## Archive scale and stalled uploads (21 November 2026)
+
+**Archive scale (R12).** `go test -v -run TestMeasure_ArchiveScale ./internal/measure` on darwin/arm64, 8 CPUs, Go 1.26.4, loopback lab fixtures, one run each. Heap is Go `HeapAlloc` after a forced GC in the test process. It includes the lab servers, so it overstates the gateway. It is not process RSS.
+
+| Articles | First page | Full sync | Restart from cache | Heap |
+| --- | --- | --- | --- | --- |
+| 1,000 | 26 ms | 299 ms | 37 ms | 3.0 MiB |
+| 2,500 | 33 ms | 1,110 ms | 24 ms | 4.1 MiB |
+| 5,000 | 37 ms | 2,922 ms | 36 ms | 8.1 MiB |
+| 10,000 | 42 ms | 8,529 ms | 62 ms | 10.8 MiB |
+
+The first page and restart stay flat. Full sync grows faster than linearly: 2x the articles costs about 2.6x to 2.9x the time. A CPU profile at 10,000 articles puts about 12% of samples in `domain.SaveJSON` during refresh, which suggests the JSON cache is rewritten on every 64-article page. This is a lead, not a measured cause. No limit is set yet. The test defaults to 1,000 and 5,000 so CI stays quick.
+
+**Stalled uploads (R14).** New test `TestStalledImageUploadsDoNotBlockChatOrDecisions` opens three uploads that never send a body. That is one more than the two image workers. Chat, decision saving and `/api/state` must answer within 1 s, and each upload must end by itself.
+
+The test failed first. The third upload got `ErrBusy` at once, but the handler's deferred `SetReadDeadline(time.Time{})` cleared the 2 s read deadline. `net/http` then drained the unread body before replying, so the 429 never arrived and the connection stayed open. The fix in `internal/web/media.go` keeps the deadline. With it, the busy upload gets a 429 at about 2 s, the other two get 504, and chat and saving were not delayed. The test fails on the old code and passes with `-race` on the new code. This defect was found by that test in a Kiro Crew session, not by Kiro CLI.
+
 ## Revision 1 gap closure
 
 The supplied revision report was checked against the implementation. Structured network/event/account identities, durable attachment envelopes and private image previews now work through storage, NNTP, APIs, TUI and browser. The mobile view separates live chat, decision list and the selected thread. Pairing shows waiting/confirmation/expiry, and unread messages have a NO_COLOR text marker.
@@ -89,11 +121,17 @@ Initial verification attempts ran out of local disk space; after clearing genera
 - User studies, independent accessibility review and submission materials are not complete.
 
 
+---
+
+# Historical phase records (12 November 2026)
+
+The sections below record the first pass over each phase. Statements such as "JSON files", "no SASL", "P3 gaps" and "simulator only" were true then and are superseded by the sections above. They are kept as a record of what was tested at the time.
+
 ## Documentation baseline (P0)
 
 Design and execution package complete. All D01–D17 sections authored; brand assets, diagrams, and PDF present.
 
-## Protocol boundary work (P1 — in progress)
+## Protocol boundary work (P1, historical)
 
 ### What was done in this session (12 November 2026)
 
@@ -127,7 +165,7 @@ Run: `go test ./internal/wire/... -v -timeout 30s` — all 5 tests pass in ~1 s.
 - No TLS verification test for remote endpoints (Dial enforces TLS for non-loopback; not covered by a test).
 - Lab fixture tests only — independent Ergo + INN2 round-trip not yet demonstrated.
 
-## Decision resurrection (P2 — in progress, 12 November 2026)
+## Decision resurrection (P2, historical)
 
 ### What was done
 
@@ -166,7 +204,7 @@ Run: `go test ./internal/wire/... -v -timeout 30s` — all 5 tests pass in ~1 s.
 - Resolved by the Codex review above: recovery runs on Open and while the gateway remains open.
 - WAL and foreign-key pragmas are now verified against the actual driver. Checkpoint/load tuning remains unmeasured.
 
-## Terminal and browser experience (P3 — in progress, 12 November 2026)
+## Terminal and browser experience (P3, historical)
 
 ### What was done
 
@@ -199,7 +237,7 @@ Run: `go test ./internal/wire/... -v -timeout 30s` — all 5 tests pass in ~1 s.
 - Browser focus and journey coverage added with Playwright; see current verification results.
 - Browser checks cover primary control bounds at 390, 768, 1280 and 1440 px; independent accessibility review remains open.
 
-## Mobile handoff — simulator path (P4 — in progress, 12 November 2026)
+## Mobile handoff, simulator path (P4, historical)
 
 ### What was done
 
@@ -221,7 +259,7 @@ All tests use the labeled LOCAL SIMULATOR path (`origin: "phone-simulator"`). Te
 - Telegram Bot API: pairing, long polling, webhook, update deduplication
 - Unrelated-chat and wrong-thread filtering for provider updates
 
-## Media renderer (P5 partial; sharing remains unimplemented, 12 November 2026)
+## Media renderer (P5, historical)
 
 **14 tests added** (`internal/media/media_test.go`, all pass):
 
@@ -239,7 +277,7 @@ All tests use the labeled LOCAL SIMULATOR path (`origin: "phone-simulator"`). Te
 
 Terminal sharing (asciicast) not implemented — out of competition-critical path scope.
 
-## P6 — Validation tooling (phase partial, 12 November 2026)
+## P6 validation tooling (historical)
 
 **5 measurement tests** (`internal/measure/measure_test.go`, all pass):
 
@@ -253,7 +291,7 @@ Terminal sharing (asciicast) not implemented — out of competition-critical pat
 
 P6 user study requires human participants — run separately before submission.
 
-## P7 — Submission materials (in progress)
+## P7 submission materials (historical)
 
 The current [README](../README.md), [Devpost story](../brief.submission.md), [first-person Kiro report](kiro-development.md), [recording guide](demo-script.md) and [screenshot gallery](../assets/screenshots/README.md) document the project and available evidence. `bash scripts/demo.sh --headless` remains the reproducible smoke rehearsal.
 

@@ -1,15 +1,29 @@
 # Tasks
 
-Phase gates remain open unless all required evidence is demonstrated. The 12 November Codex review adds focused P2/P3 improvements; see docs/implementation-status.md.
+Phase gates close only when both the code exit and the required evidence are observed. Each phase below is split in two. The 21 November 2026 review ([P0-P7 review](../../../docs/p0-p7-review.md)) set the boxes from the evidence on hand. Kiro evidence is limited to what `docs/evidence/kiro-run.md` records.
 
-- [ ] P0: Review the completed design package and record the implementation baseline.
-- [ ] P1: Review scaffold; establish authenticated IRC/NNTP adapters and durable cache/outbox.
-- [ ] P2: Implement resurrection, reply identity, retry recovery, and export.
-- [ ] P3: Implement and verify TUI, browser, and phone UX against D07-D14.
-- [ ] P4: Validate one real Telegram phone round trip and revocation.
-- [ ] P5: Add bounded media / read-only sharing only if core is reliable.
-- [ ] P6: Run independent interoperability, fresh-start demos, and user evaluation.
-- [ ] P7: Prepare factual Kiro evidence and judge-ready materials.
+- [x] P0: Review the completed design package and record the implementation baseline.
+- P1: Authenticated IRC/NNTP adapters and durable cache/outbox.
+  - [x] Code exit: SASL, AUTHINFO, verified TLS, SQLite, reconnect backoff, Ergo and INN2 round trip.
+  - [x] Evidence: a Kiro session on a protocol boundary. Kiro CLI found and fixed the R10 transport-error gap, with tests that fail first (`ba69a96`).
+- P2: Resurrection, reply identity, retry recovery and export.
+  - [x] Code exit: five retries give one article, conflicts fail, lost ACK is verified, restart recovers.
+  - [ ] Evidence: a Kiro correctness session with a concrete finding and fix. Kiro's finding and fix so far is in transport errors (R10, commit `ba69a96`), which is a P1 boundary. Its P2 review found no defect.
+- P3: TUI, browser and phone UX against D07-D14.
+  - [x] Code exit: 80x24 and 120x36 PTY, browser journeys at four widths, 44 px targets, status beyond color.
+  - [ ] Evidence: a walkthrough by another person and a manual screen-reader review.
+- P4: One real Telegram phone round trip and revocation.
+  - [x] Code exit: pairing, dedup, wrong-thread and revocation handling, observed on Telegram Desktop.
+  - [ ] Evidence: a physical-phone round trip and sanitized provider receipts.
+- P5: Bounded media; read-only sharing only if the core is reliable.
+  - [x] Code exit for media: bounded fetch and render, two workers, NO_COLOR. Sharing (D11) is cut on purpose.
+  - [x] Evidence: `TestStalledImageUploadsDoNotBlockChatOrDecisions` (R14). It found and fixed a stalled upload that never ended.
+- P6: Independent interoperability, fresh-start demos and user evaluation.
+  - [x] Code exit: independent NNTP reader and loopback latency measured.
+  - [x] Archive-scale and heap measurement recorded (R12), see `docs/implementation-status.md`.
+  - [ ] Evidence: a 3 to 5 developer study and clean-install time (R16).
+- P7: Factual Kiro evidence and judge-ready materials.
+  - [ ] Public repository, license on `master`, YouTube upload, judge access, entrant declarations, first-person Kiro record.
 
 Detailed exits and dependencies are in brief.implement.md. Check a task only after observed evidence satisfies its exit.
 
