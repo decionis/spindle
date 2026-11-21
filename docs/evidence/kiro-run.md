@@ -193,3 +193,23 @@ Same surface and setup, on branch `codex/kiro-t10`.
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
 | 15 | T10 | Browser attach dialog and player. Frames are built with `createElement` and `textContent` only. With possible secrets, Attach needs a ticked "I reviewed these positions". Buttons are at least 44x44 px with a polite status line, and reduced motion turns off autoplay. All 11 new Playwright tests failed first. Kiro then fixed three of its own tests (reduced motion, the 2x status text, keyboard focus) without changing the code. | Full browser suite 29 of 29 with installed Chrome. Checked that `recording.js` uses no `innerHTML`. | `ce7f44a` |
+
+## T11 Stage A review gate (22 November 2026)
+
+A person ran the Stage A review by hand on macOS arm64 with Spindle 0.5.1, installed from Homebrew (`brew install --cask decionis/packages/spindle`). No Kiro session was involved in this step.
+
+| Step | Result | Evidence |
+|---|---|---|
+| Start the workspace | Pass | `spindle demo` ran with IRC and NNTP connected and 5 sample messages |
+| Record a clean shell | Pass | `env -i … spindle record --keep demo.cast --caption "Demo: migration stalls at step 3" -- /bin/sh`, 31 s |
+| Secret scan | Pass | 2 possible secrets at 00:28 (lines 5 and 6): the typed `echo "token=…"` line, echoed by the shell, and its output. Positions only, no values |
+| File check | Pass | Header has only version, size and timestamp; `0` input events |
+| Private playback | Pass | `spindle play --file demo.cast` played to 00:31 |
+| Attach in the browser | Pass | Attached to the decision "Database Migration" after playing it and ticking the review box |
+| Saved card plays | Pass | Reported by the reviewer; the thread carries a `terminal-recording` envelope of 31,063 ms |
+
+One confusion during the review: the reviewer expected the recorded shell lines to appear as chat messages. They do not, by design. A decision is built from chat messages, and the recording is attached to it. `docs/install.md` now says so.
+
+Two release defects were found and fixed along the way, and neither came from a Kiro task:
+- The v0.5.0 Homebrew cask was invalid in Homebrew 7 (PR #33, fixed in v0.5.1).
+- The media worker pool freed its worker after returning a result (PR #32).

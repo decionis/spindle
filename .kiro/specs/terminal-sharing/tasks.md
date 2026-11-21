@@ -26,7 +26,8 @@ Kiro CLI command used so far: `kiro-cli chat --v3 --no-interactive --trust-tools
 - [x] T10 Browser player and attach flow, plus a Playwright journey: play, pause, seek, text-only view, no injected elements, keyboard reachable, 44 px targets (S6, S8, S9).
   - Result: `internal/web/static/recording.js` holds the player and the attach dialog; `media.js` draws the thread card and the draft list entry. The dialog lists `GET /api/recordings`, plays the choice privately, shows hit positions only and enables Attach after the "I reviewed these positions" checkbox (hits) or after playing has started (no hits). Frames come from `GET /api/recordings/frames` in 60 s windows, the next window is prefetched, and each frame is drawn with `createElement` and `textContent` only. Colors are classes 0-15 or `rgb()` from integers checked to be 0-255. Reduced motion turns autoplay off. The phone page shows caption and duration only. Tests: `integration_tests/browser/recordings.spec.mjs` (11 cases).
   - Known limits: the status line carries the speed as ", speed 2x" and "Text only on/off" is announced once when toggled. A recording wider than the dialog scrolls inside the screen area.
-- [ ] T11 Stage A review gate. A person records a synthetic, sanitized demo shell, inspects the file, replays it privately and attaches it. Only then continue to Stage B. If this is not done by 28 November, cut Stage B.
+- [x] T11 Stage A review gate. A person records a synthetic, sanitized demo shell, inspects the file, replays it privately and attaches it. Only then continue to Stage B. If this is not done by 28 November, cut Stage B.
+  - Passed 22 November 2026 with Spindle 0.5.1 from Homebrew: clean `env -i` shell, 2 positions-only hits for the echoed fake token, 0 input events, private playback, attached in the browser, saved card plays. See docs/evidence/kiro-run.md.
 
 ## Stage B (only after T11)
 
