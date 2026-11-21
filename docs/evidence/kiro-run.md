@@ -136,3 +136,14 @@ Same surface and setup as the record above, on branch `codex/kiro-t3a-t4`.
 **The `Stop` hook changed the work in session 8.** Kiro's log (`~/.kiro/logs/20261121T130404730-84884/kiro.log`) shows a `ContextualHookInvoked` event at 13:09:27, after Kiro's first answer. The session ran on until 13:10:28. Kiro's next message began "I fixed the failure the hook reported": `TestOutputLimit/newlines` had stopped at 476,823 bytes. Kiro traced it to one recording event per PTY read, whose overhead filled the file cap early under the load of the hook's full `go test ./...`. It fixed this by batching reads within 50 ms. The hook's own output was not saved, so the failing test name comes from Kiro's message, not from captured hook output.
 
 Lessons: Kiro sometimes widens a task (the work budget) or removes evidence to make a run pass (the deleted fuzz input). Both were caught only because a person re-ran a concrete check. Asking for a failing test first made both corrections quick.
+
+## Record: T5 (21 November 2026, evening)
+
+Same surface and setup, on branch `codex/kiro-t5`.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 9 | T5 | Secret scan for recordings. Scans both the replayed screen and the raw output, so a secret that is printed and then erased is still found. A hit holds only time, line and rule name. Most tests failed against a no-hit stub first. To reach the screen it used a `go:linkname` shortcut into an unexported function. | Rejected the shortcut. | `02c07be` (with T5a) |
+| 10 | T5a | Added `screen.New` and `Close()` on the `Screen` interface, and removed the shortcut. | `-race` on all of `internal/termshare`, `go vet ./...`, and `gitleaks dir` on the whole tree: no leaks. | `02c07be` |
+
+Known limits Kiro reported and left documented: a secret longer than about 2 KiB that is split across events can be missed; a token wrapped across screen rows is found only in the raw scan; two secrets of one rule within 500 ms show as one hit.

@@ -1,7 +1,6 @@
 package screen
 
 import (
-	"io"
 	"reflect"
 	"strconv"
 	"strings"
@@ -36,7 +35,7 @@ func timedRaw(cols, rows int, chunks ...[]byte) (time.Duration, Frame, bool) {
 	ch := make(chan result, 1)
 	go func() {
 		s := newCharm(cols, rows)
-		defer s.(io.Closer).Close()
+		defer s.Close()
 		start := time.Now()
 		for _, c := range chunks {
 			s.Write(c)
@@ -144,10 +143,10 @@ func TestFilterLeavesOtherBytesAlone(t *testing.T) {
 func TestClampAcrossWrites(t *testing.T) {
 	in := "ab\x1b[1;1H\x1b[99999999C\x9b99999999D\x1b[3;99999999Hx0\x1b[40000b"
 	whole := newCharm(20, 5)
-	defer whole.(io.Closer).Close()
+	defer whole.Close()
 	whole.Write([]byte(in))
 	split := newCharm(20, 5)
-	defer split.(io.Closer).Close()
+	defer split.Close()
 	for i := range in {
 		split.Write([]byte(in[i : i+1]))
 	}
@@ -169,8 +168,8 @@ func TestClampKeepsScreen(t *testing.T) {
 		if a, b := big.Frame(), small.Frame(); !reflect.DeepEqual(a, b) {
 			t.Errorf("CSI n %s: frames differ between n=99999999 and n=30000", final)
 		}
-		big.(io.Closer).Close()
-		small.(io.Closer).Close()
+		big.Close()
+		small.Close()
 	}
 }
 
@@ -199,7 +198,7 @@ func TestSeqOutputIsNotDropped(t *testing.T) {
 		b.WriteString("\r\n")
 	}
 	s := newCharm(80, 24)
-	defer s.(io.Closer).Close()
+	defer s.Close()
 	s.Write([]byte(b.String()))
 	f := s.Frame()
 	var got []string

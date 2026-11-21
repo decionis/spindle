@@ -28,7 +28,14 @@ type Screen interface {
 	Resize(cols, rows int)
 	// Frame returns a snapshot of the visible screen.
 	Frame() Frame
+	// Close releases the screen's resources. Call it once when done.
+	Close() error
 }
+
+// New returns a Screen of the given size, backed by the chosen emulator
+// adapter. The size is clamped to 1..MaxCols x 1..MaxRows. The caller must
+// call Close.
+func New(cols, rows int) Screen { return newCharm(cols, rows) }
 
 // Attr is the set of allowed text attributes.
 type Attr uint8

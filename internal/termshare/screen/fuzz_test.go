@@ -2,7 +2,6 @@ package screen
 
 import (
 	"hash/fnv"
-	"io"
 	"math/rand"
 	"os"
 	"path/filepath"
@@ -34,9 +33,7 @@ func feedChunks(s Screen, data []byte, size int, r *rand.Rand) {
 func renderChunked(t *testing.T, c candidate, data []byte, size int, seed int64, cut int, cols, rows int) Frame {
 	t.Helper()
 	s := c.new(testCols, testRows)
-	if cl, ok := s.(io.Closer); ok {
-		defer cl.Close()
-	}
+	defer s.Close()
 	r := rand.New(rand.NewSource(seed))
 	feedChunks(s, data[:cut], size, r)
 	s.Resize(cols, rows)
