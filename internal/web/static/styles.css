@@ -99,3 +99,33 @@ dialog{background:#172125;color:var(--text);border:1px solid #46564a;border-radi
 .hidden-decisions{list-style:none;padding:0;margin:8px 0 0}
 .hidden-decisions li{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--border)}
 .hidden-decisions button{min-height:44px}
+
+/* Terminal recording player and attach dialog (terminal-sharing S6, S8, S9). */
+.recording-dialog{width:min(920px,calc(100vw - 24px));max-width:calc(100vw - 24px);overflow-x:hidden}
+.recording-list{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px}
+.recording-list li{min-width:0}
+.rec-choice{width:100%;justify-content:flex-start;text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:44px;min-width:44px;font-size:14px;padding:10px 14px}
+.recording-check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;margin:8px 0}
+.recording-check input{width:24px;height:24px;margin:0}
+#recording-hits{border:1px solid var(--amber);border-radius:6px;padding:10px 14px;margin:12px 0}
+#recording-hits ul{margin:6px 0;padding-left:20px;font:13px var(--mono)}
+.recording-dialog .dialog-actions{flex-wrap:wrap;justify-content:flex-end}
+.recording-dialog .dialog-actions .button{min-height:44px;min-width:44px;font-size:14px;padding:10px 18px}
+.rec-player{--rec-bg:#0b1214;--rec-fg:#e8eee5;min-width:0}
+.rec-screen{margin:0;padding:12px;background:var(--rec-bg);color:var(--rec-fg);border:1px solid var(--border);border-radius:6px;font:13px/1.35 var(--mono);white-space:pre;overflow:auto;max-width:100%;min-height:8em;max-height:55dvh;tab-size:8}
+.rec-screen:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.rec-controls{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.rec-button{min-width:44px;min-height:44px;font-size:14px;padding:8px 14px;white-space:nowrap}
+.rec-button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.rec-button[aria-pressed="true"]{background:var(--raised);border-color:var(--green)}
+.rec-clock{margin:4px 0}
+.rec-status{margin:4px 0 0;min-height:1.6em;font-size:14px}
+.rec-bold{font-weight:700}.rec-faint{opacity:.7}.rec-italic{font-style:italic}.rec-underline{text-decoration:underline}
+.rec-fg-0{color:#8a9aa0}.rec-fg-1{color:#ff7b72}.rec-fg-2{color:#7ee787}.rec-fg-3{color:#e3b341}.rec-fg-4{color:#79c0ff}.rec-fg-5{color:#d2a8ff}.rec-fg-6{color:#56d4dd}.rec-fg-7{color:#c9d1d9}
+.rec-fg-8{color:#9aa7ad}.rec-fg-9{color:#ffa198}.rec-fg-10{color:#56d364}.rec-fg-11{color:#f2cc60}.rec-fg-12{color:#a5d6ff}.rec-fg-13{color:#e2c5ff}.rec-fg-14{color:#b3f0ff}.rec-fg-15{color:#ffffff}
+.rec-fg-ink{color:#0b1214}.rec-fg-text{color:#e8eee5}
+.rec-bg-0{background:#1b2428}.rec-bg-1{background:#8e1519}.rec-bg-2{background:#196c2e}.rec-bg-3{background:#7d4e00}.rec-bg-4{background:#0c2d6b}.rec-bg-5{background:#5a32a3}.rec-bg-6{background:#1b7c83}.rec-bg-7{background:#c9d1d9}
+.rec-bg-8{background:#4b5a60}.rec-bg-9{background:#da3633}.rec-bg-10{background:#2ea043}.rec-bg-11{background:#9e6a03}.rec-bg-12{background:#1f6feb}.rec-bg-13{background:#8957e5}.rec-bg-14{background:#3192aa}.rec-bg-15{background:#ffffff}
+.rec-bg-ink{background:#0b1214}.rec-bg-text{background:#e8eee5}
+.recording-hash{display:block;margin-top:8px;font-size:12px;overflow-wrap:anywhere}
+@media (max-width:620px){.recording-dialog{padding:16px}.recording-dialog .dialog-actions{flex-direction:row}.rec-screen{font-size:12px}}

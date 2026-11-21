@@ -5,9 +5,21 @@ let uploadController, uploadTarget;
 const imageTypes = ["image/png", "image/jpeg", "image/gif"];
 const mediaSize = bytes => bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MiB` : `${Math.ceil(bytes / 1024)} KiB`;
 
+const recordingClock = ms => { const s = Math.floor(Math.max(0, Number(ms) || 0) / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const recordingLine = ref => `Terminal recording · ${ref.alt_text} · ${recordingClock(ref.duration_ms)} · ${ref.cols}x${ref.rows}`;
+
+// A recording is never an image: the card has no image preview or download.
+// The phone page gets caption and duration only, and no player.
+function recordingCard(article, ref) {
+  const label = `Terminal recording: ${esc(ref.alt_text)}`;
+  if (ref.unavailable) return `<section class="attachment-card recording-card" aria-label="${label}"><strong>Terminal recording no longer available</strong><p>${esc(ref.alt_text)}</p><code class="recording-hash">SHA-256: ${esc(ref.hash)}</code></section>`;
+  if (page === "phone") return `<section class="attachment-card recording-card" aria-label="${label}"><strong>Terminal recording · ${esc(ref.alt_text)} · ${recordingClock(ref.duration_ms)}</strong></section>`;
+  return `<section class="attachment-card recording-card" aria-label="${label}"><strong>${esc(recordingLine(ref))}</strong><div class="attachment-actions"><button type="button" class="button secondary small" data-recording-play="${esc(ref.asset_id)}" data-recording-article="${esc(article.id)}" aria-label="Play recording: ${esc(ref.alt_text)}">Play</button></div><code class="recording-hash">SHA-256: ${esc(ref.hash)}</code></section>`;
+}
+
 function attachmentCards(article) {
   const warning = article.media_warning ? '<p class="form-hint">Some attachment metadata was invalid. The decision text is intact.</p>' : "";
-  return warning + (article.attachments || []).map(ref => `<section class="attachment-card" aria-label="Attachment: ${esc(ref.filename)}"><strong>${esc(ref.filename)}</strong><p>${esc(ref.alt_text)}</p><span class="form-hint">${esc(ref.mime_type)} · ${mediaSize(ref.bytes)} · ${ref.width} × ${ref.height}${ref.mime_type === "image/gif" ? " · First frame only" : ""}</span><div class="attachment-actions"><button type="button" class="button secondary small" data-media-preview="${esc(ref.asset_id)}" data-media-article="${esc(article.id)}" ${imageTypes.includes(ref.mime_type) ? "" : "disabled"}>Preview image</button><a class="button ghost small" href="${esc(mediaURL(article.id, ref.asset_id, true))}" download>Open authorized original</a></div><details><summary>Alt text and integrity</summary><p>${esc(ref.alt_text)}</p><code>SHA-256: ${esc(ref.hash)}</code><p>${esc(ref.scope)} · ${esc(ref.author_id)}</p></details></section>`).join("");
+  return warning + (article.attachments || []).map(ref => ref.kind === "terminal-recording" ? recordingCard(article, ref) : `<section class="attachment-card" aria-label="Attachment: ${esc(ref.filename)}"><strong>${esc(ref.filename)}</strong><p>${esc(ref.alt_text)}</p><span class="form-hint">${esc(ref.mime_type)} · ${mediaSize(ref.bytes)} · ${ref.width} × ${ref.height}${ref.mime_type === "image/gif" ? " · First frame only" : ""}</span><div class="attachment-actions"><button type="button" class="button secondary small" data-media-preview="${esc(ref.asset_id)}" data-media-article="${esc(article.id)}" ${imageTypes.includes(ref.mime_type) ? "" : "disabled"}>Preview image</button><a class="button ghost small" href="${esc(mediaURL(article.id, ref.asset_id, true))}" download>Open authorized original</a></div><details><summary>Alt text and integrity</summary><p>${esc(ref.alt_text)}</p><code>SHA-256: ${esc(ref.hash)}</code><p>${esc(ref.scope)} · ${esc(ref.author_id)}</p></details></section>`).join("");
 }
 
 function mediaURL(article, asset, original = false) {
@@ -67,10 +79,12 @@ function renderAttachmentDrafts() {
     const region = document.querySelector(`#${kind}-attachments`);
     if (!region) continue;
     const locked = Boolean(draft?.uncertain) || Boolean(region.closest("form")?.dataset.busy);
-    const html = (draft?.attachments || []).map(ref => `<p class="draft-attachment"><span>${esc(ref.filename)} · ${mediaSize(ref.bytes)}<br>${esc(ref.alt_text)}</span><button type="button" class="text-button" data-remove-attachment="${esc(ref.asset_id)}" data-attachment-kind="${kind}" ${locked ? "disabled" : ""}>Remove</button></p>`).join("");
+    const html = (draft?.attachments || []).map(ref => `<p class="draft-attachment"><span>${ref.kind === "terminal-recording" ? esc(recordingLine(ref)) : `${esc(ref.filename)} · ${mediaSize(ref.bytes)}<br>${esc(ref.alt_text)}`}</span><button type="button" class="text-button" data-remove-attachment="${esc(ref.asset_id)}" data-attachment-kind="${kind}" aria-label="Remove ${ref.kind === "terminal-recording" ? "recording" : "image"}: ${esc(ref.alt_text)}" ${locked ? "disabled" : ""}>Remove</button></p>`).join("");
     if (region.innerHTML !== html) region.innerHTML = html;
     const add = document.querySelector(`[data-add-attachment="${kind}"]`);
     if (add) add.disabled = locked || (draft?.attachments?.length || 0) >= 10;
+    const addRecording = document.querySelector(`[data-add-recording="${kind}"]`);
+    if (addRecording) addRecording.disabled = locked || (draft?.attachments?.length || 0) >= 10;
   }
 }
 
