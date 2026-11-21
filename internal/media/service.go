@@ -100,8 +100,11 @@ func (s *Service) jobWithin(ctx context.Context, budget time.Duration, fn func(c
 	}
 	resultCh := make(chan result, 1)
 	go func() {
-		defer func() { <-s.workers }()
 		value, err := fn(ctx)
+		// Free the worker before the caller can see the result. Freeing it
+		// afterwards let a caller's next job find the pool still full and get
+		// ErrBusy, as a recording upload did right after its own render.
+		<-s.workers
 		resultCh <- result{value, err}
 	}()
 	select {

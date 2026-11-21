@@ -57,6 +57,22 @@ type deadlineScreen struct {
 
 func (d deadlineScreen) Write(p []byte) { _ = writeChunks(d.ctx, d.Screen, p) }
 
+// ctxReader fails reads once its context is done.
+type ctxReader struct {
+	ctx context.Context
+	r   io.Reader
+}
+
+func (c ctxReader) Read(p []byte) (int, error) {
+	if err := c.ctx.Err(); err != nil {
+		return 0, err
+	}
+	if len(p) > 16<<10 {
+		p = p[:16<<10] // check the deadline at least every 16 KiB
+	}
+	return c.r.Read(p)
+}
+
 type hitJSON struct {
 	TimeMS int64  `json:"time_ms"`
 	Line   int    `json:"line"`
@@ -102,7 +118,9 @@ func recordingRoutes(mux *http.ServeMux, w *workspace.Workspace, g *guard) {
 			if err != nil {
 				return err
 			}
-			found, err := scan.Scan(bytes.NewReader(body), scan.WithScreen(func(cols, rows int) screen.Screen {
+			// The reader stops at the deadline too, so an abandoned scan also
+			// stops its raw-text pass and frees its worker promptly.
+			found, err := scan.Scan(ctxReader{ctx, bytes.NewReader(body)}, scan.WithScreen(func(cols, rows int) screen.Screen {
 				return deadlineScreen{screen.New(cols, rows), ctx}
 			}))
 			if err != nil {
