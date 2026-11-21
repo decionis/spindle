@@ -7,3 +7,28 @@ One personal gateway owns an IRC identity, NNTP access, SQLite cache/outbox, and
 The local fixture is for reproducibility. Acceptance also requires independently implemented protocol servers and an independent NNTP reader. Prepared assets and mockups do not satisfy that proof.
 
 Correctness properties to exercise in a real Kiro session: stable effect under replay, payload conflicts, uncertain acknowledgement recovery, Unicode/MIME round trip, missing parents, and revoked mobile mappings. Record the actual session result in docs/implementation-status.md.
+
+## Correctness properties and their proofs
+
+Each row names the test that proves the property. A row marked "open" has no passing proof yet.
+
+| Property | Requirement | Proof |
+| --- | --- | --- |
+| Five retries give one article | R2, R3 | `TestResurrect_FiveRetriesOneArticle` in `internal/workspace/outbox_test.go` |
+| Changed payload under one key conflicts | R3 | `TestResurrect_PayloadConflict`, `TestReserve_Conflict`, `TestHandler_ResurrectConflict409` |
+| Lost acknowledgement is verified before repost | R9 | `TestLostACKIsVerifiedAfterRestartWithoutReposting` in `integration_tests/journey_test.go` |
+| Different stored content is never acknowledged | R9 | `TestConflictingArchiveContentIsNotAcknowledged` |
+| Unicode and MIME survive NNTP | R1 | `TestNNTP_ArticleRoundTrip`, `TestEncodeDecodeArticle_RoundTrip` in `internal/wire/roundtrip_test.go` |
+| Missing parent stays visible | R4 | `TestArchiveBeyond512IncrementalRestartAndMissingRootReconciliation`, `TestSavedSourcesAndMissingParentHaveTextCues` |
+| Phone reply replay gives one reply | R4, R15 | `TestPhoneReply_Deduplicated`, `TestHandoff_DuplicateReplyDeduped`, `TestPairExpiryReplayRateLimitAndSecretRedaction` |
+| Revoked mapping stops delivery | R6, R11, R15 | `TestHandoff_RevokeStopsDeliveries`, `TestTelegramPairDeliverRouteReplayRestartAndRevoke`, `TestSessionRestartRevocationRotationAndNoPlaintextSecrets` |
+| Secrets stay out of errors | R10 | `TestAuthenticationRejectionDoesNotExposeSecrets` |
+| Errors name transport and fix | R10 | open |
+| Bad certificates are rejected | R10 | `TestTLSRejectsUntrustedWrongHostAndExpiredCertificates` |
+| Attachment envelope and bounds | R13 | `internal/media/service_test.go`, `internal/store/identity_test.go` |
+| Render workers stay bounded | R14 | `TestTwoWorkersStayBoundedAfterDeadlineAndCancellation` |
+| Chat and saving stay responsive during stalled uploads; each upload ends by itself | R14 | `TestStalledImageUploadsDoNotBlockChatOrDecisions` in `internal/web/media_stall_test.go` |
+| Archive scale measured | R12 | `TestMeasure_ArchiveScale` in `internal/measure/scale_test.go` (records numbers; sets no limit yet) |
+| Clean-install time observed | R16 | open |
+
+Record each Kiro session result in `docs/evidence/kiro-run.md`. Do not record a result there that Kiro did not produce.
