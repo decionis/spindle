@@ -10,6 +10,14 @@ Scope rule: only Kiro work counts. Changes made with Codex, KiroCrew sub-agents 
 2. Record the surface (IDE or CLI) and the exact version string.
 3. Sign in. Note the account type, but do not record tokens.
 
+### Observed on 21 November 2026
+
+- `kirocrew --version` reports **kirocrew 0.12.2**. The app is `/Applications/KiroCrew.app`.
+- `kiro` and `kiro-cli` are **not on the PATH**. No separate Kiro IDE app was found in `/Applications`.
+- `~/.kiro/` holds Kiro Crew agent definitions and four session folders. Their contents were not inspected.
+
+This records an installed Kiro Crew version only. It is not a Kiro IDE or CLI version, and it is not evidence that a Kiro spec, steering file or hook ran. Report the surface exactly as observed, for example "Kiro Crew 0.12.2", and do not relabel it as Kiro IDE.
+
 ## 2. Open the project
 
 1. Open `/Users/bonus/develop/products/spindle` in Kiro.
