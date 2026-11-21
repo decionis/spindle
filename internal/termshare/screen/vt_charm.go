@@ -8,6 +8,7 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/vt"
+	"github.com/rivo/uniseg"
 )
 
 type charmScreen struct {
@@ -24,8 +25,13 @@ type charmScreen struct {
 }
 
 // flushBlock is the size of the blocks handed to the emulator while output
-// accumulates. Blocks are cut at fixed offsets, never at chunk boundaries.
+// accumulates. A block is cut at the last safe boundary at or before this
+// size (see cutPoint), never at chunk boundaries, so the emulator sees the
+// same calls whatever the chunking.
 const flushBlock = 32 << 10
+
+// maxPending bounds the pending buffer when no safe boundary exists.
+const maxPending = 4 * flushBlock
 
 func newCharm(cols, rows int) Screen {
 	cols, rows = clamp(cols, 1, MaxCols), clamp(rows, 1, MaxRows)
@@ -63,9 +69,104 @@ func (s *charmScreen) Write(p []byte) {
 	defer s.mu.Unlock()
 	s.pending = append(s.pending, p...)
 	for len(s.pending) >= 2*flushBlock {
-		_, _ = s.em.Write(s.pending[:flushBlock])
-		s.pending = append(s.pending[:0], s.pending[flushBlock:]...)
+		n := cutPoint(s.pending)
+		if n == 0 {
+			// No safe boundary within the block (one huge grapheme cluster
+			// or an unterminated escape sequence). Keep the bytes pending
+			// so nothing is cut apart. To keep memory bounded, once the
+			// buffer would pass maxPending, flush it all anyway: this may
+			// split a cluster or sequence, and the emulator then sees the
+			// pieces as separate writes. Chunking cannot change the result,
+			// because cutPoint only looks at the bytes, not at Write calls.
+			if len(s.pending) > maxPending {
+				n = len(s.pending)
+			} else {
+				return
+			}
+		}
+		_, _ = s.em.Write(s.pending[:n])
+		s.pending = append(s.pending[:0], s.pending[n:]...)
 	}
+}
+
+// cutPoint returns the largest offset n, 0 < n <= flushBlock, where b can be
+// cut: n is a grapheme cluster boundary (so a combining mark stays with its
+// base), which also makes it a UTF-8 rune boundary, and no escape sequence is
+// open at n. It returns 0 if there is none. b must hold more than flushBlock
+// bytes so that the cluster that ends at or before flushBlock is complete.
+func cutPoint(b []byte) int {
+	var (
+		best int
+		pos  int
+		esc  escState
+		st   = -1
+	)
+	for pos < flushBlock {
+		var cl []byte
+		cl, _, _, st = uniseg.FirstGraphemeCluster(b[pos:], st)
+		for _, c := range cl {
+			esc = esc.next(c)
+		}
+		pos += len(cl)
+		if pos <= flushBlock && esc == escGround {
+			best = pos
+		}
+	}
+	return best
+}
+
+// escState is a minimal tracker of whether a byte stream is inside an escape
+// sequence. It only needs to find sequence ends conservatively: staying in a
+// state too long delays a cut, it never causes a wrong cut.
+type escState uint8
+
+const (
+	escGround escState = iota
+	escEsc             // after ESC
+	escCSI             // ESC [ ...
+	escStr             // OSC, DCS, SOS, PM, APC string body
+	escStrEsc          // ESC inside a string body
+)
+
+func (e escState) next(c byte) escState {
+	switch e {
+	case escGround:
+		if c == 0x1b {
+			return escEsc
+		}
+	case escEsc:
+		switch {
+		case c == '[':
+			return escCSI
+		case c == ']' || c == 'P' || c == 'X' || c == '^' || c == '_':
+			return escStr
+		case c == 0x1b:
+			return escEsc
+		case c >= 0x20 && c <= 0x2f:
+			return escEsc // intermediate byte, sequence continues
+		}
+		return escGround
+	case escCSI:
+		switch {
+		case c == 0x1b:
+			return escEsc
+		case c >= 0x40 && c <= 0x7e, c == 0x18, c == 0x1a:
+			return escGround
+		}
+	case escStr:
+		switch c {
+		case 0x07, 0x18, 0x1a:
+			return escGround
+		case 0x1b:
+			return escStrEsc
+		}
+	case escStrEsc:
+		if c == '\\' {
+			return escGround
+		}
+		return escStr
+	}
+	return e
 }
 
 // flush gives all pending output to the emulator. Callers hold s.mu.

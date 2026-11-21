@@ -44,6 +44,8 @@ Notes for later tasks:
 - The adapter's span builder replaces any non-printable rune with a space, as a second barrier behind `Validate`.
 - During T1 the corpus test had a bug: it searched for C1 controls as the bytes `\x9b` and `\x9f`, which also match inside valid UTF-8 (the emoji in `wide_combining`). It now searches for the runes U+009B and so on. This fixed a false failure and made no check weaker.
 - Frames cover the visible screen only. Scrollback is not exposed.
+- Block cutting (T3a): `x/vt` drops a combining mark that arrives in a different `Write` call from its base letter, so the adapter collects output and hands the emulator blocks of about 32 KiB. A block is cut at the last grapheme cluster boundary (`rivo/uniseg`) at or before 32 KiB, and never inside a UTF-8 sequence or an open escape sequence (CSI, OSC, DCS and other strings). If no such boundary exists, the bytes stay pending; if pending would pass 128 KiB, it is flushed anyway, which can split a cluster or sequence but keeps memory bounded. Cut points depend only on the bytes, so chunking cannot change the frame. `Close` needs `Emulator.InputPipe()` to return an `*io.PipeWriter`, and a test fails if a library upgrade changes that.
+- Known limit: `x/vt` takes about 7 s for `CSI 33333333 b` (repeat last character), and `go test -fuzz` flagged it as a hang (input `"0\x9b33333333b"`, five renders, over 30 s). It is not caused by the adapter. Not fixed in T3a; a later task should bound the repeat count before the emulator sees it.
 
 ## Data flow
 
