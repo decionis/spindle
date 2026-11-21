@@ -33,5 +33,7 @@ Each row names the test that proves the property. A row marked "open" has no pas
 | Hosted device denied after expiry or revocation | R11 | `TestDevicePairingIsAtomicSingleUseAndExpires`, `TestSessionRestartRevocationRotationAndNoPlaintextSecrets` |
 | Clean-install machine time measured | R16 | `scripts/measure-install.sh`; CI runs it per platform in `.github/workflows/packaging.yml` |
 | Clean-install time for a person observed | R16 | open: needs an observed session |
+| Removed decision hidden everywhere, survives restart and rescan, NNTP untouched | R17 | `TestForgetHidesThreadEverywhereButLeavesNNTP`, `TestForgetRestoreAndRetentionRoutes`, `TestForgetNeedsConfirmationAndSaysWhatRemains`, `workspace-data.spec.mjs` |
+| Retention never removes a used source; legacy rows use message time | R18 | `TestSourceRetentionKeepsDecisionSources`, `TestPurgeSourcesUsesMessageTimeForLegacyRowsAndKeepsUsedIDs` |
 
 Record each Kiro session result in `docs/evidence/kiro-run.md`. Do not record a result there that Kiro did not produce.

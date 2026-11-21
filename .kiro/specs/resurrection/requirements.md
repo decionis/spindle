@@ -18,6 +18,8 @@ Prepared from the design baseline; no Kiro session is claimed.
 - R14: When an image fetch or render is slow, fails or exceeds a limit, chat input and decision saving shall stay responsive, and the plain-text decision shall stay readable.
 - R15: When a Telegram update repeats, comes from an unpaired chat, or names a thread that is not the paired one, Spindle shall create no article and no receipt.
 - R16: When a first-time user installs on a clean machine, the time to a first saved decision shall be observed and recorded. A target is set only after the first observed run.
+- R17: When the owner removes a decision from the workspace, Spindle shall ask first and say that the NNTP articles and any copies sent to a phone or Telegram chat remain. It shall then hide the decision and its replies from every view, search and export, delete its local attachment bytes, end its handoffs, and keep it hidden across restart and archive rescan. Restore shall bring back the text, not the deleted bytes.
+- R18: The owner shall be able to set how long received chat messages are kept (forever by default). Spindle shall show how many it keeps, and shall never remove a message that a decision or an operation uses.
 
-Traceability: R1-R4 → D05-D09; R5 → D06/D14; R6 → D09; R7 → D10-D11; R8 → D07-D09/D13; R9 → D06; R10 → D05/D14; R11 → D09; R12 → D04/D15; R13-R14 → D10; R15 → D09; R16 → D08A/D15.
+Traceability: R1-R4 → D05-D09; R5 → D06/D14; R6 → D09; R7 → D10-D11; R8 → D07-D09/D13; R9 → D06; R10 → D05/D14; R11 → D09; R12 → D04/D15; R13-R14 → D10; R15 → D09; R16 → D08A/D15; R17-R18 → D14.
 Evidence for R9: `TestLostACKIsVerifiedAfterRestartWithoutReposting` and `TestConflictingArchiveContentIsNotAcknowledged` in `integration_tests/journey_test.go`. A Kiro CLI read-only review is recorded in `docs/evidence/kiro-run.md`.

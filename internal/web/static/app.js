@@ -352,7 +352,7 @@ function renderArchive() {
   }
   const root = thread.root, parts = bodyParts(root), url = encodeURIComponent(root.id);
   $("#decision-content").dataset.threadId = root.id;
-  $("#decision-content").innerHTML = `<article class="decision-card"><p class="eyebrow">SAVED DECISION · ${esc(clock(root.time))}</p><h3 tabindex="-1">${esc(root.subject)}</h3><p class="decision-body">${esc(parts.decision)}</p>${attachmentCards(root)}${parts.context ? `<details class="source-details"><summary>Original conversation · ${(root.source_ids || []).length} messages</summary><pre>${esc(parts.context)}</pre></details>` : ""}<div class="decision-actions"><button type="button" class="button secondary small" id="handoff-button">${hosted ? "Continue on phone" : "Open phone simulator"} <span>↗</span></button><button type="button" class="button secondary small" id="telegram-handoff">Send to Telegram</button><a class="button ghost small" href="/api/export?id=${url}" download>Export .md <span>↓</span></a></div><details class="source-details"><summary>Article identity &amp; source</summary><pre>Message-ID: ${esc(root.id)}\nNewsgroup: ${esc(root.group)}\nSources: ${esc((root.source_ids || []).join(", "))}\n\n${esc(sourceIdentities(root))}</pre><a class="text-button" href="/api/article?id=${url}" target="_blank" rel="noopener">View the NNTP article</a></details>${thread.replies.length ? `<div class="reply-list">${repliesHTML(thread.replies)}</div>` : ""}</article>`;
+  $("#decision-content").innerHTML = `<article class="decision-card"><p class="eyebrow">SAVED DECISION · ${esc(clock(root.time))}</p><h3 tabindex="-1">${esc(root.subject)}</h3><p class="decision-body">${esc(parts.decision)}</p>${attachmentCards(root)}${parts.context ? `<details class="source-details"><summary>Original conversation · ${(root.source_ids || []).length} messages</summary><pre>${esc(parts.context)}</pre></details>` : ""}<div class="decision-actions"><button type="button" class="button secondary small" id="handoff-button">${hosted ? "Continue on phone" : "Open phone simulator"} <span>↗</span></button><button type="button" class="button secondary small" id="telegram-handoff">Send to Telegram</button><a class="button ghost small" href="/api/export?id=${url}" download>Export .md <span>↓</span></a><button type="button" class="button ghost small" id="forget-button">Remove from workspace</button></div><details class="source-details"><summary>Article identity &amp; source</summary><pre>Message-ID: ${esc(root.id)}\nNewsgroup: ${esc(root.group)}\nSources: ${esc((root.source_ids || []).join(", "))}\n\n${esc(sourceIdentities(root))}</pre><a class="text-button" href="/api/article?id=${url}" target="_blank" rel="noopener">View the NNTP article</a></details>${thread.replies.length ? `<div class="reply-list">${repliesHTML(thread.replies)}</div>` : ""}</article>`;
   if (previousThread === root.id) {
     $("#decision-content").querySelectorAll("details").forEach((el, i) => { el.open = openDetails[i] || false; });
     if (focusedAction) document.getElementById(focusedAction)?.focus({preventScroll: true});
@@ -398,7 +398,81 @@ function resultMessage(result, noun) {
   return result.state === "queued" ? `${noun} queued on this device. It will save when the archive reconnects.` : `${noun} saved. The original decision thread is preserved.`;
 }
 
+// Workspace data (D14): remove a decision locally, undo it, and set how long
+// received chat messages are kept. Text is set with textContent or esc().
+async function loadWorkspaceData() {
+  try {
+    const [retention, hidden] = await Promise.all(["/api/settings/retention", "/api/decisions/hidden"].map(async (path) => {
+      const response = await fetch(path, {headers: requestHeaders(), signal: AbortSignal.timeout(10000)});
+      if (!response.ok) throw new Error("unavailable");
+      return response.json();
+    }));
+    $("#retention-days").value = String(retention.source_retention_days);
+    $("#retention-status").textContent = `${retention.journal_messages} received messages kept here · ${retention.source_retention_days ? `older than ${retention.source_retention_days} days are removed` : "kept forever"}.`;
+    const list = $("#hidden-decisions");
+    list.innerHTML = hidden.decisions.length ? hidden.decisions.map((d) => `<li><span>${esc(d.subject)}</span> <button type="button" class="text-button" data-restore="${esc(d.id)}">Restore</button></li>`).join("") : "<li>None.</li>";
+  } catch {
+    $("#retention-status").textContent = "Workspace data is unavailable right now.";
+  }
+}
+async function forgetDecision(id) {
+  const result = await post("/api/decisions/forget", {id});
+  activeID = "";
+  await refresh();
+  if ($("#workspace-data").open) await loadWorkspaceData();
+  toast(result.warning ? `${result.notice} ${result.warning}` : result.notice, Boolean(result.warning));
+  $("#decision-search").focus();
+}
+
 if (page === "app") {
+  let forgetTarget = null;
+  $("#decision-content").addEventListener("click", (event) => {
+    if (!event.target.closest("#forget-button")) return;
+    forgetTarget = activeID;
+    $("#forget-dialog").showModal();
+    $("#cancel-forget").focus();
+  });
+  $("#cancel-forget").addEventListener("click", () => $("#forget-dialog").close());
+  $("#forget-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const id = forgetTarget;
+    const button = $("#confirm-forget");
+    button.disabled = true;
+    button.textContent = "Removing…";
+    try {
+      $("#forget-dialog").close();
+      await forgetDecision(id);
+    } catch (error) {
+      toast(error.message, true);
+      $("#forget-button")?.focus();
+    } finally {
+      button.disabled = false;
+      button.textContent = "Remove from workspace";
+      forgetTarget = null;
+    }
+  });
+  $("#forget-dialog").addEventListener("close", () => { if (forgetTarget) $("#forget-button")?.focus(); });
+  $("#workspace-data").addEventListener("toggle", (event) => { if (event.target.open) loadWorkspaceData(); });
+  $("#retention-days").addEventListener("change", async (event) => {
+    try {
+      await post("/api/settings/retention", {source_retention_days: Number(event.target.value)});
+      await loadWorkspaceData();
+      toast("Retention saved.");
+    } catch (error) { toast(error.message, true); await loadWorkspaceData(); }
+  });
+  $("#hidden-decisions").addEventListener("click", async (event) => {
+    const button = event.target.closest("[data-restore]");
+    if (!button) return;
+    button.disabled = true;
+    try {
+      await post("/api/decisions/restore", {id: button.dataset.restore});
+      await refresh();
+      await loadWorkspaceData();
+      toast("Decision restored. Its images were deleted and stay unavailable.");
+      $("#hidden-decisions button, #retention-days")?.focus();
+    } catch (error) { toast(error.message, true); button.disabled = false; }
+  });
+
   $("#message-text").addEventListener("input", (event) => { drafts.chat.text = event.target.value; persistDrafts(); });
   $("#reply-text").addEventListener("input", (event) => {
     if (activeID) { drafts.replies[activeID] ??= {}; drafts.replies[activeID].text = event.target.value; persistDrafts(); }

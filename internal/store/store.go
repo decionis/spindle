@@ -154,6 +154,9 @@ CREATE TABLE IF NOT EXISTS source_messages (
 		{"deliveries", "workspace_id", "TEXT NOT NULL DEFAULT ''"},
 		{"deliveries", "origin", "TEXT NOT NULL DEFAULT 'archive'"},
 		{"source_messages", "event_id", "TEXT NOT NULL DEFAULT ''"},
+		// Unix seconds when this gateway stored the row; 0 for rows from
+		// before retention existed (their message time is used instead).
+		{"source_messages", "received_at", "INTEGER NOT NULL DEFAULT 0"},
 	} {
 		rows, err := db.Query("PRAGMA table_info(" + column.table + ")")
 		if err != nil {

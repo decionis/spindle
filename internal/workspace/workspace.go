@@ -45,6 +45,12 @@ type cache struct {
 	Messages []domain.Message `json:"messages"`
 	Articles []domain.Article `json:"articles"`
 	Handoffs []domain.Handoff `json:"handoffs"`
+	// Hidden lists decision Message-IDs removed from this workspace. The
+	// articles stay on the NNTP server, so they are kept here as a list
+	// instead of deleted; otherwise the next archive sync would bring them back.
+	Hidden []string `json:"hidden,omitempty"`
+	// SourceRetentionDays is 0 to keep received messages forever (default).
+	SourceRetentionDays int `json:"source_retention_days,omitempty"`
 }
 type Snapshot struct {
 	Hosted            bool               `json:"hosted,omitempty"`
@@ -73,6 +79,7 @@ type Workspace struct {
 	data                  cache
 	db                    *store.Store
 	media                 *media.Service
+	lastRetention         time.Time
 	irc                   *wire.IRCClient
 	news                  wire.NNTP
 	ircOnline, nntpOnline bool
@@ -295,7 +302,7 @@ func (w *Workspace) Snapshot() Snapshot {
 	defer w.mu.Unlock()
 	// JSON serialization occurs after the lock. These slices are copied; their
 	// immutable elements are replaced, never edited in place.
-	return Snapshot{Archive: w.data.Archive, WorkspaceID: w.config.WorkspaceID, Nick: w.config.Nick, Name: "Spindle", Channel: domain.Channel, Group: domain.Group, Messages: append([]domain.Message{}, w.data.Messages...), Threads: domain.Threads(w.data.Articles), Handoffs: append([]domain.Handoff{}, w.data.Handoffs...), Trace: append([]domain.Trace{}, w.trace...), IRCOnline: w.ircOnline, NNTPOnline: w.nntpOnline, Lab: w.config.Lab, Notice: w.notice, Pending: append([]PendingOperation{}, w.pending...), PendingDeliveries: w.pendingDeliveries}
+	return Snapshot{Archive: w.data.Archive, WorkspaceID: w.config.WorkspaceID, Nick: w.config.Nick, Name: "Spindle", Channel: domain.Channel, Group: domain.Group, Messages: append([]domain.Message{}, w.data.Messages...), Threads: domain.Threads(w.visibleArticlesLocked()), Handoffs: append([]domain.Handoff{}, w.data.Handoffs...), Trace: append([]domain.Trace{}, w.trace...), IRCOnline: w.ircOnline, NNTPOnline: w.nntpOnline, Lab: w.config.Lab, Notice: w.notice, Pending: append([]PendingOperation{}, w.pending...), PendingDeliveries: w.pendingDeliveries}
 }
 
 func (w *Workspace) Refresh(ctx context.Context) error {
@@ -307,6 +314,12 @@ func (w *Workspace) Refresh(ctx context.Context) error {
 		w.recoverPending(ctx)
 	}
 	w.deliverPending(ctx)
+	if _, rerr := w.applyRetention(ctx, time.Now()); rerr != nil {
+		w.mu.Lock()
+		w.notice = "Could not apply the message retention setting: " + rerr.Error()
+		w.notifyLocked()
+		w.mu.Unlock()
+	}
 	return err
 }
 func (w *Workspace) refresh(ctx context.Context) error {
@@ -429,7 +442,7 @@ func (w *Workspace) Handoff(rootID string) (domain.Handoff, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	found := false
-	for _, a := range w.data.Articles {
+	for _, a := range w.visibleArticlesLocked() {
 		if a.ID == rootID && len(a.References) == 0 {
 			found = true
 		}
@@ -515,7 +528,7 @@ func (w *Workspace) PhoneState(ticket string) (PhoneSnapshot, error) {
 		if h.ID != ticket || h.Status == "revoked" || time.Since(h.Time) >= 24*time.Hour {
 			continue
 		}
-		for _, thread := range domain.Threads(w.data.Articles) {
+		for _, thread := range domain.Threads(w.visibleArticlesLocked()) {
 			if thread.Root.ID == h.ThreadID {
 				return PhoneSnapshot{Thread: thread, Handoff: h, NNTPOnline: w.nntpOnline}, nil
 			}
@@ -533,7 +546,7 @@ type PhoneSnapshot struct {
 func (w *Workspace) Article(id string) (domain.Article, bool) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	for _, a := range w.data.Articles {
+	for _, a := range w.visibleArticlesLocked() {
 		if a.ID == id {
 			return a, true
 		}

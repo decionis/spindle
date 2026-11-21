@@ -91,3 +91,11 @@ dialog{background:#172125;color:var(--text);border:1px solid #46564a;border-radi
 .install-command+.install-command{margin-top:6px}
 .install-command code{overflow-wrap:anywhere;min-width:0}
 .install-more{margin-top:10px}
+
+/* Workspace data panel (D14): retention setting and removed decisions. */
+.workspace-data{margin:14px 0}
+.workspace-data label{display:block;margin:12px 0 6px}
+.workspace-data select{min-height:44px;min-width:12rem;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:0 10px;font:inherit}
+.hidden-decisions{list-style:none;padding:0;margin:8px 0 0}
+.hidden-decisions li{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--border)}
+.hidden-decisions button{min-height:44px}

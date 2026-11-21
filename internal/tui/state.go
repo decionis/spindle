@@ -193,6 +193,15 @@ func (m model) applyAction(msg actionMsg) (tea.Model, tea.Cmd) {
 		m.linkURL = link.URL
 		m.overlay, m.overlayOffset, m.notice = "handoff-link", 0, "One-use phone link ready; it expires in 10 minutes."
 		return m, nil
+	case "forget":
+		var result struct {
+			Notice  string `json:"notice"`
+			Warning string `json:"warning"`
+		}
+		_ = json.Unmarshal(msg.body, &result)
+		m.overlay, m.overlayOffset = "", 0
+		m.notice = strings.TrimSpace(result.Notice + " " + result.Warning)
+		return m, nil
 	case "revoke":
 		m.ticket, m.linkURL = "", ""
 		m.overlay, m.overlayOffset, m.notice = "handoff-ended", 0, "This handoff has ended. The saved decision is unchanged."
