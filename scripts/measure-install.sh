@@ -71,7 +71,8 @@ echo "start_ms=$(ms "$T1" "$T2")"
 
 MSG=""
 for _ in $(seq 1 50); do
-  MSG=$(curl -sf "$BASE/api/state" -H "X-Spindle-Client: 1" | python3 -c 'import sys,json; m=json.load(sys.stdin).get("messages") or []; print(m[-1]["id"] if m else "")' 2>/dev/null || true)
+  # The demo seeds three sample messages over IRC; wait until all have arrived.
+  MSG=$(curl -sf "$BASE/api/state" -H "X-Spindle-Client: 1" | python3 -c 'import sys,json; m=json.load(sys.stdin).get("messages") or []; print(m[-1]["id"] if len(m) >= 3 else "")' 2>/dev/null || true)
   [[ -n "$MSG" ]] && break
   sleep 0.1
 done

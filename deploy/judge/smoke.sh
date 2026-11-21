@@ -21,6 +21,14 @@ set -- -sS --max-time 15 -c "$jar" -b "$jar" -H "Origin: $base" -H "X-Spindle-Cl
 fail() { echo "FAIL: $*" >&2; exit 1; }
 json() { python3 -c "import sys,json; d=json.load(sys.stdin); print($1)"; }
 
+# The gateway opens HTTPS only after it has connected to IRC and NNTP. Docker
+# accepts connections before that and drops them, so wait for /api/health.
+i=0
+until curl "$@" -o /dev/null -f "$base/api/health" 2>/dev/null; do
+  i=$((i + 1)); [ $i -lt 90 ] || fail "gateway not reachable at $base after 90 s"; sleep 1
+done
+echo "ok   gateway reachable"
+
 code=$(curl "$@" -o /dev/null -w '%{http_code}' "$base/api/state")
 [ "$code" = 401 ] || fail "anonymous /api/state returned $code, want 401"
 echo "ok   anonymous access refused"

@@ -140,8 +140,13 @@ jobs:
           $h = @{ 'X-Spindle-Client' = '1' }
           $base = 'http://127.0.0.1:7331'
           for ($i = 0; $i -lt 50; $i++) { try { Invoke-RestMethod "$base/api/health" -Headers $h | Out-Null; break } catch { Start-Sleep -Milliseconds 200 } }
-          $state = Invoke-RestMethod "$base/api/state" -Headers $h
-          $msg = $state.messages[-1].id
+          # Sample messages arrive over IRC just after start; wait for them.
+          $msg = $null
+          for ($i = 0; $i -lt 50 -and -not $msg; $i++) {
+            $state = Invoke-RestMethod "$base/api/state" -Headers $h
+            if ($state.messages.Count -ge 3) { $msg = $state.messages[-1].id } else { Start-Sleep -Milliseconds 200 }
+          }
+          if (-not $msg) { throw 'no sample messages after 10 s' }
           $body = @{ operation_id = 'winci' + [guid]::NewGuid().ToString('N').Substring(0, 12); message_ids = @($msg); title = 'Windows decision'; summary = 'Saved on Windows.' } | ConvertTo-Json
           $saved = Invoke-RestMethod -Method Post "$base/api/resurrect" -Headers $h -ContentType 'application/json' -Body $body
           Stop-Process -Id $p.Id
