@@ -145,6 +145,14 @@ class Terminal:
             self.capture("failure")
             raise AssertionError(f"terminal did not show {text!r}:\n{self.text}")
 
+    def expect_re(self, pattern, timeout=15):
+        deadline = time.monotonic() + timeout
+        while not re.search(pattern, self.text) and time.monotonic() < deadline:
+            self.pump(.1)
+        if not re.search(pattern, self.text):
+            self.capture("failure")
+            raise AssertionError(f"terminal did not match {pattern!r}:\n{self.text}")
+
     def send(self, text):
         os.write(self.fd, text.encode())
         self.pump(.25)
@@ -216,6 +224,123 @@ def wait_state(gateway, terminal, predicate):
     terminal.capture("state-failure")
     (OUTPUT/"state-failure.json").write_text(json.dumps(gateway.state(),indent=2))
     raise AssertionError("gateway did not reach the expected journey state: " + terminal.text)
+
+
+RECORDING_CAPTION = "Journey demo"
+RECORDING_TITLE = "Recording journey decision"
+
+
+def record_with_pty(gateway):
+    """Run `spindle record` against the gateway in a real PTY, as a person would."""
+    env = dict(ENV, TERM="xterm-256color")
+    env.pop("NO_COLOR", None)
+    pid, fd = pty.fork()
+    if pid == 0:
+        fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+        os.execve(str(BINARY), [str(BINARY), "record", "--url", gateway.url, "--caption", RECORDING_CAPTION, "--", "printf", "hello-recording"], env)
+    output = bytearray()
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        ready, _, _ = select.select([fd], [], [], .2)
+        if not ready:
+            continue
+        try:
+            chunk = os.read(fd, 65536)
+        except OSError as error:
+            if error.errno == errno.EIO:
+                break
+            raise
+        if not chunk:
+            break
+        output.extend(chunk)
+    os.close(fd)
+    _, status = os.waitpid(pid, 0)
+    text = output.decode("utf8", "replace")
+    assert os.waitstatus_to_exitcode(status) == 0, "spindle record failed: " + text
+    assert "Recording" in text, "the recorder showed no Recording indicator: " + text
+    return text
+
+
+def listed_recordings(gateway):
+    with urllib.request.urlopen(gateway.url + "/api/recordings", timeout=5) as response:
+        return json.load(response)["recordings"]
+
+
+def recording_journey(gateway, directory):
+    """Record, then attach from the TUI, save, and see the card (S6, S8, S9)."""
+    record_with_pty(gateway)
+    listed = listed_recordings(gateway)
+    assert len(listed) == 1 and listed[0]["caption"] == RECORDING_CAPTION and listed[0]["hits"] == [], listed
+    asset = listed[0]["id"]
+    drafts = Path(directory) / "drafts-recording.json"
+    terminal = None
+    try:
+        # 80x24, ASCII and NO_COLOR.
+        terminal = Terminal(gateway.url, drafts, 80, 24, plain=True)
+        terminal.send("\x1b[H ")
+        terminal.send("r")
+        terminal.expect("Decision title")
+        terminal.send(RECORDING_TITLE + "\r")
+        terminal.expect("Decision and why")
+        terminal.send("The recording shows the command output.")
+        terminal.send("\x12")
+        terminal.expect("Attach terminal recording")
+        terminal.expect(RECORDING_CAPTION)
+        terminal.capture("terminal-recording-list-80x24-ascii")
+        terminal.send("\r")
+        terminal.expect("hello-recording")
+        terminal.expect("Space play/pause")
+        terminal.capture("terminal-recording-play-80x24-ascii")
+        assert not any(r["id"] != asset for r in listed_recordings(gateway)) and len(listed_recordings(gateway)) == 1
+        terminal.send("\r")
+        terminal.expect("Enter attaches")
+        terminal.capture("terminal-recording-confirm-80x24-ascii")
+        terminal.send("\r")
+        terminal.expect("Recording attached: " + RECORDING_CAPTION)
+        assert len(listed_recordings(gateway)) == 1, "the recording left the list before the decision was saved"
+        terminal.send("\r")
+        state = wait_state(gateway, terminal, lambda s: any(t["root"]["subject"] == RECORDING_TITLE for t in s["threads"]))
+        root = next(t["root"] for t in state["threads"] if t["root"]["subject"] == RECORDING_TITLE)
+        assert len(root["attachments"]) == 1 and root["attachments"][0]["asset_id"] == asset and root["attachments"][0]["kind"] == "terminal-recording", root["attachments"]
+        terminal.expect("Decision saved")
+        terminal.expect_re(r"Terminal recording \| " + RECORDING_CAPTION + r" \| \d+:\d\d \| 80x24")
+        terminal.capture("terminal-recording-card-80x24-ascii")
+        terminal.send("m")
+        terminal.expect("hello-recording")
+        terminal.expect("Space play/pause")
+        terminal.capture("terminal-recording-thread-play-80x24-ascii")
+        terminal.send("\x1b")
+        assert listed_recordings(gateway) == [], "an attached recording is still offered"
+        terminal.send("a")
+        terminal.send("\x12")
+        terminal.expect("No terminal recordings to attach")
+        terminal.send("\x1b")
+        terminal.send("\x1b")
+        assert b"38;2" not in terminal.raw and b"48;2" not in terminal.raw
+        assert b"\x1b]52" not in terminal.raw
+        terminal.stop()
+
+        # 120x36 with color.
+        terminal = Terminal(gateway.url, drafts, 120, 36, plain=False)
+        terminal.send("\t")
+        terminal.expect("* DECISIONS")
+        terminal.send("/Recording journey\r")
+        terminal.expect("Search: Recording journey")
+        # The card wraps in the narrow decisions pane, so check its two parts.
+        terminal.expect_re("Terminal recording \u00b7 " + RECORDING_CAPTION + r" \u00b7 \d+:\d\d \u00b7")
+        terminal.expect("80x24")
+        terminal.capture("terminal-recording-card-120x36-color")
+        terminal.send("m")
+        terminal.expect("hello-recording")
+        terminal.expect("Space play/pause")
+        terminal.capture("terminal-recording-thread-play-120x36-color")
+        assert b"\x1b]52" not in terminal.raw and b"\x1b]8;" not in terminal.raw
+        terminal.send("\x1b")
+        terminal.stop()
+    finally:
+        if terminal is not None:
+            terminal.stop()
+    return {"recording_asset": asset, "decision": root["id"]}
 
 
 def main():
@@ -388,11 +513,13 @@ def main():
             state = wait_state(gateway, terminal, lambda s: any(m["text"] == "Draft through disconnect" for m in s["messages"]))
             thread = next(t for t in state["threads"] if t["root"]["id"] == root["id"])
             assert len(thread["replies"]) == 2
+            terminal.stop()
+            journey = recording_journey(gateway, directory)
             report = {
                 "result": "PASS",
-                "sizes": ["80x24 ASCII + NO_COLOR", "resize to 120x36", "120x36 color", "80x24 color compose"],
-                "root_id": root["id"], "sources": len(root["source_ids"]), "replies": len(thread["replies"]),
-                "checks": ["ordinary compose keys", "cursor insertion", "explicit multiline chat", "draft restart", "selected context in composer", "decision title/body navigation", "pending draft visibility", "saved source markers", "network-scoped source IDs", "image upload and private persistence", "ASCII image preview and resize cancellation", "TrueColor image preview", "verified private original download", "reply", "handoff review/cancel/confirm", "phone simulator", "source scrolling", "private Markdown export", "search", "gateway disconnect/restart", "Ctrl+C cleanup"],
+                "sizes": ["80x24 ASCII + NO_COLOR", "resize to 120x36", "120x36 color", "80x24 color compose", "recording: 80x24 ASCII + NO_COLOR", "recording: 120x36 color"],
+                "recording": journey, "root_id": root["id"], "sources": len(root["source_ids"]), "replies": len(thread["replies"]),
+                "checks": ["ordinary compose keys", "cursor insertion", "explicit multiline chat", "draft restart", "selected context in composer", "decision title/body navigation", "pending draft visibility", "saved source markers", "network-scoped source IDs", "image upload and private persistence", "ASCII image preview and resize cancellation", "TrueColor image preview", "verified private original download", "reply", "handoff review/cancel/confirm", "phone simulator", "source scrolling", "private Markdown export", "search", "gateway disconnect/restart", "spindle record in a PTY", "recording list, private play, explicit confirm, save", "recording card at 80x24 ASCII/NO_COLOR and 120x36 color", "thread recording player", "attached recording no longer offered", "Ctrl+C cleanup"],
             }
             (OUTPUT/"report.json").write_text(json.dumps(report, indent=2)+"\n")
             print(json.dumps(report, indent=2))

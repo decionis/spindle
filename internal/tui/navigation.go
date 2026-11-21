@@ -116,9 +116,15 @@ func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
 		}
 	case "m":
 		m.cancelMedia()
-		m.overlay = "media"
 		m.mediaIndex = 0
 		m.mediaError = ""
+		refs := m.threadAttachments()
+		images, _ := recordingCount(attachmentRefs(refs))
+		if len(refs) > 0 && images == 0 {
+			// Only recordings: play the first one without an extra step.
+			return m.openThreadRecording(refs, 0)
+		}
+		m.overlay = "media"
 	case "s":
 		m.showSources = !m.showSources
 		m.detailOffset = 0
@@ -175,10 +181,17 @@ func (m model) overlayKey(key string) (tea.Model, tea.Cmd) {
 			m.mediaError = ""
 		}
 		if key == "enter" {
+			if refs := m.threadAttachments(); len(refs) > 0 && refs[max(0, min(m.mediaIndex, len(refs)-1))].ref.IsRecording() {
+				return m.openThreadRecording(refs, max(0, min(m.mediaIndex, len(refs)-1)))
+			}
 			command := m.requestMedia(false)
 			return m, command
 		}
 		if key == "o" {
+			if refs := m.threadAttachments(); len(refs) > 0 && refs[max(0, min(m.mediaIndex, len(refs)-1))].ref.IsRecording() {
+				m.mediaError = "A terminal recording has no original file to save. Enter plays it privately."
+				return m, nil
+			}
 			command := m.requestMedia(true)
 			return m, command
 		}

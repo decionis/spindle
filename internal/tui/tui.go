@@ -59,6 +59,7 @@ type model struct {
 	overlay, overlayTarget, overlayTitle           string
 	linkURL, exportPath                            string
 	overlayOffset                                  int
+	rec                                            recordingUI
 }
 type inputDraft struct {
 	mode, buffer, title, requestID, target string
@@ -286,6 +287,12 @@ func (m model) Update(message tea.Msg) (next tea.Model, command tea.Cmd) {
 		return m.applyMediaPreview(msg)
 	case mediaUploadMsg:
 		return m.applyMediaUpload(msg)
+	case recordingListMsg:
+		return m.applyRecordingList(msg)
+	case recordingFramesMsg:
+		return m.applyRecordingFrames(msg)
+	case recordingTickMsg:
+		return m.applyRecordingTick(msg)
 	case actionMsg:
 		return m.applyAction(msg)
 	case tea.PasteMsg:
@@ -299,10 +306,14 @@ func (m model) Update(message tea.Msg) (next tea.Model, command tea.Cmd) {
 	case tea.KeyPressMsg:
 		if msg.String() == "ctrl+c" {
 			m.cancelMedia()
+			m.cancelRecording()
 			return m, tea.Quit
 		}
 		if m.overlay == "attach-input" {
 			return m.attachmentKey(msg)
+		}
+		if m.overlay == "recording" {
+			return m.recordingKey(msg)
 		}
 		if m.overlay != "" {
 			return m.overlayKey(msg.String())

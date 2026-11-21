@@ -63,6 +63,17 @@ type hitJSON struct {
 	Rule   string `json:"rule"`
 }
 
+type listedRecording struct {
+	ID         string          `json:"id"`
+	Caption    string          `json:"caption"`
+	DurationMS int             `json:"duration_ms"`
+	Cols       int             `json:"cols"`
+	Rows       int             `json:"rows"`
+	Created    time.Time       `json:"created"`
+	Hits       []hitJSON       `json:"hits"`
+	Ref        domain.MediaRef `json:"ref"`
+}
+
 func recordingRoutes(mux *http.ServeMux, w *workspace.Workspace, g *guard) {
 	deadline := g.config.RecordingDeadline
 	if deadline <= 0 {
@@ -112,6 +123,16 @@ func recordingRoutes(mux *http.ServeMux, w *workspace.Workspace, g *guard) {
 			recordingError(rw, err)
 			return
 		}
+		// The scan is stored with the recording so that listing it later does
+		// not render it again. Without it the recording is removed.
+		stored := make([]media.ScanHit, 0, len(hits))
+		for _, h := range hits {
+			stored = append(stored, media.ScanHit{TimeMS: h.TimeMS, Line: h.Line, Rule: h.Rule})
+		}
+		if err := w.SaveRecordingScan(ref, media.RecordingScan{Created: time.Now(), Hits: stored}); err != nil {
+			recordingError(rw, err)
+			return
+		}
 		out := make([]hitJSON, 0, len(hits))
 		for _, h := range hits {
 			out = append(out, hitJSON{h.TimeMS, h.Line, h.Rule})
@@ -120,6 +141,25 @@ func recordingRoutes(mux *http.ServeMux, w *workspace.Workspace, g *guard) {
 			domain.MediaRef
 			Hits []hitJSON `json:"hits"`
 		}{ref, out})
+	})
+
+	// The recordings the owner can still attach: not carried by any decision
+	// or reply, newest first, at most 50, with the hits found at upload.
+	mux.HandleFunc("GET /api/recordings", func(rw http.ResponseWriter, r *http.Request) {
+		recordings, err := w.ListRecordings(r.Context())
+		if err != nil {
+			recordingError(rw, err)
+			return
+		}
+		items := make([]listedRecording, 0, len(recordings))
+		for _, rec := range recordings {
+			hits := make([]hitJSON, 0, len(rec.Scan.Hits))
+			for _, h := range rec.Scan.Hits {
+				hits = append(hits, hitJSON{h.TimeMS, h.Line, h.Rule})
+			}
+			items = append(items, listedRecording{ID: rec.Ref.AssetID, Caption: rec.Ref.AltText, DurationMS: rec.Ref.DurationMS, Cols: rec.Ref.Cols, Rows: rec.Ref.Rows, Created: rec.Scan.Created, Hits: hits, Ref: rec.Ref})
+		}
+		reply(rw, 200, map[string]any{"recordings": items})
 	})
 
 	mux.HandleFunc("GET /api/recordings/frames", func(rw http.ResponseWriter, r *http.Request) {

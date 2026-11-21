@@ -2,6 +2,7 @@ package workspace
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -121,4 +122,55 @@ func attachmentExport(a domain.Article) string {
 func formatDuration(ms int) string {
 	seconds := ms / 1000
 	return fmt.Sprintf("%d:%02d", seconds/60, seconds%60)
+}
+
+// MaxListedRecordings bounds ListRecordings.
+const MaxListedRecordings = 50
+
+// ListRecordings returns the stored recordings that no decision or reply
+// carries yet and no queued draft is about to carry, newest first, at most
+// MaxListedRecordings. Hits come from the scan stored at upload; nothing is
+// rendered here.
+func (w *Workspace) ListRecordings(ctx context.Context) ([]media.Recording, error) {
+	used := map[string]bool{}
+	w.mu.Lock()
+	for _, a := range w.data.Articles {
+		for _, ref := range a.Attachments {
+			used[ref.AssetID] = true
+		}
+	}
+	w.mu.Unlock()
+	ops, err := w.db.Outstanding(ctx, w.config.WorkspaceID, 512)
+	if err != nil {
+		return nil, err
+	}
+	for _, op := range ops {
+		var payload pendingArticle
+		if json.Unmarshal([]byte(op.Payload), &payload) == nil {
+			for _, ref := range payload.Article.Attachments {
+				used[ref.AssetID] = true
+			}
+		}
+	}
+	var out []media.Recording
+	for _, r := range w.media.Recordings() {
+		if !used[r.Ref.AssetID] {
+			out = append(out, r)
+		}
+		if len(out) == MaxListedRecordings {
+			break
+		}
+	}
+	return out, nil
+}
+
+// SaveRecordingScan keeps the upload scan of a stored recording beside it. When
+// it cannot be kept the recording is removed again, so nothing is offered for
+// attaching without a scan to review.
+func (w *Workspace) SaveRecordingScan(ref domain.MediaRef, scan media.RecordingScan) error {
+	if err := w.media.SaveRecordingScan(ref.AssetID, scan); err != nil {
+		_ = w.media.Delete(ref.AssetID)
+		return err
+	}
+	return nil
 }
