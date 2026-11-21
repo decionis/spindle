@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/mail"
 	"net/textproto"
@@ -110,11 +111,16 @@ func TestIndependentServers(t *testing.T) {
 	_ = ready.Close()
 	root := domain.Article{ID: domain.ArticleID("independent", domain.NewID()), Group: domain.Group, Subject: "Independent server decision — résumé", Author: nick, Body: "Keep the key.\n. Preserve dot-stuffing.\nUnicode: 日本語", Time: time.Now().UTC().Truncate(time.Second), SourceIDs: []string{m.ID}, Origin: "interop"}
 	root.Sources = []domain.Message{m}
-	root.Attachments = []domain.MediaRef{{AssetID: "interop-image", Hash: strings.Repeat("a", 64), MIMEType: "image/png", Bytes: 123, Width: 20, Height: 10, Filename: "diagram 日本語.png", AltText: "Café deployment diagram", AuthorID: "workspace-owner:interop", Scope: "private", Locator: "https://assets.example.invalid/interop-image"}}
+	// A terminal recording travels as an envelope only (S7): kind, hash, size,
+	// duration, cells and caption. Its bytes never go to NNTP.
+	recording := domain.MediaRef{Kind: domain.KindTerminalRecording, AssetID: "interop-recording", Hash: strings.Repeat("b", 64), MIMEType: domain.RecordingMIMEType, Bytes: 4096, DurationMS: 12500, Cols: 120, Rows: 36, Filename: "terminal-recording.cast", AltText: "Migration stalls at step 3 — café", AuthorID: "workspace-owner:interop", Scope: "private", Locator: "spindle://interop/interop-recording"}
+	root.Attachments = []domain.MediaRef{{AssetID: "interop-image", Hash: strings.Repeat("a", 64), MIMEType: "image/png", Bytes: 123, Width: 20, Height: 10, Filename: "diagram 日本語.png", AltText: "Café deployment diagram", AuthorID: "workspace-owner:interop", Scope: "private", Locator: "https://assets.example.invalid/interop-image"}, recording}
 	if err := n.Post(ctx, root); err != nil {
 		t.Fatal("INN2 POST: ", err)
 	}
-	reply := domain.Article{ID: domain.ArticleID("independent-reply", domain.NewID()), Group: domain.Group, Subject: "Re: " + root.Subject, Author: nick, Body: "The reply stays attached.", Time: root.Time, References: []string{root.ID}, Origin: "interop"}
+	replyRecording := recording
+	replyRecording.AssetID, replyRecording.Locator, replyRecording.Hash = "interop-reply-recording", "spindle://interop/interop-reply-recording", strings.Repeat("c", 64)
+	reply := domain.Article{ID: domain.ArticleID("independent-reply", domain.NewID()), Group: domain.Group, Subject: "Re: " + root.Subject, Author: nick, Body: "The reply stays attached.", Time: root.Time, References: []string{root.ID}, Origin: "interop", Attachments: []domain.MediaRef{replyRecording}}
 	if err := n.Post(ctx, reply); err != nil {
 		t.Fatal("INN2 reply: ", err)
 	}
@@ -123,6 +129,9 @@ func TestIndependentServers(t *testing.T) {
 		if err == nil {
 			if got.ID != reply.ID || len(got.References) != 1 || got.References[0] != root.ID {
 				t.Fatal("reply identity changed")
+			}
+			if len(got.Attachments) != 1 || got.Attachments[0] != replyRecording {
+				t.Fatalf("INN2 changed the reply's recording envelope: %+v", got.Attachments)
 			}
 			break
 		}
@@ -161,22 +170,36 @@ func TestIndependentServers(t *testing.T) {
 	if article.Header.Get("Message-ID") != root.ID || article.Header.Get("X-Spindle-Source-IDs") != m.ID {
 		t.Fatal("independent reader lost identity or source ID")
 	}
-	for name, target := range map[string]any{"X-Spindle-Source-Event": &domain.Message{}, "X-Spindle-Attachment": &domain.MediaRef{}} {
-		header := article.Header.Get(name)
+	decodeHeader := func(name, header string, target any) {
+		t.Helper()
 		raw, err := base64.RawStdEncoding.DecodeString(strings.Join(strings.Fields(strings.TrimPrefix(header, "b64:")), ""))
 		if err != nil || json.Unmarshal(raw, target) != nil {
 			t.Fatal("independent reader lost folded metadata", name, err)
 		}
-		switch value := target.(type) {
-		case *domain.Message:
-			if value.EventID != m.EventID || value.ActorID != m.ActorID || value.NetworkID != m.NetworkID {
-				t.Fatal("independent reader lost source identity")
-			}
-		case *domain.MediaRef:
-			if *value != root.Attachments[0] {
-				t.Fatal("independent reader changed the attachment envelope")
-			}
+	}
+	var source domain.Message
+	decodeHeader("X-Spindle-Source-Event", article.Header.Get("X-Spindle-Source-Event"), &source)
+	if source.EventID != m.EventID || source.ActorID != m.ActorID || source.NetworkID != m.NetworkID {
+		t.Fatal("independent reader lost source identity")
+	}
+	// Every attachment header, in order: the image, then the recording.
+	headers := article.Header["X-Spindle-Attachment"]
+	if len(headers) != len(root.Attachments) {
+		t.Fatalf("independent reader found %d attachment envelopes, want %d", len(headers), len(root.Attachments))
+	}
+	for i, header := range headers {
+		var got domain.MediaRef
+		decodeHeader("X-Spindle-Attachment", header, &got)
+		if got != root.Attachments[i] {
+			t.Fatalf("independent reader changed attachment envelope %d: %+v", i, got)
 		}
 	}
-	fmt.Println("Verified folded Unicode source/attachment envelopes, Ergo authenticated actor + SASL + server msgid, INN2 AUTHINFO + Unicode POST/reply, independent NNTP reader, verified TLS")
+	body, err := io.ReadAll(article.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(body), "asciicast") || strings.Contains(string(body), `"version": 2`) {
+		t.Fatal("recording bytes reached the NNTP article body")
+	}
+	fmt.Println("Verified folded Unicode source/attachment envelopes (image and terminal recording on root and reply), Ergo authenticated actor + SASL + server msgid, INN2 AUTHINFO + Unicode POST/reply, independent NNTP reader, verified TLS")
 }
