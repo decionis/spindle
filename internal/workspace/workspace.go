@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"strings"
 	"sync"
 	"time"
@@ -75,6 +76,8 @@ type Workspace struct {
 	irc                   *wire.IRCClient
 	news                  wire.NNTP
 	ircOnline, nntpOnline bool
+	ircFailures           int       // consecutive failed IRC connects
+	retryAfter            time.Time // no IRC attempt before this time
 	notice                string
 	trace                 []domain.Trace
 	listeners             map[chan struct{}]bool
@@ -167,9 +170,13 @@ func (w *Workspace) connect(ctx context.Context) {
 	w.mu.Lock()
 	online := w.ircOnline
 	old := w.irc
+	retryAfter := w.retryAfter
 	w.mu.Unlock()
 	if online {
 		return
+	}
+	if time.Now().Before(retryAfter) {
+		return // backing off after repeated connection failures
 	}
 	if old != nil {
 		old.Close()
@@ -186,12 +193,15 @@ func (w *Workspace) connect(ctx context.Context) {
 	if err != nil {
 		w.irc = nil
 		w.ircOnline = false
+		w.ircFailures++
+		w.retryAfter = time.Now().Add(reconnectDelay(w.ircFailures, rand.Float64))
 		w.notice = "IRC unavailable: " + err.Error()
 		w.notifyLocked()
 		return
 	}
 	w.irc = c
 	w.ircOnline = true
+	w.ircFailures, w.retryAfter = 0, time.Time{}
 	w.notifyLocked()
 }
 
