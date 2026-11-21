@@ -165,3 +165,13 @@ Same surface and setup, on branch `codex/kiro-t7`.
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
 | 12 | T7 | Upload and frame routes for recordings. Upload renders once in the existing two-worker pool under a 10 s deadline before storing; a too-heavy recording is refused with 422 and nothing is stored. Frames come only from `screen.Frame`. Eight tests failed first with 405 or 404. Kiro noted that "2 MiB of only line feeds" cannot fit the file cap, because JSON doubles each `\n`, and used about 1 million line feeds instead. | `-race` on web, media and workspace; `go vet ./...`. | `f1fac66` |
+
+## Record: T8 (21 November 2026, night)
+
+Same surface and setup, on branch `codex/kiro-t8`.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 13 | T8 | `spindle record` and `spindle play`. Raw mode is restored on every exit path, Ctrl+] stops without being recorded, resizes are recorded, the upload prints secret hits as positions only, and an unreachable gateway keeps the file at mode 0600. `play` draws only `screen.Frame` spans. An end-to-end test records `printf hello` under a real PTY, uploads it to the real handler and plays it back. Tests failed to build before the code. | `go vet ./...`, `GOOS=windows go build ./...`, and `-race` on `cmd/spindle` and `internal/termshare`. Found `go.mod` left untidy, which would have failed the release workflow's `go mod tidy -diff`; fixed in a separate commit. | `86f785d`, `64fa1a9` (mine) |
+
+Not run: `spindle record` on a real Windows machine. Only `GOOS=windows` vet and build were checked.
