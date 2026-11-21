@@ -1,0 +1,69 @@
+# Kiro evidence: steps to run and record
+
+Status: **not yet run**. No Kiro session, version or hook execution is recorded for this project. These steps are for the entrant to carry out. Fill in only what you observe. The [report template](README.md#kiro-capability-report) says how to write it up.
+
+Scope rule: only Kiro work counts. Changes made with Codex, KiroCrew sub-agents or any other tool must be credited to that tool.
+
+## 1. Confirm Kiro is installed
+
+1. Open the Kiro app, or run `kiro --version` or `kiro-cli --version` in a terminal. At the last check on 12 November neither command was on the PATH.
+2. Record the surface (IDE or CLI) and the exact version string.
+3. Sign in. Note the account type, but do not record tokens.
+
+## 2. Open the project
+
+1. Open `/Users/bonus/develop/products/spindle` in Kiro.
+2. Check that Kiro lists the spec `resurrection` and the three steering files `product`, `tech` and `structure` from `.kiro/`.
+3. Take a screenshot showing them loaded. Note any file Kiro does not pick up.
+
+## 3. Pick one small, checkable task
+
+Use the task the submission draft already suggests: an **uncertain NNTP acknowledgement**. Spindle must look up the intended Message-ID before it reposts.
+
+1. In the spec, find or add one requirement for it in `.kiro/specs/resurrection/requirements.md`.
+2. Ask Kiro to check the current code against that requirement. The code is in `internal/workspace/outbox.go` and `internal/wire/nntp.go`.
+3. If Kiro finds a real defect, keep the failing test first. If it finds none, record that result honestly. A review with no change is still valid evidence.
+4. Accept or reject each change yourself. Record which you accepted.
+
+## 4. Run the hook for real
+
+The tracked hook `.kiro/hooks/verify-go.json` is `enabled: false`.
+
+1. Check the hook schema and trigger names in the docs for your installed Kiro version: [Kiro hooks](https://kiro.dev/docs/hooks/). The file uses trigger `Stop`, which may differ by surface.
+2. Enable the hook in Kiro. Do this in a branch, not on `master`.
+3. Let Kiro finish a turn so the hook fires. Copy the hook output and exit status.
+4. If the hook does not fire, record that as a failure. Do not run the same Go commands by hand and call it a hook.
+
+## 5. Check the result yourself
+
+Run the checks from a terminal and keep the output:
+
+```sh
+go test -race ./... -count=1
+go vet ./...
+```
+
+## 6. Write the record
+
+Fill the first-person template in [README.md](README.md#kiro-capability-report). Use this checklist.
+
+| Field | What to capture |
+|---|---|
+| Date and surface | From step 1 |
+| Version | Exact string |
+| Task | The requirement from step 3 |
+| Spec or steering used | File names loaded in step 2 |
+| Hook | Trigger, output, exit status, or "did not fire" |
+| Accepted change | Commit hash, or "none" |
+| Validation | Output from step 5 |
+| Lesson or limit | One specific sentence |
+| Artifact | Screenshot or redacted transcript path under private storage |
+
+## 7. Then update the public record
+
+Do these only after steps 1 to 6 produced real results.
+
+1. Add the record to `docs/kiro-development.md` as a dated, separate section. Leave the existing first-person report as it is.
+2. Change `enabled` in `.kiro/hooks/verify-go.json` only if the hook fired and you want it on.
+3. Update the Kiro rows in `docs/submission-readiness.md` and the Kiro part of the Devpost write-up.
+4. Cut or reword any Kiro claim you could not back up.

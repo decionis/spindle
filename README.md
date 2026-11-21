@@ -170,4 +170,4 @@ The code starts in [`cmd/spindle/`](cmd/spindle/). Protocol adapters live in [`i
 
 The live Telegram observation used Desktop; a physical-phone run, manual screen-reader assessment and developer usability study remain to be completed. Native Kitty/Sixel output stays disabled without verified terminal support; built-in ASCII/TrueColor and optional Chafa cover the preview path. Images and the source journal have no automatic retention controls, and the offline cache retains the full known archive. Terminal recording/sharing remains outside the implemented core.
 
-An explicit license file is still pending. [Submission readiness](docs/submission-readiness.md) tracks that requirement, repository visibility and the public demo video.
+Spindle is released under the [Apache License 2.0](LICENSE). [Submission readiness](docs/submission-readiness.md) tracks repository visibility and the public demo video.

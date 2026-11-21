@@ -30,6 +30,8 @@ Record the revision, discussion fixtures, task wording, measurement method and l
 
 ## Kiro capability report
 
+Steps to run Kiro and capture the evidence are in [kiro-run.md](kiro-run.md).
+
 Use this first-person template only after an actual Kiro interaction. The current revision was implemented and checked with Codex. A prepared spec/hook, a written report or a screen capture of that report is not evidence that a Kiro tool ran.
 
 > On **[date]**, I used **[Kiro surface and exact version]** for **[task]**. I supplied **[brief/spec/steering/context]** and used **[agent, KiroCrew, context, hook or other capability actually observed]**. I accepted **[change/commit]** after checking **[validation and result]**. I learned **[specific lesson or limitation]**. My supporting artifact is **[redacted session/tool-output reference]**.
