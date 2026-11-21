@@ -108,3 +108,16 @@ These are the Kiro runs observed so far. Each row says what Kiro did and what so
 The author needs to confirm this before it goes into `docs/kiro-development.md` or Devpost. It uses only the facts in the table above.
 
 > On 21 November 2026, I used Kiro CLI 3.5.0 (v3 engine, non-interactive) for requirement R10 in Spindle's resurrection spec. I gave it the requirement and the transport files, and let it edit only `internal/wire` and run Go tests. It found that TLS failures returned raw x509 errors with no transport or setting, wrote failing tests, then fixed them. I accepted commit `ba69a96` after checking that the tests fail on the old code and pass with `-race`. I learned that hooks only fire on the v3 engine, and that non-interactive output does not show hook results. Earlier that day, a read-only Kiro review of lost NNTP acknowledgements found no defect.
+
+## Record: terminal sharing and secret scan (21 November 2026, afternoon)
+
+Kiro CLI 3.5.0, `--v3 --no-interactive --trust-tools=fs_read,fs_write,execute_bash,grep,glob`, on branch `codex/kiro-terminal-sharing` in its own git worktree. One task per session, from `.kiro/specs/terminal-sharing/tasks.md`. Kiro did not commit. A person reviewed each diff, ran the tests again and committed it with Kiro named in the message.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 1 | Secret scan | Added `.gitleaks.toml` and `.github/workflows/secrets.yml` (pinned gitleaks 8.30.1, checksum checked, no paid action). Scanned history and the tree with `--redact`: no findings. | Re-scanned all refs with `--log-opts=--all`: 40 non-merge commits, no leaks. Then pinned the archive SHA-256 in the workflow myself, in a separate commit. | `739501a`, `e975ec8` (mine) |
+| 2 | T1 emulator choice | Built a 17-case corpus plus a 1 MiB random seed. `charmbracelet/x/vt` passed everything. `hinshun/vt10x` got faint, bold colors and 24-bit colors wrong and was removed. Kiro changed one test check from bytes to characters, because the C1 bytes 0x9b and 0x9f also occur inside normal UTF-8. | Read `Validate`: it still rejects every C0 and C1 control, bidi overrides and invalid UTF-8. Tests pass. | `57ecfbd` |
+| 3 | T2 recording format | Bounded asciicast reader and writer. 11 of 12 tests failed before the code existed. Kiro moved one test bound by a byte, because the reader takes one byte past the cap on purpose. | Tests pass. Noted that JSON escaping lowers the real cap a little for escape-heavy output. | `6295274` |
+| 4 | T3 fuzzing | **Found a real bug:** the emulator drops a combining accent that arrives in a separate write, so screen text depended on how bytes were split. Fixed by feeding fixed 32 KiB blocks. `go test -race` then found a data race in `Close`, which Kiro also fixed. Final fuzz: 20,240 runs, no failures. | Re-ran a 20 s fuzz and the race tests: clean. Two limits recorded as task T3a (accent on a block edge; reliance on an internal library detail). | `b58e1c1` |
+
+The `Stop` hook was registered in these sessions. Its output was not captured, so it is not counted here.
