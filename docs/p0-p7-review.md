@@ -11,7 +11,7 @@ Reviewed 21 November 2026 on branch `codex/apache-license-kiro-evidence`. No cod
 | Phase | Code exit | Evidence still missing |
 |---|---|---|
 | P0 Design baseline | Met | None for code. `tasks.md` still shows it unchecked. |
-| P1 Protocol foundation | Met. Ergo v2.19.1 and INN2 2.7.1 round trip passes in CI. Backoff is in PR 18, not merged. | An actual Kiro session on a protocol boundary: one read-only review today, with no change and no test run by Kiro. |
+| P1 Protocol foundation | Met. Ergo v2.19.1 and INN2 2.7.1 round trip passes in CI. Backoff merged in PR 18. | An actual Kiro session on a protocol boundary: one read-only review today, with no change and no test run by Kiro. |
 | P2 Resurrection and replies | Met. Five retries give one article, conflict gives 409, lost ACK is verified after restart. | "A Kiro spec/correctness session with a concrete finding and fix." Today's review found no defect, so this is not met. |
 | P3 Terminal and browser | Met. 17 browser journeys, PTY at 80x24 and 120x36, axe audits, 44 px targets. | "A walkthrough by another person." Manual screen-reader review. |
 | P4 Mobile handoff | Met on Telegram Desktop with pairing, dedup, revoke. | A physical phone. Sanitized provider receipts are not in the repo. |
@@ -26,7 +26,7 @@ Ranked by risk to the submission. Items marked **You** need a human.
 | # | Gap | Phase | Design | Who |
 |---|---|---|---|---|
 | G1 | Kiro evidence is thin. One read-only review and one hook run exist. No Kiro-made change with a test. The earlier "built in Kiro" claim in PR #5 is false. | P1, P2, P7 | D16 | Plan below |
-| G2 | PRs 18 and 19 are not merged. License is absent from `master`. | P1, P7 | D02, D17 | You (merge) |
+| G2 | PR 19 is not merged, so the license is absent from `master`. (PR 18 was already merged; this review first said otherwise.) | P1, P7 | D02, D17 | You (merge) |
 | G3 | Repo is private. No judge-accessible app route. YouTube upload missing. | P7 | D02 | You |
 | G4 | No developer study. | P6 | D02, D15 | You |
 | G5 | No physical-phone run. No sanitized provider receipts. | P4 | D09 | You |
@@ -77,7 +77,7 @@ Text below is a proposal for `.kiro/specs/resurrection/requirements.md`. Numberi
 
 `design.md` should list each correctness property with the test that proves it. Today it only names them.
 
-Also: tick `tasks.md` only where the exit is met. By section 1, that is P0, P1 (after PR 18 merges), P2 and P3 for code. The Kiro-evidence lines stay open and the file should say so.
+Also: tick `tasks.md` only where the exit is met. By section 1, that is P0, P1, P2 and P3 for code. The Kiro-evidence lines stay open and the file should say so.
 
 ## 6. Implementation plan
 
@@ -85,7 +85,7 @@ Approval is needed before any step marked **Code**. Doc steps change only Markdo
 
 | Step | Work | Type | Size | Closes |
 |---|---|---|---|---|
-| 1 | Merge PR 18 and PR 19. | You | minutes | G2 |
+| 1 | Merge PR 19 (PR 18 is already merged). | You | minutes | G2 |
 | 2 | Mark the old P1 to P7 sections in `implementation-status.md` as "historical, superseded" and put a current summary table at the top. | Doc | small | G7 |
 | 3 | Rewrite `tasks.md` header and tick phases by the table in section 1. Keep Kiro and human lines open. | Doc | small | G8 |
 | 4 | Add R10 to R16 and the property-to-test table to the spec. | Doc | small | G9 |
