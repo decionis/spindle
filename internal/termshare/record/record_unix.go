@@ -128,6 +128,27 @@ func (s *sink) flushPending() {
 	}
 }
 
+// resize records a window size change after the output that came before it.
+// It reports whether the size was valid and recorded.
+func (s *sink) resize(cols, rows int) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.frozen.Load() || s.limited || s.err != nil {
+		return false
+	}
+	t := s.clock.Now().Sub(s.start).Seconds()
+	t = min(max(t, s.pendingT), cast.MaxDurationSec)
+	s.flushPending()
+	if err := s.cw.WriteResize(t, cols, rows); err != nil {
+		var le *cast.LimitError
+		if errors.As(err, &le) && le.Limit == cast.LimitBytes {
+			s.limited = true
+		}
+		return false
+	}
+	return true
+}
+
 // close writes any queued text. Call it once the copier has stopped.
 func (s *sink) close() {
 	s.mu.Lock()
@@ -207,6 +228,7 @@ func Record(ctx context.Context, cfg Config) (Result, error) {
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()
 
+	resize := cfg.Resize
 	tk := cfg.Clock.NewTicker(tick)
 	defer tk.Stop()
 	report := func() time.Duration {
@@ -229,6 +251,16 @@ func Record(ctx context.Context, cfg Config) (Result, error) {
 		case <-ticks:
 			if report() >= MaxDuration {
 				reason = StopTimeLimit
+			}
+		case sz, ok := <-resize:
+			if !ok {
+				resize = nil
+				break
+			}
+			// Record first: a size outside the cast limits is refused there and
+			// must not be applied to the terminal either.
+			if sk.resize(sz.Cols, sz.Rows) {
+				_ = pty.Setsize(ptmx, &pty.Winsize{Cols: uint16(sz.Cols), Rows: uint16(sz.Rows)})
 			}
 		case <-out:
 			if _, limited, err := sk.stats(); limited {

@@ -22,6 +22,34 @@ Then try it with `spindle demo --tui`. The demo workspace is kept in your user c
 
 **Timing a clean install.** `bash scripts/measure-install.sh` clones the repository and builds it with empty Go caches, then starts the demo and saves one decision. `--binary PATH` times an installed binary instead. It measures machine time only (requirement R16). The time a person needs is recorded in observed sessions.
 
+## Record and play a terminal session
+
+With a gateway running (`spindle demo`), record one command in a new terminal and upload it to your workspace:
+
+```sh
+spindle record --caption "make test fails on main" -- make test
+```
+
+With no `-- command`, it records your shell (`$SHELL`, else `/bin/sh`). `Ctrl+]` stops the recording and is never sent to the command or recorded. A recording also stops when the command exits, after 5 minutes, or at 2 MiB of output, and Spindle says which. The "Recording" line with elapsed and remaining time is printed on stderr. Only terminal output and window resizes are recorded, never your keystrokes or environment (a typed character that the terminal echoes is output and is recorded).
+
+After the upload, Spindle prints the recording ID and any scan results as positions only, for example `2 possible secrets at 00:41 (line 3) and 01:10 (line 12). Review before attaching.` or `No likely secrets found.` Nothing is attached or published automatically. If `--caption` is missing, Spindle asks for one line before it starts.
+
+If the gateway is not reachable or refuses the upload, the recording is not lost. It stays in `--keep FILE`, or in a private temporary file (mode 0600), and Spindle prints the path and the command to send it later:
+
+```sh
+spindle record --upload FILE --caption "make test fails on main"
+```
+
+Play a recording privately, from the gateway or from a local file:
+
+```sh
+spindle play ID
+spindle play --file FILE --speed 2
+spindle play --text ID
+```
+
+Keys: `Space` play/pause, `Left`/`Right` seek 5 s, `1` and `2` set the speed, `q` or `Esc` quit. Playback shows only text and bold, faint, italic, underline, reverse and colors; clipboard, link, title and image sequences are dropped. `--text` or `NO_COLOR` draws plain text. When stdout is not a terminal, `play` prints the final screen as plain text. Recording is not available on Windows in this release (`spindle record` says so and exits non-zero); playback works there.
+
 ## What must exist before the first release
 
 These are one-time steps for the repository owner. Each is a separate, explicit action.

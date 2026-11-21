@@ -101,6 +101,10 @@ func run(args []string) error {
 		}
 		_, err = io.Copy(os.Stdout, response.Body)
 		return err
+	case "record":
+		return runRecord(osStdio(), args[1:])
+	case "play":
+		return runPlay(osStdio(), args[1:])
 	case "ascii":
 		f := flag.NewFlagSet("ascii", flag.ContinueOnError)
 		width := f.Int("width", 60, "output columns (8-160)")
@@ -167,7 +171,7 @@ func run(args []string) error {
 	}
 }
 func usage() {
-	fmt.Print("Spindle — a second life for developer conversations.\n\n  spindle demo [--tui]    Run a self-contained local IRC + NNTP workspace\n  spindle tui            Open the terminal UI for a running workspace\n  spindle serve          Connect the gateway to supplied IRC + NNTP endpoints\n  spindle snapshot       Print the current workspace as JSON\n  spindle export --id ID Export a decision thread as Markdown\n  spindle ascii IMAGE    Render a local PNG, JPEG, or first GIF frame\n\nUse a command's --help flag for its options.\n")
+	fmt.Print("Spindle — a second life for developer conversations.\n\n  spindle demo [--tui]    Run a self-contained local IRC + NNTP workspace\n  spindle tui            Open the terminal UI for a running workspace\n  spindle serve          Connect the gateway to supplied IRC + NNTP endpoints\n  spindle snapshot       Print the current workspace as JSON\n  spindle export --id ID Export a decision thread as Markdown\n  spindle ascii IMAGE    Render a local PNG, JPEG, or first GIF frame\n  spindle record -- CMD  Record a terminal command (Ctrl+] stops) and upload it privately\n  spindle play ID|--file Play a terminal recording; --text for plain text\n\nUse a command's --help flag for its options.\n")
 }
 
 func serve(mode string, args []string) error {
