@@ -5,10 +5,10 @@ Phase gates close only when both the code exit and the required evidence are obs
 - [x] P0: Review the completed design package and record the implementation baseline.
 - P1: Authenticated IRC/NNTP adapters and durable cache/outbox.
   - [x] Code exit: SASL, AUTHINFO, verified TLS, SQLite, reconnect backoff, Ergo and INN2 round trip.
-  - [ ] Evidence: a Kiro session on a protocol boundary. One read-only review is recorded; Kiro ran no tests.
+  - [x] Evidence: a Kiro session on a protocol boundary. Kiro CLI found and fixed the R10 transport-error gap, with tests that fail first (`ba69a96`).
 - P2: Resurrection, reply identity, retry recovery and export.
   - [x] Code exit: five retries give one article, conflicts fail, lost ACK is verified, restart recovers.
-  - [ ] Evidence: a Kiro correctness session with a concrete finding and fix.
+  - [ ] Evidence: a Kiro correctness session with a concrete finding and fix. Kiro's finding and fix so far is in transport errors (R10, commit `ba69a96`), which is a P1 boundary. Its P2 review found no defect.
 - P3: TUI, browser and phone UX against D07-D14.
   - [x] Code exit: 80x24 and 120x36 PTY, browser journeys at four widths, 44 px targets, status beyond color.
   - [ ] Evidence: a walkthrough by another person and a manual screen-reader review.

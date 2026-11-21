@@ -83,3 +83,28 @@ Do these only after steps 1 to 6 produced real results.
 2. Change `enabled` in `.kiro/hooks/verify-go.json` only if the hook fired and you want it on.
 3. Update the Kiro rows in `docs/submission-readiness.md` and the Kiro part of the Devpost write-up.
 4. Cut or reword any Kiro claim you could not back up.
+
+## Record: 21 November 2026
+
+These are the Kiro runs observed so far. Each row says what Kiro did and what someone else checked.
+
+| Field | Value |
+|---|---|
+| Date and surface | 21 November 2026, Kiro CLI on macOS arm64, `--v3 --no-interactive`. The work around it ran in Kiro Crew 0.12.2. |
+| Version | `kiro-cli 3.5.0` |
+| Task 1 | Read-only review of the uncertain NNTP acknowledgement path. Kiro found no defect and noted the spec had no explicit requirement. That led to R9, which was written by hand. |
+| Task 2 | Requirement R10: name the transport, cause and setting when credentials or TLS fail, and leak no credential. |
+| Spec or steering used | The prompt named `.kiro/specs/resurrection/requirements.md`, and Kiro read it. Kiro's log shows a steering lookup, but it lists no file names. Steering loading is not shown. |
+| Hook | `Stop` fired in a probe session. It ran the `verify-go.json` command, which exited 0 with 14 `ok` packages, all cached. In the R10 session the log shows `hooks.reload.loaded {"read":1,"registered":1}`. It shows no hook run or exit status, so that run is unconfirmed. |
+| Accepted change | Commit `ba69a96`. Kiro edited `internal/wire/transport.go`, `irc.go` and `nntp.go` and added `transport_errors_test.go`. I accepted it without edits. |
+| Kiro's own validation | Kiro reported that the new tests failed before the fix, and that targeted tests, `go test -race ./internal/wire`, `go vet` and `gofmt` passed after it. |
+| Independent check | The new tests were run against the old `irc.go`, `nntp.go` and `transport.go` and failed: `TestTLSFailureNamesTransportCauseAndSetting` and `TestAuthenticationRejectionNamesTransportAndSetting`. With Kiro's code, `go test -race` passed for `internal/wire`, `internal/workspace`, `integration_tests` and `cmd/spindle`, and `go vet` and `gofmt` were clean. No other code parses the raw TLS error. |
+| Lesson or limit | Non-interactive mode denies the shell tool unless you name it in `--trust-tools`. Hooks fire only with `--v3`. The no-interactive output does not print hook results, so capture them from the hook command itself. |
+| Not yet checked | The full suite, the browser and PTY suites, and Ergo/INN2 have not been run on `ba69a96`. CI will run them on the PR. |
+| Artifact | Kiro transcripts were saved to session scratch storage, which is temporary. Keep a redacted copy privately if you need it. Kiro's own logs are in `~/.kiro/logs/20261121T080409016-74504/`. |
+
+### Draft first-person sentence for the author
+
+The author needs to confirm this before it goes into `docs/kiro-development.md` or Devpost. It uses only the facts in the table above.
+
+> On 21 November 2026, I used Kiro CLI 3.5.0 (v3 engine, non-interactive) for requirement R10 in Spindle's resurrection spec. I gave it the requirement and the transport files, and let it edit only `internal/wire` and run Go tests. It found that TLS failures returned raw x509 errors with no transport or setting, wrote failing tests, then fixed them. I accepted commit `ba69a96` after checking that the tests fail on the old code and pass with `-race`. I learned that hooks only fire on the v3 engine, and that non-interactive output does not show hook results. Earlier that day, a read-only Kiro review of lost NNTP acknowledgements found no defect.

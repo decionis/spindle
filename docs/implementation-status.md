@@ -7,8 +7,8 @@ This table is the current state. Sections below the "Historical phase records" b
 | Phase | Code exit | Evidence still open |
 | --- | --- | --- |
 | P0 Design baseline | Met | None |
-| P1 Protocol foundation | Met: SASL, AUTHINFO, verified TLS, SQLite, reconnect backoff (PR #18), Ergo 2.19.1 and INN2 2.7.1 round trip | Kiro session addressing a protocol boundary: one read-only review recorded in [Kiro evidence](evidence/kiro-run.md) |
-| P2 Resurrection and replies | Met: operation IDs, payload hash, lost-ACK verification, restart recovery, export | Kiro correctness session with a concrete finding and fix: not yet |
+| P1 Protocol foundation | Met: SASL, AUTHINFO, verified TLS, SQLite, reconnect backoff (PR #18), Ergo 2.19.1 and INN2 2.7.1 round trip | Met: Kiro CLI found and fixed the R10 transport-error gap, see [Kiro evidence](evidence/kiro-run.md) |
+| P2 Resurrection and replies | Met: operation IDs, payload hash, lost-ACK verification, restart recovery, export | Kiro correctness session on P2 with a finding and fix: not yet. Kiro's P2 review found no defect |
 | P3 Terminal and browser | Met: 80x24 and 120x36 PTY, 17 browser journeys, axe audits, 44 px targets | Walkthrough by another person; manual screen-reader review |
 | P4 Mobile handoff | Met on Telegram Desktop with pairing, dedup and revocation | Physical phone; sanitized provider receipts |
 | P5 Media and sharing | Media met, including the stalled-upload test (R14). Sharing (D11) cut on purpose | None required |
