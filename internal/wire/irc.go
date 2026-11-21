@@ -146,7 +146,7 @@ func ConnectIRCWithOptions(ctx context.Context, endpoint, nick string, options I
 	}
 	conn, err := dial(ctx, endpoint, options.RootCAs)
 	if err != nil {
-		return nil, err
+		return nil, verifyError("IRC", err)
 	}
 	c := &IRCClient{conn: conn, nick: nick, networkID: options.NetworkID, auth: options.Auth, trace: trace, onMessage: receive, onDisconnect: disconnected, pending: map[string]chan domain.Message{}, ready: make(chan error, 1), done: make(chan struct{})}
 	go c.read()
@@ -313,7 +313,7 @@ func (c *IRCClient) read() {
 				return
 			}
 		case "904", "905", "906", "907", "908":
-			fail(fmt.Errorf("IRC authentication rejected (%s)", m.Command))
+			fail(fmt.Errorf("IRC authentication rejected (%s): check the IRC username and password settings", m.Command))
 			return
 		case "001":
 			if !capEnded || (saslStarted && !authenticated) {

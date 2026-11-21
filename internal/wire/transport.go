@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
+	"fmt"
 	"net"
 	"net/url"
 	"strings"
@@ -31,6 +32,29 @@ func (a Credentials) validate(endpoint string) error {
 		return errors.New("password authentication requires TLS, including on loopback")
 	}
 	return nil
+}
+
+// verifyError names the transport, cause and setting for a failed TLS
+// verification. Other dial errors pass through unchanged. The message is built
+// from fixed text so it cannot carry endpoint userinfo or credentials.
+func verifyError(transport string, err error) error {
+	var verify *tls.CertificateVerificationError
+	if !errors.As(err, &verify) {
+		return err
+	}
+	cause := "certificate could not be verified"
+	var unknown x509.UnknownAuthorityError
+	var host x509.HostnameError
+	var invalid x509.CertificateInvalidError
+	switch {
+	case errors.As(err, &unknown):
+		cause = "unknown certificate authority"
+	case errors.As(err, &host):
+		cause = "certificate does not match the host"
+	case errors.As(err, &invalid) && invalid.Reason == x509.Expired:
+		cause = "certificate expired or not yet valid"
+	}
+	return fmt.Errorf("%s TLS verification failed: %s; check the %s endpoint and trusted CA settings", transport, cause, transport)
 }
 
 // Dial permits plaintext only over numeric loopback. RootCAs can add a private

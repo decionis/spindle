@@ -23,7 +23,7 @@ Each row names the test that proves the property. A row marked "open" has no pas
 | Phone reply replay gives one reply | R4, R15 | `TestPhoneReply_Deduplicated`, `TestHandoff_DuplicateReplyDeduped`, `TestPairExpiryReplayRateLimitAndSecretRedaction` |
 | Revoked mapping stops delivery | R6, R11, R15 | `TestHandoff_RevokeStopsDeliveries`, `TestTelegramPairDeliverRouteReplayRestartAndRevoke`, `TestSessionRestartRevocationRotationAndNoPlaintextSecrets` |
 | Secrets stay out of errors | R10 | `TestAuthenticationRejectionDoesNotExposeSecrets` |
-| Errors name transport and fix | R10 | open |
+| Errors name transport, cause and setting | R10 | `TestTLSFailureNamesTransportCauseAndSetting`, `TestAuthenticationRejectionNamesTransportAndSetting` in `internal/wire/transport_errors_test.go` (written by Kiro CLI) |
 | Bad certificates are rejected | R10 | `TestTLSRejectsUntrustedWrongHostAndExpiredCertificates` |
 | Attachment envelope and bounds | R13 | `internal/media/service_test.go`, `internal/store/identity_test.go` |
 | Render workers stay bounded | R14 | `TestTwoWorkersStayBoundedAfterDeadlineAndCancellation` |

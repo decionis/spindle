@@ -218,7 +218,7 @@ func (n NNTP) connect(ctx context.Context) (*textproto.Conn, error) {
 	}
 	c, err := dial(ctx, n.Endpoint, n.RootCAs)
 	if err != nil {
-		return nil, err
+		return nil, verifyError("NNTP", err)
 	}
 	deadline := time.Now().Add(5 * time.Second)
 	if d, ok := ctx.Deadline(); ok && d.Before(deadline) {
@@ -320,7 +320,7 @@ func (n NNTP) authenticate(p *textproto.Conn) error {
 		}
 	}
 	if code != 281 {
-		return fmt.Errorf("NNTP authentication rejected (%d)", code)
+		return fmt.Errorf("NNTP authentication rejected (%d): check the NNTP username and password settings", code)
 	}
 	n.trace("in", "281 authenticated")
 	return nil
