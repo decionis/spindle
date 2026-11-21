@@ -24,6 +24,7 @@ import (
 
 var ErrBusy = errors.New("two image jobs are already running; try again shortly")
 var ErrNotImage = errors.New("a terminal recording is not an image and has no image preview")
+var ErrNotRecording = errors.New("this attachment is not a terminal recording")
 var ErrUnavailable = errors.New("attachment unavailable here; its caption and hash are still saved")
 
 const renderBudget = 2 * time.Second
@@ -68,6 +69,20 @@ func Open(root, workspace string) (*Service, error) {
 }
 
 func (s *Service) job(ctx context.Context, fn func(context.Context) (asset, error)) (asset, error) {
+	return s.jobWithin(ctx, s.budget, fn)
+}
+
+// Bounded runs fn in one of the two shared workers with its own deadline. It
+// returns ErrBusy when both workers are taken and the context error when the
+// deadline passes. On timeout fn is abandoned, not stopped: it keeps its
+// worker until it returns, so fn must watch ctx and return soon after it ends.
+// fn must not touch state the caller reads after a timeout.
+func (s *Service) Bounded(ctx context.Context, budget time.Duration, fn func(context.Context) error) error {
+	_, err := s.jobWithin(ctx, budget, func(ctx context.Context) (asset, error) { return asset{}, fn(ctx) })
+	return err
+}
+
+func (s *Service) jobWithin(ctx context.Context, budget time.Duration, fn func(context.Context) (asset, error)) (asset, error) {
 	if err := ctx.Err(); err != nil {
 		return asset{}, err
 	}
@@ -76,7 +91,7 @@ func (s *Service) job(ctx context.Context, fn func(context.Context) (asset, erro
 	default:
 		return asset{}, ErrBusy
 	}
-	ctx, cancel := context.WithTimeout(ctx, s.budget)
+	ctx, cancel := context.WithTimeout(ctx, budget)
 	defer cancel()
 	type result struct {
 		value asset
@@ -178,6 +193,43 @@ func (s *Service) ImportRecording(ctx context.Context, reader io.Reader, caption
 		return asset{Ref: ref}, nil
 	})
 	return value.Ref, err
+}
+
+// RecordingBytes returns the stored bytes of a recording after checking them
+// against the reference's size and SHA-256. It does no rendering and takes no
+// worker; call it from inside Bounded.
+func (s *Service) RecordingBytes(ctx context.Context, ref domain.MediaRef) ([]byte, error) {
+	if !ref.IsRecording() {
+		return nil, ErrNotRecording
+	}
+	if err := domain.ValidateMediaRef(ref); err != nil {
+		return nil, err
+	}
+	local, err := s.Ref(ref.AssetID)
+	if err != nil || local != ref {
+		return nil, ErrUnavailable
+	}
+	var data []byte
+	if s.root == "" {
+		s.mu.Lock()
+		data = append([]byte(nil), s.assets[ref.AssetID].Data...)
+		s.mu.Unlock()
+	} else {
+		f, err := os.OpenInRoot(s.root, ref.AssetID+".bin")
+		if err != nil {
+			return nil, ErrUnavailable
+		}
+		defer f.Close()
+		data, err = io.ReadAll(io.LimitReader(contextReader{ctx, f}, cast.MaxFileBytes+1))
+		if err != nil {
+			return nil, err
+		}
+	}
+	sum := sha256.Sum256(data)
+	if int64(len(data)) != ref.Bytes || hex.EncodeToString(sum[:]) != ref.Hash {
+		return nil, errors.New("recording content failed its size or SHA-256 check")
+	}
+	return data, ctx.Err()
 }
 
 // Exists reports whether the bytes and metadata of an asset are stored here.
