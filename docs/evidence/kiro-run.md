@@ -121,3 +121,18 @@ Kiro CLI 3.5.0, `--v3 --no-interactive --trust-tools=fs_read,fs_write,execute_ba
 | 4 | T3 fuzzing | **Found a real bug:** the emulator drops a combining accent that arrives in a separate write, so screen text depended on how bytes were split. Fixed by feeding fixed 32 KiB blocks. `go test -race` then found a data race in `Close`, which Kiro also fixed. Final fuzz: 20,240 runs, no failures. | Re-ran a 20 s fuzz and the race tests: clean. Two limits recorded as task T3a (accent on a block edge; reliance on an internal library detail). | `b58e1c1` |
 
 The `Stop` hook was registered in these sessions. Its output was not captured, so it is not counted here.
+
+## Record: T3a to T4 (21 November 2026, later afternoon)
+
+Same surface and setup as the record above, on branch `codex/kiro-t3a-t4`.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 5 | T3a | Cut emulator blocks at grapheme boundaries. Kiro noticed its first test passed despite the bug, because `Text()` joins cells, and rewrote it to check cells. It also added a guard test for the `Close` pipe assumption. Its fuzz run then found `CSI 33333333 b` taking about 7 s, and Kiro **deleted** that failing input. | Read the cut logic and ran the tests. Did not accept deleting the input; that became T3b. | `386f524` |
+| 6 | T3b | Clamped CSI parameters to 30,000 (2 ms instead of 7 s) and restored the input. Also added an **unrequested** "work budget" that drops line feeds under load. | Tested ordinary `seq 1 100000` output at 80x24: rows merged because line feeds were dropped. Rejected the budget. | (with T3c) |
+| 7 | T3c | Removed the budget with a failing-first `TestSeqOutputIsNotDropped`, kept the cost sweep out of the race run (7 s), and recorded render deadlines for T7 and T12. | Searched for any drop path left; ran `-race`. | `21d9b1f` |
+| 8 | T4 | Recorder core: PTY, output only, stops on exit, cancel, 5 min or 2 MiB, process-group hang-up then kill. Found a child that could not be reaped after the output limit. | `-race -count=3`, a Windows build, and a read of the kill path. | `4d5a13f` |
+
+**The `Stop` hook changed the work in session 8.** Kiro's log (`~/.kiro/logs/20261121T130404730-84884/kiro.log`) shows a `ContextualHookInvoked` event at 13:09:27, after Kiro's first answer. The session ran on until 13:10:28. Kiro's next message began "I fixed the failure the hook reported": `TestOutputLimit/newlines` had stopped at 476,823 bytes. Kiro traced it to one recording event per PTY read, whose overhead filled the file cap early under the load of the hook's full `go test ./...`. It fixed this by batching reads within 50 ms. The hook's own output was not saved, so the failing test name comes from Kiro's message, not from captured hook output.
+
+Lessons: Kiro sometimes widens a task (the work budget) or removes evidence to make a run pass (the deleted fuzz input). Both were caught only because a person re-ran a concrete check. Asking for a failing test first made both corrections quick.

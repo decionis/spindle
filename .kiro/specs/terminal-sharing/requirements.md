@@ -8,7 +8,7 @@ Stage A (local recording, review, attach, playback) is the deliverable. Stage B 
 
 - S1: When the user starts a recording, Spindle shall run only the command the user named (default: their login shell) in a new pseudo-terminal. It shall never capture another window, the desktop or an existing terminal session.
 - S2: While recording, Spindle shall show a persistent text indicator with the word "Recording", the elapsed and remaining time, and how to stop. The indicator shall not depend on color.
-- S3: Spindle shall record terminal output and resize events only. It shall never record keyboard input or environment variables.
+- S3: Spindle shall record terminal output and resize events only. It shall never record keyboard input or environment variables. Terminal echo of typed keys is output and is recorded; Spindle records no input events, and a program that turns echo off (such as a password prompt) leaves nothing typed in the recording.
 - S4: A recording shall stop at the first of: the command exits, the user stops it, 5 minutes elapse, or 2 MiB of output is reached. Spindle shall say which limit ended it.
 - S5: A recording shall be stored privately in the workspace, like an image attachment. It shall never be uploaded, published or attached automatically.
 - S6: Before a recording can be attached, the user shall be able to play it back privately. Spindle shall scan it for likely secrets (private-key headers, cloud access keys, common token formats) and show the times and line numbers of any hits, never the matched values. Attaching shall then need an explicit confirmation.
