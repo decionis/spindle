@@ -34,8 +34,14 @@ $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("spindle-" + [guid]::NewGuid
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
   Write-Host "Downloading $zip"
-  Invoke-WebRequest -UseBasicParsing "$base/$zip" -OutFile (Join-Path $tmp $zip)
-  Invoke-WebRequest -UseBasicParsing "$base/checksums.txt" -OutFile (Join-Path $tmp 'checksums.txt')
+  # Invoke-WebRequest has no file:// support, so a local dist\ is copied.
+  function Get-Asset([string]$name) {
+    $uri = [System.Uri]"$base/$name"
+    if ($uri.IsFile) { Copy-Item -LiteralPath $uri.LocalPath -Destination (Join-Path $tmp $name) }
+    else { Invoke-WebRequest -UseBasicParsing $uri -OutFile (Join-Path $tmp $name) }
+  }
+  Get-Asset $zip
+  Get-Asset 'checksums.txt'
   $line = Get-Content (Join-Path $tmp 'checksums.txt') | Where-Object { ($_ -split '\s+')[1] -eq $zip } | Select-Object -First 1
   if (-not $line) { throw "$zip is not listed in checksums.txt" }
   $expected = ($line -split '\s+')[0].ToLower()

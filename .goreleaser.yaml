@@ -57,11 +57,16 @@ nfpms:
 
 homebrew_casks:
   - name: spindle
+    # decionis/packages is both the Homebrew tap and the Scoop bucket.
+    # Homebrew reads casks only from a top-level Casks/ folder, so this
+    # cannot move under a homebrew/ subfolder.
     repository:
       owner: decionis
-      name: homebrew-tap
-      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
-    skip_upload: '{{ if isEnvSet "HOMEBREW_TAP_TOKEN" }}false{{ else }}true{{ end }}'
+      name: packages
+      branch: main
+      token: "{{ .Env.PACKAGES_TOKEN }}"
+    directory: Casks
+    skip_upload: '{{ if isEnvSet "PACKAGES_TOKEN" }}false{{ else }}true{{ end }}'
     homepage: https://github.com/decionis/spindle
     description: Turn useful IRC discussion into durable NNTP decisions
     license: Apache-2.0
@@ -79,11 +84,14 @@ homebrew_casks:
 
 scoops:
   - name: spindle
+    # Scoop reads manifests from the repository root or a bucket/ folder only.
     repository:
       owner: decionis
-      name: scoop-bucket
-      token: "{{ .Env.SCOOP_BUCKET_TOKEN }}"
-    skip_upload: '{{ if isEnvSet "SCOOP_BUCKET_TOKEN" }}false{{ else }}true{{ end }}'
+      name: packages
+      branch: main
+      token: "{{ .Env.PACKAGES_TOKEN }}"
+    directory: bucket
+    skip_upload: '{{ if isEnvSet "PACKAGES_TOKEN" }}false{{ else }}true{{ end }}'
     homepage: https://github.com/decionis/spindle
     description: Turn useful IRC discussion into durable NNTP decisions
     license: Apache-2.0

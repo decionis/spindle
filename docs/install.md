@@ -4,12 +4,12 @@ Spindle is one static binary, `spindle`, for macOS, Linux and Windows on amd64 a
 
 | Platform | Command |
 | --- | --- |
-| macOS or Linux, Homebrew | `brew install --cask decionis/tap/spindle` |
+| macOS or Linux, Homebrew | `brew tap decionis/packages https://github.com/decionis/packages` then `brew install --cask decionis/packages/spindle` |
 | macOS or Linux, script | `curl -fsSL https://raw.githubusercontent.com/decionis/spindle/master/scripts/install.sh \| sh` |
 | Debian, Ubuntu | download `spindle_<version>_linux_<arch>.deb`, then `sudo dpkg -i spindle_*.deb` |
-| Fedora, RHEL | download the `.rpm`, then `sudo rpm -i spindle_*.rpm` |
+| Fedora, RHEL | download the `.rpm`, then `sudo dnf install ./spindle_*.rpm` (the package is not GPG-signed, so plain `rpm -i` refuses it) |
 | Alpine | download the `.apk`, then `sudo apk add --allow-untrusted spindle_*.apk` |
-| Windows, Scoop | `scoop bucket add decionis https://github.com/decionis/scoop-bucket` then `scoop install spindle` |
+| Windows, Scoop | `scoop bucket add decionis https://github.com/decionis/packages` then `scoop install decionis/spindle` |
 | Windows, PowerShell | `irm https://raw.githubusercontent.com/decionis/spindle/master/scripts/install.ps1 \| iex` |
 | Any, from source (Go 1.26) | clone the repository, then `go build -o bin/spindle ./cmd/spindle`. `go install …@latest` is not available because the module path is `spindle.local/spindle` |
 | Container | `docker build -t spindle .` from the repository root |
@@ -26,8 +26,8 @@ Then try it with `spindle demo --tui --data ~/.spindle/demo`.
 
 These are one-time steps for the repository owner. Each is a separate, explicit action.
 
-1. Create the public repositories `decionis/homebrew-tap` and `decionis/scoop-bucket`. Each can start empty.
-2. Create two fine-grained tokens, each with `contents: write` on one of those repositories only. Save them as the Actions secrets `HOMEBREW_TAP_TOKEN` and `SCOOP_BUCKET_TOKEN`. Without them the release still succeeds, but the cask and the Scoop manifest are not pushed.
+1. The public repository `decionis/packages` is both the Homebrew tap and the Scoop bucket. Releases write `Casks/spindle.rb` and `bucket/spindle.json` at its top level, next to the existing `php/` folder. Homebrew reads casks only from a top-level `Casks/` folder, and Scoop reads only the root or `bucket/`, so these names cannot be subfolders such as `homebrew/`. The repository name has no `homebrew-` prefix, so users tap it with the full URL.
+2. Create one fine-grained token with `contents: write` on `decionis/packages` only, and save it as the Actions secret `PACKAGES_TOKEN`. Without it the release still succeeds, but the cask and the Scoop manifest are not pushed.
 3. Push a tag: `git tag v0.2.0 && git push origin v0.2.0`. The release workflow creates a **draft** GitHub release. Check the notes and assets, then publish it.
 
 winget is not set up. It needs a manifest pull request to `microsoft/winget-pkgs` for each release. Scoop and the PowerShell script cover Windows until then.

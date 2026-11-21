@@ -32,7 +32,7 @@ docker compose up -d --build
 - After judging, rotate the token. Edit `SPINDLE_OWNER_TOKEN` in `.env` and run `docker compose up -d`. A restart with a new token ends all old sessions and unused phone links.
 - Renew the public certificate before it expires, re-run `setup.sh` to copy it, and restart. The internal CA lasts 120 days.
 - Telegram is off. To show the phone handoff, use **Continue on phone** in a second browser. That uses Spindle's own one-use device link.
-- `docker compose down --volumes` deletes the archive and gateway data. Without `--volumes`, the data is kept.
+- The INN2 archive lives inside its container. Recreating that container (for example `docker compose down` then `up`) empties the server archive. Spindle keeps its confirmed copy in the `spindle-data` volume and shows it, but new readers see only what is posted afterwards. `docker compose down --volumes` also deletes Spindle's copy.
 
 ## Verification status
 

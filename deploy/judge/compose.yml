@@ -18,14 +18,16 @@ services:
   inn:
     build: ../../integration_tests/interop/inn
     init: true
-    hostname: inn
+    # INN wants a fully qualified host name. Spindle still reaches it as "inn".
+    hostname: inn.spindle.judge
     environment:
       NNTP_PASSWORD: ${SPINDLE_NNTP_PASSWORD:?run ./setup.sh first}
+    # No volume for the news spool: INN did not start on a fresh named volume.
+    # Recreating this container resets the server archive; Spindle keeps its
+    # confirmed local copy in spindle-data and rescans.
     volumes:
       - ./inn-start.sh:/usr/local/bin/start-spindle-news:ro
       - ./certs/internal:/certs:ro
-      - inn-spool:/var/spool/news
-      - inn-db:/var/lib/news
     networks: [protocols]
     restart: unless-stopped
 
@@ -65,5 +67,3 @@ networks:
 
 volumes:
   spindle-data: {}
-  inn-spool: {}
-  inn-db: {}

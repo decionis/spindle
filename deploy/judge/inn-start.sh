@@ -6,7 +6,7 @@ set -eu
 : "${NNTP_PASSWORD:?NNTP_PASSWORD is required}"
 sed -i -E '/^(pathhost|domain|organization|tlscertfile|tlskeyfile|nnrpdloadlimit):/d' /etc/news/inn.conf
 cat >> /etc/news/inn.conf <<'EOF'
-pathhost: inn
+pathhost: inn.spindle.judge
 domain: spindle.judge
 organization: "Spindle judge demo"
 tlscertfile: /etc/news/judge.pem
@@ -33,7 +33,6 @@ printf 'spindle:%s\n' "$(printf '%s' "$NNTP_PASSWORD" | openssl passwd -6 -stdin
 unset NNTP_PASSWORD
 chown news:news /etc/news/judge.passwd
 chmod 640 /etc/news/judge.passwd
-chown -R news:news /var/spool/news /var/lib/news
 mkdir -p /run/news
 chown news:news /run/news
 runuser -u news -- /usr/lib/news/bin/rc.news start

@@ -110,7 +110,8 @@ jobs:
         with:
           name: dist
           path: dist
-      - run: rpm -i dist/*_linux_amd64.rpm && spindle version
+      # The package is not GPG-signed; dnf accepts an unsigned local file.
+      - run: dnf install -y ./dist/*_linux_amd64.rpm && spindle version
 
   windows-install:
     needs: snapshot

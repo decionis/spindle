@@ -26,6 +26,9 @@ else
 fi
 
 mkdir -p certs/internal certs/public
+# umask 077 above makes these folders root-only. The containers run as other
+# users and must be able to enter them; file modes below still guard the keys.
+chmod 755 certs certs/internal certs/public
 if [ ! -f certs/internal/ca.pem ]; then
   openssl req -x509 -newkey rsa:3072 -nodes -days 120 -subj /CN=spindle-judge-internal-ca \
     -keyout certs/internal/ca.key -out certs/internal/ca.pem 2>/dev/null
@@ -47,6 +50,7 @@ fi
 
 cp "$certdir/fullchain.pem" certs/public/fullchain.pem
 cp "$certdir/privkey.pem" certs/public/privkey.pem
+chmod 644 certs/public/fullchain.pem
 # The gateway runs as uid 65532 (distroless nonroot) and must read the key.
 if [ "$(id -u)" = 0 ]; then
   chown 65532:65532 certs/public/privkey.pem certs/public/fullchain.pem
