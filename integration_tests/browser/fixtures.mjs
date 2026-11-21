@@ -20,7 +20,7 @@ export const test = base.extend({
         child.stderr.on("data", (chunk) => { output += chunk; });
         child.stdout.on("data", (chunk) => {
           output += chunk;
-          const match = output.match(/"workspace":\s*"([^"]+)"/);
+          const match = output.match(/Open the workspace:\s+(\S+\/app)/);
           if (match) { clearTimeout(timer); resolve(match[1]); }
         });
       });

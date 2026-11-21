@@ -71,7 +71,7 @@ class Gateway:
                 if not chunk:
                     raise AssertionError(f"gateway exited: {text.decode(errors='replace')}")
                 text += chunk
-                match = re.search(rb'"workspace":\s*"(http://127\.0\.0\.1:(\d+))/app"', text)
+                match = re.search(rb'Open the workspace:\s+(http://127\.0\.0\.1:(\d+))/app', text)
                 if match:
                     self.url = match[1].decode()
                     self.port = int(match[2])

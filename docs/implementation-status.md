@@ -15,6 +15,19 @@ This table is the current state. Sections below the "Historical phase records" b
 | P6 Validation | Interoperability, independent reader, loopback latency and archive-scale heap met | Developer study; install time and keyboard completion unmeasured |
 | P7 Judge-ready | README, demo script, 2:27 recording, release packaging, judge deploy kit | Public repo, YouTube upload, a deployed judge host, first tagged release, entrant declarations |
 
+## First run, deletion, retention and archive storage (21 November 2026)
+
+From the [deep review](deep-review.md), approved steps 2, 3, 4, 6 and 7.
+
+- **Releases publish directly.** v0.2.0 was a draft, but GoReleaser still pushed the cask and Scoop manifest, pointing at files nobody could download. `release.draft` is now false; use `-rc` tags for trials.
+- **Website command.** The landing page shows the install script and `spindle demo --tui` instead of `go run ./cmd/spindle`.
+- **First run.** `--data` defaults to the user config folder (macOS `~/Library/Application Support/spindle/demo`), so `spindle demo` finds the same workspace from any directory; an existing `./.spindle` is still used. `demo --help` lists only flags demo accepts. Start output is plain lines with "Open the workspace: URL", and `--open` opens a browser. A busy port and a missing gateway now say how to fix them, on Windows too.
+- **R17, remove a decision.** It asks first and says the NNTP articles and phone or Telegram copies remain. It hides the thread from every view, search and export, deletes its local image bytes, ends its handoffs, and stays hidden across restart and rescan. Restore brings back the text. Browser: **Remove from workspace** and a **Workspace data** panel. TUI: `D`.
+- **R18, retention.** Received messages can be kept forever (default), 7, 30, 90 or 365 days. Messages a decision or operation uses are never removed.
+- **Archive in SQLite.** Articles and the sync cursor moved from the JSON cache into the existing SQLite store, written per page in one transaction. Existing caches migrate on first open. The JSON cache no longer carries the archive, so a chat message no longer rewrites every article. Manual sync of 10,000 articles: 8.5 s before, 5.5 s after (one run, this Mac). Background catch-up of 10,000: 13.5 s, of which about 7.8 s is the 50 ms pause between pages.
+
+Checks: `go test -race ./...` and `go vet ./...` pass; new tests cover each item, including a browser journey with an axe check of the removal dialog. The full browser and PTY suites run in CI.
+
 ## R10-R16 and packaging (21 November 2026)
 
 | Requirement | State | Proof |

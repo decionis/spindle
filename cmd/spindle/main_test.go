@@ -12,7 +12,9 @@ func TestHostedConfigurationCannotExposeAnonymousDemo(t *testing.T) {
 		want string
 	}{
 		{[]string{"demo", "--addr", "0.0.0.0:7331"}, "non-loopback"},
-		{[]string{"demo", "--public-url", "https://spindle.example"}, "demo fixtures"},
+		// demo has no hosted flags at all, so it cannot be exposed by one.
+		{[]string{"demo", "--public-url", "https://spindle.example"}, "flag provided but not defined"},
+		{[]string{"demo", "--tls-cert", "unused.pem"}, "flag provided but not defined"},
 		{[]string{"serve", "--public-url", "https://spindle.example"}, "hosted access requires"},
 		{[]string{"serve", "--tls-cert", "unused.pem"}, "TLS certificates require"},
 	} {

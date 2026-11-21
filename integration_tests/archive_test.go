@@ -3,7 +3,6 @@ package integration_tests
 import (
 	"fmt"
 	"net/url"
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -139,36 +138,6 @@ func TestArchiveBeyond512IncrementalRestartAndMissingRootReconciliation(t *testi
 	request(t, base, "/api/archive?limit=999999", nil, 400, nil)
 }
 
-func TestArchiveCursorDoesNotAdvanceWhenCacheWriteFails(t *testing.T) {
-	cfg, _, news := fixture(t)
-	w := open(t, cfg)
-	a := domain.Article{ID: "<cursor-test@test>", Subject: "Do not lose the page", Author: "test", Group: domain.Group, Time: time.Now().UTC().Truncate(time.Second), Body: "Commit the page and cursor together.", Origin: "nntp"}
-	if err := (wire.NNTP{Endpoint: news.Endpoint()}).Post(t.Context(), a); err != nil {
-		t.Fatal(err)
-	}
-	before := w.Snapshot().Archive.Cursor
-	if err := os.Rename(cfg.Cache, cfg.Cache+".saved"); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(cfg.Cache, 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := w.Refresh(t.Context()); err == nil {
-		t.Fatal("cache failure hidden")
-	}
-	if w.Snapshot().Archive.Cursor != before {
-		t.Fatal("cursor advanced without cache")
-	}
-	if err := os.Remove(cfg.Cache); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Rename(cfg.Cache+".saved", cfg.Cache); err != nil {
-		t.Fatal(err)
-	}
-	if err := w.Refresh(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := w.Article(a.ID); !ok {
-		t.Fatal("failed page was lost")
-	}
-}
+// TestArchiveCursorDoesNotAdvanceWhenCacheWriteFails moved to
+// internal/workspace/archivecache_test.go when the archive moved to SQLite:
+// failing that write needs a hook inside the package.

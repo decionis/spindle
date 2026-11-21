@@ -161,6 +161,26 @@ func (s *Service) Import(ctx context.Context, reader io.Reader, filename, alt, a
 	return value.Ref, err
 }
 
+// Delete removes a locally stored asset's bytes and metadata. Deleting an
+// asset that is not stored here is not an error: the result is the same.
+func (s *Service) Delete(id string) error {
+	if !domain.ValidAssetID(id) {
+		return ErrUnavailable
+	}
+	if s.root == "" {
+		s.mu.Lock()
+		delete(s.assets, id)
+		s.mu.Unlock()
+		return nil
+	}
+	for _, name := range []string{id + ".bin", id + ".json"} {
+		if err := os.Remove(filepath.Join(s.root, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *Service) Ref(id string) (domain.MediaRef, error) {
 	if !domain.ValidAssetID(id) {
 		return domain.MediaRef{}, ErrUnavailable

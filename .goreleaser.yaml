@@ -104,7 +104,11 @@ release:
   github:
     owner: decionis
     name: spindle
-  draft: true # review the notes and assets, then publish by hand
+  # Not a draft: GoReleaser pushes the Homebrew cask and Scoop manifest even
+  # for a draft, and they would point at assets nobody can download yet.
+  # The tag job already requires a green Tests run. Use a -rc tag (marked
+  # prerelease) for a trial run.
+  draft: false
   prerelease: auto
 
 changelog:

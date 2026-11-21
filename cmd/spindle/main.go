@@ -93,7 +93,7 @@ func run(args []string) error {
 		r.Header.Set("Content-Type", "application/json")
 		response, err := httpClient.Do(r)
 		if err != nil {
-			return err
+			return explainUnreachable(*base, err)
 		}
 		defer response.Body.Close()
 		if response.StatusCode >= 400 {
@@ -147,7 +147,7 @@ func run(args []string) error {
 		}
 		r, err := httpClient.Get(strings.TrimRight(*base, "/") + path)
 		if err != nil {
-			return err
+			return explainUnreachable(*base, err)
 		}
 		defer r.Body.Close()
 		if r.StatusCode != 200 {
@@ -172,24 +172,40 @@ func usage() {
 
 func serve(mode string, args []string) error {
 	f := flag.NewFlagSet(mode, flag.ContinueOnError)
-	addr := f.String("addr", "127.0.0.1:7331", "gateway listen address (loopback unless HTTPS is configured)")
-	data := f.String("data", ".spindle", "private local data directory")
+	// Flags that only make sense with real endpoints are registered for serve
+	// only, so `spindle demo --help` lists what demo actually accepts.
+	serveString := func(name, value, usage string) *string {
+		if mode == "serve" {
+			return f.String(name, value, usage)
+		}
+		return &value
+	}
+	addr := f.String("addr", "127.0.0.1:7331", "gateway listen address; use 127.0.0.1:0 for any free port")
+	data := f.String("data", "", "private data directory (default: "+defaultDataHint(mode)+")")
 	terminal := f.Bool("tui", false, "open the terminal UI")
-	ircEndpoint := f.String("irc", "", "IRC endpoint (ircs://host:port for remote)")
-	ircNetwork := f.String("irc-network", "", "stable IRC network identity (defaults to endpoint; retain across address changes)")
-	newsEndpoint := f.String("nntp", "", "NNTP endpoint (nntps://host:port for remote)")
+	openBrowser := f.Bool("open", false, "open the workspace in your web browser")
+	ircEndpoint := serveString("irc", "", "IRC endpoint (ircs://host:port for remote)")
+	ircNetwork := serveString("irc-network", "", "stable IRC network identity (defaults to endpoint; retain across address changes)")
+	newsEndpoint := serveString("nntp", "", "NNTP endpoint (nntps://host:port for remote)")
 	nick := f.String("nick", "you", "IRC nickname")
 	workspaceID := f.String("workspace-id", "spindle-local", "stable workspace identity")
-	ircUser := f.String("irc-user", "", "SASL account; password from SPINDLE_IRC_PASSWORD")
-	newsUser := f.String("nntp-user", "", "NNTP account; password from SPINDLE_NNTP_PASSWORD")
-	caFile := f.String("ca-cert", "", "PEM CA certificate to add to system trust for IRC/NNTP")
-	publicURL := f.String("public-url", "", "explicit HTTPS origin for hosted owner/device sessions")
-	tlsCert := f.String("tls-cert", "", "HTTPS certificate chain PEM")
-	tlsKey := f.String("tls-key", "", "HTTPS private key PEM")
+	ircUser := serveString("irc-user", "", "SASL account; password from SPINDLE_IRC_PASSWORD")
+	newsUser := serveString("nntp-user", "", "NNTP account; password from SPINDLE_NNTP_PASSWORD")
+	caFile := serveString("ca-cert", "", "PEM CA certificate to add to system trust for IRC/NNTP")
+	publicURL := serveString("public-url", "", "explicit HTTPS origin for hosted owner/device sessions")
+	tlsCert := serveString("tls-cert", "", "HTTPS certificate chain PEM")
+	tlsKey := serveString("tls-key", "", "HTTPS private key PEM")
 	telegramEnabled := f.Bool("telegram", false, "enable opt-in Telegram pairing using environment credentials")
 	telegramConfig := f.String("telegram-config", "", "enable Telegram using a private env-style configuration file")
 	if err := f.Parse(args); err != nil {
 		return err
+	}
+	if *data == "" {
+		var notice string
+		*data, notice = defaultDataDir(mode, *workspaceID)
+		if notice != "" {
+			fmt.Fprintln(os.Stderr, notice)
+		}
 	}
 	host, _, err := net.SplitHostPort(*addr)
 	if err != nil {
@@ -308,6 +324,9 @@ func serve(mode string, args []string) error {
 	}
 	listener, err := net.Listen("tcp", *addr)
 	if err != nil {
+		if isAddrInUse(err) {
+			return fmt.Errorf("address %s is already in use, probably by another Spindle. Stop it, or pick another port with --addr 127.0.0.1:0", *addr)
+		}
 		return err
 	}
 	base := "http://" + listener.Addr().String()
@@ -330,9 +349,17 @@ func serve(mode string, args []string) error {
 		}
 	}()
 	defer server.Close()
-	details := map[string]string{"workspace": base + "/app", "website": base, "irc": *ircEndpoint, "nntp": *newsEndpoint, "data": *data}
-	record, _ := json.MarshalIndent(details, "", "  ")
-	fmt.Printf("Spindle is running. %s\n%s\n\nCtrl+C to stop.\n", map[bool]string{true: "Local protocol lab; fictional sample conversations.", false: "Gateway using supplied endpoints."}[mode == "demo"], record)
+	// Scripts and tests read the "Open the workspace:" line; keep its shape.
+	kind := map[bool]string{true: "local demo with fictional sample conversations", false: "gateway using your IRC and NNTP servers"}[mode == "demo"]
+	if abs, err := filepath.Abs(*data); err == nil {
+		*data = abs
+	}
+	fmt.Printf("Spindle is running (%s).\n\n  Open the workspace:  %s/app\n  Website:             %s\n  Data folder:         %s\n  IRC:                 %s\n  NNTP:                %s\n\nPress Ctrl+C to stop.\n", kind, base, base, *data, *ircEndpoint, *newsEndpoint)
+	if *openBrowser && !*terminal {
+		if err := openURL(base + "/app"); err != nil {
+			fmt.Fprintln(os.Stderr, "Could not open a browser:", err)
+		}
+	}
 	if *terminal {
 		return tui.RunWithDrafts(base, filepath.Join(*data, "tui-drafts.json"))
 	}

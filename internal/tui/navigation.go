@@ -128,6 +128,13 @@ func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
 			m.busy, m.busyMode = true, "export"
 			return m, m.exportThread(t.Root.ID)
 		}
+	case "D":
+		if t := m.active(); t != nil && !t.MissingRoot {
+			m.overlay, m.overlayTarget, m.overlayTitle, m.overlayOffset = "forget", t.Root.ID, t.Root.Subject, 0
+			m.notice = ""
+		} else {
+			m.notice = "Select an available decision before removing it from the workspace."
+		}
 	case "/":
 		m.input("search")
 	case "?":
@@ -188,6 +195,11 @@ func (m model) overlayKey(key string) (tea.Model, tea.Cmd) {
 		if key == "x" && m.ticket != "" {
 			m.busy, m.busyMode = true, "revoke"
 			return m, m.post("/api/handoff/revoke", map[string]string{"ticket_id": m.ticket}, "revoke")
+		}
+	case "forget":
+		if key == "enter" {
+			m.busy, m.busyMode = true, "forget"
+			return m, m.post("/api/decisions/forget", map[string]string{"id": m.overlayTarget}, "forget")
 		}
 	case "export":
 		if key == "enter" && m.exportPath == "" {

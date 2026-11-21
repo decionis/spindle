@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 
 	"spindle.local/spindle/internal/domain"
 )
@@ -37,7 +38,7 @@ func (s *Store) RecordMessage(ctx context.Context, workspace, network string, m 
 		return err
 	}
 	defer tx.Rollback()
-	if _, err = tx.ExecContext(ctx, `INSERT INTO source_messages(workspace_id,network,message_id,event_id,message) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING`, workspace, network, m.ID, m.EventID, raw); err != nil {
+	if _, err = tx.ExecContext(ctx, `INSERT INTO source_messages(workspace_id,network,message_id,event_id,message,received_at) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING`, workspace, network, m.ID, m.EventID, raw, time.Now().Unix()); err != nil {
 		return err
 	}
 	var oldRaw []byte

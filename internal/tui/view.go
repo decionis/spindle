@@ -505,6 +505,9 @@ func (m model) overlayContent(width, height int) string {
 		if m.state.Hosted {
 			lines = append(lines, "Open this link once within 10 minutes.")
 		}
+	case "forget":
+		title = "REMOVE FROM THIS WORKSPACE"
+		lines = []string{m.overlayTitle, "", "It disappears from this workspace, search and export.", "Its images are deleted here and cannot be restored.", "Any phone handoff for it ends.", "", "It STAYS on the NNTP server, with its replies.", "Copies sent to a phone or Telegram stay there.", "Restore the text from the browser: Workspace data.", "", "Enter removes it. Esc keeps it."}
 	case "handoff-ended":
 		title = "HANDOFF ENDED"
 		lines = []string{m.overlayTitle, "", "New replies through this link are blocked.", "The saved archive remains available.", "Previously delivered copies may remain on other devices."}
@@ -516,7 +519,7 @@ func (m model) overlayContent(width, height int) string {
 		}
 	case "help":
 		title = "KEYBOARD GUIDE"
-		lines = []string{"j/k or arrows     Move between messages or decisions", "Space             Select up to 12 sources", "Tab               Switch live / decisions", "Home / End        First message / latest messages", "PgUp / PgDn       Scroll the focused pane", "c / r / a         Chat / save decision / reply", "/                 Search titles, text and replies", "s / e             Read sources / export Markdown", "m                 Inspect images attached to the thread", "h                 Review and create a phone handoff", "Esc               Clear selection or keep an open draft", "Ctrl+C            Exit; drafts stay on this device", "", "While typing:", "Arrows/Home/End    Edit at the cursor", "Shift+Enter       Newline (when supported)", "Ctrl+J            Newline in every terminal", "Tab               Switch decision title / body", "Ctrl+O            Attach an image to a decision or reply", "Ctrl+K            Remove the last attached image", "Ctrl+X            Discard the current draft", "", "Browser workspace: " + m.url + "/app"}
+		lines = []string{"j/k or arrows     Move between messages or decisions", "Space             Select up to 12 sources", "Tab               Switch live / decisions", "Home / End        First message / latest messages", "PgUp / PgDn       Scroll the focused pane", "c / r / a         Chat / save decision / reply", "/                 Search titles, text and replies", "s / e             Read sources / export Markdown", "m                 Inspect images attached to the thread", "h                 Review and create a phone handoff", "D                 Remove a decision from this workspace", "Esc               Clear selection or keep an open draft", "Ctrl+C            Exit; drafts stay on this device", "", "While typing:", "Arrows/Home/End    Edit at the cursor", "Shift+Enter       Newline (when supported)", "Ctrl+J            Newline in every terminal", "Tab               Switch decision title / body", "Ctrl+O            Attach an image to a decision or reply", "Ctrl+K            Remove the last attached image", "Ctrl+X            Discard the current draft", "", "Browser workspace: " + m.url + "/app"}
 	}
 	flat := strings.Split(wrap(strings.Join(lines, "\n"), inner), "\n")
 	return strings.Join(append([]string{tone(title, living), ""}, pageRows(flat, m.overlayOffset, height-6)...), "\n")

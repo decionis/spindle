@@ -14,20 +14,27 @@ Spindle blends retro protocols like **IRC** and **Usenet** with modern developer
 
 ## Quickstart
 
-Requires **Go 1.26 or later**. The application builds as a single Go executable with embedded web assets and a pure-Go SQLite driver.
+Spindle is one executable for macOS, Linux and Windows, with embedded web assets and a pure-Go SQLite driver.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/decionis/spindle/master/scripts/install.sh | sh
+spindle demo --tui
+```
+
+Homebrew, Linux packages, Windows and checksums are in [Installing Spindle](docs/install.md). To build from source instead (Go 1.26 or later):
 
 ```sh
 git clone https://github.com/decionis/spindle.git
 cd spindle
 go build -o bin/spindle ./cmd/spindle
-bin/spindle demo --tui --data .spindle/demo
+bin/spindle demo --tui
 ```
 
-Prebuilt binaries, Homebrew, Linux packages, Windows and the install scripts are in [Installing Spindle](docs/install.md). They work once the first tagged release is published. A hosted deployment for judges is in [deploy/judge](deploy/judge/README.md).
+A hosted deployment for judges is in [deploy/judge](deploy/judge/README.md).
 
-The demo starts local IRC and NNTP fixtures with a fictional team conversation. It also serves the browser workspace at [localhost:7331/app](http://127.0.0.1:7331/app). No external account is needed.
+The demo starts local IRC and NNTP fixtures with a fictional team conversation. It also serves the browser workspace at [localhost:7331/app](http://127.0.0.1:7331/app). No external account is needed. The workspace is kept in your user config folder, so `spindle demo` finds it again from any directory; `--data DIR` picks another.
 
-For the browser alone, run `bin/spindle demo --data .spindle/demo`. To attach a terminal to an already running gateway:
+For the browser alone, run `spindle demo --open`. To attach a terminal to an already running gateway:
 
 ```sh
 bin/spindle tui --url http://127.0.0.1:7331
