@@ -7,6 +7,7 @@
 <link rel="icon" href="/static/brand.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/styles.css">
 <script src="/static/media.js" defer></script>
+<script src="/static/recording.js" defer></script>
 <script src="/static/mobile.js" defer></script>
 <script src="/static/app.js" defer>
 </script>
@@ -208,6 +209,7 @@
 </button>
 <div id="reply-attachments" class="draft-attachments"></div>
 <button type="button" class="text-button" data-add-attachment="reply">Attach image</button>
+<button type="button" class="text-button" data-add-recording="reply">Attach terminal recording</button>
 <p id="reply-error" class="form-error" role="alert" hidden>
 </p>
 </form>
@@ -253,6 +255,7 @@
 </textarea>
 <div id="decision-attachments" class="draft-attachments"></div>
 <button type="button" class="text-button" data-add-attachment="decision">Attach image</button>
+<button type="button" class="text-button" data-add-recording="decision">Attach terminal recording</button>
 <p class="form-hint">You write the decision. Unsent text is kept in this browser tab.</p>
 <p id="decision-error" class="form-error" role="alert" hidden>
 </p>
@@ -264,6 +267,8 @@
 </form>
 </dialog>
 <dialog id="attachment-dialog" class="resurrect-dialog" aria-labelledby="attachment-title"><form id="attachment-form"><h2 id="attachment-title">Attach an image</h2><label for="attachment-file">Image file</label><input id="attachment-file" type="file" accept="image/png,image/jpeg,image/gif" required><label for="attachment-alt">Alt text</label><input id="attachment-alt" maxlength="240" required placeholder="Describe what this image adds to the decision"><p id="attachment-status" role="status"></p><div class="dialog-actions"><button type="button" class="button secondary" id="cancel-attachment">Cancel</button><button type="submit" class="button primary" id="attachment-upload">Add image</button></div></form></dialog>
+<dialog id="recording-dialog" class="resurrect-dialog recording-dialog" aria-labelledby="recording-title"><div class="dialog-top"><h2 id="recording-title">Attach terminal recording</h2></div><p id="recording-intro" class="form-hint">Only you can see this until you press Attach. Play the recording and check it first.</p><ul id="recording-list" class="recording-list"></ul><div id="recording-review" hidden><div id="recording-player"></div><div id="recording-hits" hidden><p id="recording-hits-text"></p><ul id="recording-hits-list"></ul><label class="recording-check"><input type="checkbox" id="recording-reviewed"> I reviewed these positions</label></div></div><p id="recording-note" role="status"></p><div class="dialog-actions"><button type="button" class="button secondary" id="recording-back" hidden>Back to the list</button><button type="button" class="button secondary" id="cancel-recording">Cancel</button><button type="button" class="button primary" id="recording-attach" disabled hidden>Attach</button></div></dialog>
+<dialog id="recording-view-dialog" class="resurrect-dialog recording-dialog" aria-labelledby="recording-view-title"><div class="dialog-top"><h2 id="recording-view-title">Terminal recording</h2></div><div id="recording-view-player"></div><div class="dialog-actions"><button type="button" class="button secondary" id="close-recording-view">Close</button></div></dialog>
 <dialog id="forget-dialog" class="resurrect-dialog" aria-labelledby="forget-title" aria-describedby="forget-text">
 <form id="forget-form" method="dialog">
 <h2 id="forget-title">Remove this decision from the workspace?</h2>
