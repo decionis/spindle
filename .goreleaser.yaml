@@ -1,6 +1,7 @@
 # GoReleaser v2 configuration. Build locally without publishing:
 #   goreleaser release --snapshot --clean
-# A tag push (v*) runs .github/workflows/release.yml, which publishes the
+# .github/workflows/release.yml creates the tag (manual run) or reacts to a
+# pushed v* tag, then runs this config, which publishes the
 # GitHub release. Homebrew and Scoop are published only when their tokens
 # are set; otherwise those steps are skipped, not failed.
 version: 2

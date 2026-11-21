@@ -1,16 +1,82 @@
 name: Release
+# Two ways to release:
+#   1. Actions > Release > Run workflow, enter a version such as v0.2.0.
+#      CI checks the version, checks that Tests passed on master's head,
+#      creates and pushes the tag, then builds the draft release.
+#   2. Push a v* tag yourself; only the build job runs.
+# A tag pushed with GITHUB_TOKEN does not start other workflows, so the tag
+# and build jobs live in this one workflow.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version tag to create, for example v0.2.0'
+        required: true
+        type: string
 permissions:
-  contents: write # create the draft GitHub release and upload assets
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  goreleaser:
+  tag:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the tag
+      actions: read # read the Tests result for this commit
+    outputs:
+      tag: ${{ steps.check.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: master
+          fetch-depth: 0
+      - id: check
+        name: Check version, branch and tests
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if [ "$GITHUB_REF" != refs/heads/master ]; then
+            echo "::error::Run this workflow from master, not $GITHUB_REF"; exit 1
+          fi
+          if ! printf '%s' "$VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::Version must look like v1.2.3 or v1.2.3-rc.1, got: $VERSION"; exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null || git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null; then
+            echo "::error::Tag $VERSION already exists"; exit 1
+          fi
+          sha=$(git rev-parse HEAD)
+          result=$(gh run list --workflow Tests --commit "$sha" --event push --limit 1 --json conclusion -q '.[0].conclusion // ""')
+          if [ "$result" != success ]; then
+            echo "::error::Tests on master $sha are '${result:-not run}', not success. Wait for them or fix master first."; exit 1
+          fi
+          echo "tag=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Will tag $sha as $VERSION"
+      - name: Create and push the tag
+        env:
+          VERSION: ${{ steps.check.outputs.tag }}
+        run: |
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            tag -a "$VERSION" -m "Spindle $VERSION"
+          git push origin "refs/tags/$VERSION"
+
+  goreleaser:
+    needs: [tag]
+    # Runs after the tag job on a manual release, or alone on a tag push.
+    if: always() && (github.event_name == 'push' || needs.tag.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the draft GitHub release and upload assets
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.ref || format('refs/tags/{0}', needs.tag.outputs.tag) }}
           fetch-depth: 0 # changelog and version need tags
       - uses: actions/setup-go@v5
         with:

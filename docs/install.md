@@ -28,7 +28,7 @@ These are one-time steps for the repository owner. Each is a separate, explicit 
 
 1. The public repository `decionis/packages` is both the Homebrew tap and the Scoop bucket. Releases write `Casks/spindle.rb` and `bucket/spindle.json` at its top level, next to the existing `php/` folder. Homebrew reads casks only from a top-level `Casks/` folder, and Scoop reads only the root or `bucket/`, so these names cannot be subfolders such as `homebrew/`. The repository name has no `homebrew-` prefix, so users tap it with the full URL.
 2. Create one fine-grained token with `contents: write` on `decionis/packages` only, and save it as the Actions secret `PACKAGES_TOKEN`. Without it the release still succeeds, but the cask and the Scoop manifest are not pushed.
-3. Push a tag: `git tag v0.2.0 && git push origin v0.2.0`. The release workflow creates a **draft** GitHub release. Check the notes and assets, then publish it.
+3. Release from CI: **Actions → Release → Run workflow** on `master`, and enter a version such as `v0.2.0`. Or run `gh workflow run release.yml --ref master -f version=v0.2.0`. The workflow refuses a malformed version, an existing tag, or a `master` commit whose Tests run did not pass. Then it creates an annotated tag and builds a **draft** GitHub release. Check the notes and assets, then publish the draft. Pushing a `v*` tag by hand still works and runs only the build.
 
 winget is not set up. It needs a manifest pull request to `microsoft/winget-pkgs` for each release. Scoop and the PowerShell script cover Windows until then.
 
