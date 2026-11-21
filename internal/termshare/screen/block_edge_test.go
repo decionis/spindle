@@ -25,10 +25,10 @@ func TestAccentOnBlockEdge(t *testing.T) {
 		t.Fatal("test input does not place the accent on the block edge")
 	}
 	whole := newCharm(20, 3)
-	defer whole.(io.Closer).Close()
+	defer whole.Close()
 	whole.Write(in)
 	bytewise := newCharm(20, 3)
-	defer bytewise.(io.Closer).Close()
+	defer bytewise.Close()
 	for i := range in {
 		bytewise.Write(in[i : i+1])
 	}
@@ -157,10 +157,10 @@ func TestCutPointEightBitIntroducers(t *testing.T) {
 func TestEightBitCSIOnBlockEdge(t *testing.T) {
 	in := []byte(strings.Repeat("\r", flushBlock-2) + "\x9b31mR" + strings.Repeat("\r", 2*flushBlock))
 	whole := newCharm(20, 3)
-	defer whole.(io.Closer).Close()
+	defer whole.Close()
 	whole.Write(in)
 	bytewise := newCharm(20, 3)
-	defer bytewise.(io.Closer).Close()
+	defer bytewise.Close()
 	for i := range in {
 		bytewise.Write(in[i : i+1])
 	}

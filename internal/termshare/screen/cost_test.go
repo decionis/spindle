@@ -2,7 +2,6 @@ package screen
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -118,7 +117,7 @@ func TestHugeStringsStayBounded(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := newCharm(MaxCols, MaxRows)
-			defer s.(io.Closer).Close()
+			defer s.Close()
 			var before, after runtime.MemStats
 			runtime.GC()
 			runtime.ReadMemStats(&before)
