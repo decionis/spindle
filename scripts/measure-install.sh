@@ -61,7 +61,7 @@ BASE=""
 for _ in $(seq 1 100); do
   sleep 0.1
   kill -0 "$PID" 2>/dev/null || fail "gateway exited: $(tail -3 "$WORK/gateway.log")"
-  BASE=$(python3 -c 'import re,sys; m=re.search(r"\"workspace\":\s*\"([^\"]+)/app\"", open(sys.argv[1]).read()); print(m.group(1) if m else "")' "$WORK/gateway.log")
+  BASE=$(python3 -c 'import re,sys; m=re.search(r"Open the workspace:\s+(\S+)/app", open(sys.argv[1]).read()); print(m.group(1) if m else "")' "$WORK/gateway.log")
   if [[ -n "$BASE" ]] && curl -sf "$BASE/api/health" >/dev/null; then break; fi
   BASE=""
 done

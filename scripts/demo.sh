@@ -48,7 +48,7 @@ start_gateway() {
   for i in $(seq 1 20); do
     sleep 0.3
     kill -0 "$PID" 2>/dev/null || fail "gateway exited; see $DATA_DIR/gateway.log"
-    BASE=$(python3 -c 'import re,sys; text=open(sys.argv[1]).read(); match=re.search(r"\"workspace\":\s*\"([^\"]+)/app\"",text); print(match.group(1) if match else "")' "$DATA_DIR/gateway.log")
+    BASE=$(python3 -c 'import re,sys; text=open(sys.argv[1]).read(); match=re.search(r"Open the workspace:\s+(\S+)/app",text); print(match.group(1) if match else "")' "$DATA_DIR/gateway.log")
     if [[ -n "$BASE" ]] && curl -sf "${BASE}/api/health" > /dev/null; then return; fi
   done
   fail "gateway did not become ready within 6 s"

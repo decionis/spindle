@@ -61,4 +61,4 @@ if (($userPath -split ';') -notcontains $dir) {
   Write-Host "Added $dir to your user PATH. Open a new terminal to use it."
 }
 & (Join-Path $dir 'spindle.exe') version
-Write-Host 'Try it: spindle demo --tui --data $HOME\.spindle\demo'
+Write-Host 'Try it: spindle demo --tui'

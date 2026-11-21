@@ -74,4 +74,4 @@ case ":$PATH:" in
   *":$INSTALL_DIR:"*) ;;
   *) echo "Add $INSTALL_DIR to your PATH to run spindle by name." ;;
 esac
-echo "Try it: spindle demo --tui --data ~/.spindle/demo"
+echo "Try it: spindle demo --tui"
