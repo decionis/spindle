@@ -16,10 +16,12 @@ import (
 )
 
 type Config struct {
-	PublicURL    string
-	OwnerToken   string
-	SessionsPath string
-	Telegram     *telegram.Bridge
+	// RecordingDeadline bounds one recording render (T7). Zero means 10 s.
+	RecordingDeadline time.Duration
+	PublicURL         string
+	OwnerToken        string
+	SessionsPath      string
+	Telegram          *telegram.Bridge
 }
 
 type guard struct {

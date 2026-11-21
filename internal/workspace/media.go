@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"spindle.local/spindle/internal/domain"
 	"spindle.local/spindle/internal/media"
@@ -21,6 +22,17 @@ func (w *Workspace) AddAttachment(ctx context.Context, reader io.Reader, filenam
 // be one line. Recordings never pass through image decoding.
 func (w *Workspace) AddRecording(ctx context.Context, reader io.Reader, caption string) (domain.MediaRef, error) {
 	return w.media.ImportRecording(ctx, reader, caption, "workspace-owner:"+w.config.WorkspaceID)
+}
+
+// RunBounded runs fn in the shared media worker pool under its own deadline.
+// See media.Service.Bounded for the abandonment rule.
+func (w *Workspace) RunBounded(ctx context.Context, budget time.Duration, fn func(context.Context) error) error {
+	return w.media.Bounded(ctx, budget, fn)
+}
+
+// RecordingBytes returns a verified recording's bytes. Call it from RunBounded.
+func (w *Workspace) RecordingBytes(ctx context.Context, ref domain.MediaRef) ([]byte, error) {
+	return w.media.RecordingBytes(ctx, ref)
 }
 
 // AttachmentIDs resolves only assets imported by this workspace. Client JSON

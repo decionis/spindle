@@ -34,6 +34,7 @@ func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
 	mux := http.NewServeMux()
 	guard.routes(mux)
 	mediaRoutes(mux, w, guard)
+	recordingRoutes(mux, w, guard)
 	dataRoutes(mux, w)
 	mux.HandleFunc("GET /api/operations/template", func(rw http.ResponseWriter, r *http.Request) {
 		draft, err := w.LegacyTemplate(r.Context(), r.URL.Query().Get("id"))
