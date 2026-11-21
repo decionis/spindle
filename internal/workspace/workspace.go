@@ -139,19 +139,48 @@ func Open(parent context.Context, cfg Config) (*Workspace, error) {
 	_ = w.Refresh(ctx)
 	go func() {
 		defer close(w.done)
-		ticker := time.NewTicker(3 * time.Second)
-		defer ticker.Stop()
+		timer := time.NewTimer(w.nextRefresh())
+		defer timer.Stop()
 		for {
 			select {
 			case <-ctx.Done():
 				return
-			case <-ticker.C:
+			case <-timer.C:
 				w.connect(ctx)
 				_ = w.Refresh(ctx)
+				timer.Reset(w.nextRefresh())
 			}
 		}
 	}()
 	return w, nil
+}
+
+// refreshInterval is the steady-state poll. catchUpDelay is used while the
+// archive cursor is behind the server, so a large group finishes loading in
+// seconds instead of one 64-article page every refreshInterval. Each Refresh
+// stays bounded to one page and releases the operation lock between pages,
+// so user actions are not starved during catch-up.
+const (
+	refreshInterval = 3 * time.Second
+	catchUpDelay    = 50 * time.Millisecond
+)
+
+func (w *Workspace) nextRefresh() time.Duration {
+	w.mu.Lock()
+	behind := w.data.Archive.More && w.nntpOnline
+	w.mu.Unlock()
+	if behind {
+		return catchUpDelay
+	}
+	return refreshInterval
+}
+
+// ArchiveBehind reports whether more archive history remains to be read. It is
+// cheap: unlike Snapshot it does not assemble threads.
+func (w *Workspace) ArchiveBehind() bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.data.Archive.More
 }
 
 func (w *Workspace) Close() {

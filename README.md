@@ -23,6 +23,8 @@ go build -o bin/spindle ./cmd/spindle
 bin/spindle demo --tui --data .spindle/demo
 ```
 
+Prebuilt binaries, Homebrew, Linux packages, Windows and the install scripts are in [Installing Spindle](docs/install.md). They work once the first tagged release is published. A hosted deployment for judges is in [deploy/judge](deploy/judge/README.md).
+
 The demo starts local IRC and NNTP fixtures with a fictional team conversation. It also serves the browser workspace at [localhost:7331/app](http://127.0.0.1:7331/app). No external account is needed.
 
 For the browser alone, run `bin/spindle demo --data .spindle/demo`. To attach a terminal to an already running gateway:

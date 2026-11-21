@@ -1,0 +1,69 @@
+# Judge-accessible Spindle: the gateway plus independent Ergo (IRC) and INN2
+# (NNTP) servers. Only the gateway's HTTPS port is published. IRC and NNTP stay
+# on a private network and use TLS with a private CA, because Spindle refuses
+# plaintext to any non-loopback address. Run ./setup.sh first; see README.md.
+name: spindle-judge
+
+services:
+  ergo:
+    image: ghcr.io/ergochat/ergo:v2.19.1
+    init: true
+    entrypoint: ["/bin/sh", "/config/ergo.sh"]
+    volumes:
+      - ./ergo.sh:/config/ergo.sh:ro
+      - ./certs/internal:/certs:ro
+    networks: [protocols]
+    restart: unless-stopped
+
+  inn:
+    build: ../../integration_tests/interop/inn
+    init: true
+    # INN wants a fully qualified host name. Spindle still reaches it as "inn".
+    hostname: inn.spindle.judge
+    environment:
+      NNTP_PASSWORD: ${SPINDLE_NNTP_PASSWORD:?run ./setup.sh first}
+    # No volume for the news spool: INN did not start on a fresh named volume.
+    # Recreating this container resets the server archive; Spindle keeps its
+    # confirmed local copy in spindle-data and rescans.
+    volumes:
+      - ./inn-start.sh:/usr/local/bin/start-spindle-news:ro
+      - ./certs/internal:/certs:ro
+    networks: [protocols]
+    restart: unless-stopped
+
+  spindle:
+    build:
+      context: ../..
+      args:
+        VERSION: judge
+    depends_on: [ergo, inn]
+    environment:
+      SPINDLE_OWNER_TOKEN: ${SPINDLE_OWNER_TOKEN:?run ./setup.sh first}
+      SPINDLE_NNTP_PASSWORD: ${SPINDLE_NNTP_PASSWORD:?run ./setup.sh first}
+    command:
+      - serve
+      - --addr=0.0.0.0:7331
+      - --public-url=https://${SPINDLE_HOST:?set SPINDLE_HOST in .env}
+      - --tls-cert=/certs/public/fullchain.pem
+      - --tls-key=/certs/public/privkey.pem
+      - --irc=ircs://ergo:6697
+      - --irc-network=spindle-judge
+      - --nntp=nntps://inn:563
+      - --nntp-user=spindle
+      - --ca-cert=/certs/internal/ca.pem
+      - --nick=judge
+      - --workspace-id=spindle-judge
+      - --data=/data
+    ports:
+      - "443:7331"
+    volumes:
+      - ./certs:/certs:ro
+      - spindle-data:/data
+    networks: [protocols]
+    restart: unless-stopped
+
+networks:
+  protocols: {}
+
+volumes:
+  spindle-data: {}

@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -233,6 +234,12 @@ func SaveJSON(path string, value any) error {
 	}
 	if err = os.Rename(f.Name(), path); err != nil {
 		return err
+	}
+	// Windows cannot fsync a directory handle: Sync returns "Access is denied",
+	// which made every cache, archive and session write fail there. The file
+	// data is already fsynced above; NTFS journals the rename itself.
+	if runtime.GOOS == "windows" {
+		return nil
 	}
 	if dir, e := os.Open(filepath.Dir(path)); e == nil {
 		defer dir.Close()

@@ -1,0 +1,155 @@
+name: Packaging
+# Builds every release artifact without publishing, then installs each one on
+# its own operating system and saves one decision with it.
+on:
+  pull_request:
+    paths:
+      - .goreleaser.yaml
+      - .github/workflows/packaging.yml
+      - scripts/install.sh
+      - scripts/install.ps1
+      - scripts/measure-install.sh
+      - Dockerfile
+      - deploy/**
+      - cmd/spindle/**
+      - go.mod
+      - go.sum
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: '~> v2'
+          args: release --snapshot --clean
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          retention-days: 3
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.deb
+            dist/*.rpm
+            dist/*.apk
+            dist/checksums.txt
+            dist/metadata.json
+
+  unix-install:
+    needs: snapshot
+    strategy:
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: install.sh from the local artifacts
+        run: |
+          version=$(jq -r .version dist/metadata.json)
+          SPINDLE_VERSION="v$version" SPINDLE_BASE_URL="file://$PWD/dist" SPINDLE_INSTALL_DIR="$RUNNER_TEMP/bin" sh scripts/install.sh
+          bash scripts/measure-install.sh --binary "$RUNNER_TEMP/bin/spindle"
+      - name: install.sh rejects a bad checksum
+        run: |
+          version=$(jq -r .version dist/metadata.json)
+          mkdir bad && cp dist/*.tar.gz bad/ && sed -E 's/^[0-9a-f]{4}/0000/' dist/checksums.txt > bad/checksums.txt
+          if SPINDLE_VERSION="v$version" SPINDLE_BASE_URL="file://$PWD/bad" SPINDLE_INSTALL_DIR="$RUNNER_TEMP/bad" sh scripts/install.sh; then
+            echo "tampered archive was installed"; exit 1
+          fi
+
+  judge-stack:
+    # Brings up deploy/judge with a throwaway public certificate for
+    # "localhost" and runs its smoke test. No secret is reused outside CI.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: throwaway public certificate
+        run: |
+          mkdir -p "$RUNNER_TEMP/pub"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+            -addext 'subjectAltName=DNS:localhost' \
+            -keyout "$RUNNER_TEMP/pub/privkey.pem" -out "$RUNNER_TEMP/pub/fullchain.pem" 2>/dev/null
+      - run: sudo sh deploy/judge/setup.sh localhost "$RUNNER_TEMP/pub" && sudo chown "$(id -u)" deploy/judge/.env
+      - run: docker compose -f deploy/judge/compose.yml up -d --build
+      - run: SMOKE_CACERT="$RUNNER_TEMP/pub/fullchain.pem" sh deploy/judge/smoke.sh
+      - if: failure()
+        run: docker compose -f deploy/judge/compose.yml logs --tail 80
+      - if: always()
+        run: docker compose -f deploy/judge/compose.yml down --volumes
+
+  deb-install:
+    needs: snapshot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - run: sudo dpkg -i dist/*_linux_amd64.deb && spindle version && dpkg -L spindle | grep -x /usr/bin/spindle
+
+  rpm-install:
+    needs: snapshot
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      # The package is not GPG-signed; dnf accepts an unsigned local file.
+      - run: dnf install -y ./dist/*_linux_amd64.rpm && spindle version
+
+  windows-install:
+    needs: snapshot
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: install.ps1 from the local artifacts
+        shell: pwsh
+        run: |
+          $version = (Get-Content dist/metadata.json | ConvertFrom-Json).version
+          $env:SPINDLE_VERSION = "v$version"
+          $env:SPINDLE_BASE_URL = ([System.Uri](Resolve-Path dist).Path).AbsoluteUri
+          $env:SPINDLE_INSTALL_DIR = "$env:RUNNER_TEMP\spindle"
+          ./scripts/install.ps1
+          & "$env:RUNNER_TEMP\spindle\spindle.exe" version
+      - name: demo saves a decision on Windows
+        shell: pwsh
+        run: |
+          $exe = "$env:RUNNER_TEMP\spindle\spindle.exe"
+          $log = "$env:RUNNER_TEMP\gateway.log"
+          $p = Start-Process -FilePath $exe -ArgumentList 'demo','--addr','127.0.0.1:7331','--data',"$env:RUNNER_TEMP\data" -RedirectStandardOutput $log -PassThru -NoNewWindow
+          $h = @{ 'X-Spindle-Client' = '1' }
+          $base = 'http://127.0.0.1:7331'
+          for ($i = 0; $i -lt 50; $i++) { try { Invoke-RestMethod "$base/api/health" -Headers $h | Out-Null; break } catch { Start-Sleep -Milliseconds 200 } }
+          # Report the seeded samples for diagnosis, then use our own message,
+          # as scripts/demo.sh does, so the check does not depend on seeding.
+          Start-Sleep -Seconds 2
+          $state = Invoke-RestMethod "$base/api/state" -Headers $h
+          Write-Host "seeded messages seen: $($state.messages.Count); irc_online=$($state.irc_online) nntp_online=$($state.nntp_online)"
+          $send = @{ text = 'Windows CI message'; request_id = [guid]::NewGuid().ToString('N').Substring(0, 16) } | ConvertTo-Json
+          $msg = (Invoke-RestMethod -Method Post "$base/api/messages" -Headers $h -ContentType 'application/json' -Body $send).id
+          if (-not $msg) { Get-Content $log; throw 'message was not sent' }
+          $body = @{ operation_id = 'winci' + [guid]::NewGuid().ToString('N').Substring(0, 12); message_ids = @($msg); title = 'Windows decision'; summary = 'Saved on Windows.' } | ConvertTo-Json
+          $saved = Invoke-RestMethod -Method Post "$base/api/resurrect" -Headers $h -ContentType 'application/json' -Body $body
+          Stop-Process -Id $p.Id
+          if (-not $saved.id) { throw 'decision was not saved' }
+          Write-Host "saved $($saved.id)"

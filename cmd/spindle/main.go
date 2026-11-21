@@ -29,6 +29,13 @@ import (
 	"spindle.local/spindle/internal/workspace"
 )
 
+// Set at release time with -ldflags "-X main.version=... -X main.commit=... -X main.date=...".
+var (
+	version = "dev"
+	commit  = "none"
+	date    = "unknown"
+)
+
 func main() {
 	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "spindle:", err)
@@ -149,7 +156,7 @@ func run(args []string) error {
 		_, err = io.Copy(os.Stdout, r.Body)
 		return err
 	case "version":
-		fmt.Println("Spindle 0.1.0 · Kiroween 2026 local prototype")
+		fmt.Printf("Spindle %s (%s, %s)\n", version, commit, date)
 		return nil
 	case "help", "--help", "-h":
 		usage()

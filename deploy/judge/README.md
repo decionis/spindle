@@ -1,0 +1,39 @@
+# Judge-accessible deployment
+
+This runs one Spindle gateway on a public HTTPS name, backed by independent Ergo (IRC) and INN2 (NNTP) servers on a private Docker network. Judges sign in with an owner token you send them privately. Nothing is reachable without that token except the website, the sign-in page and `/api/health`.
+
+## What you need
+
+- A Linux host with Docker Compose v2, ports 80 and 443 open, and a DNS name pointing at it, for example `judge.example.com`.
+- A certificate for that name. With certbot: `sudo certbot certonly --standalone -d judge.example.com`.
+
+Hosting costs money and runs on an account you control. Choose the provider yourself. These steps assume nothing provider-specific.
+
+## Steps
+
+```sh
+git clone https://github.com/decionis/spindle && cd spindle/deploy/judge
+sudo ./setup.sh judge.example.com /etc/letsencrypt/live/judge.example.com
+docker compose up -d --build
+./smoke.sh
+```
+
+`setup.sh` writes `.env` (mode 600) with a random 64-character owner token and NNTP password. It also creates a private CA for the internal IRC and NNTP links, and copies the public certificate. It never overwrites an existing `.env` or CA. `smoke.sh` checks that anonymous requests are refused, then signs in, waits for IRC and NNTP, sends one message and saves one decision. It prints `PASS` at the end.
+
+## What to give judges
+
+- The URL: `https://judge.example.com/app`.
+- The owner token from `.env` (`SPINDLE_OWNER_TOKEN`). Send it through the private judging-instructions field, not in the public README or video.
+- A note: "The room starts empty. Type two or three messages, select them, and press Resurrect. The decision is posted to a real INN2 server."
+
+## Risks and limits
+
+- Every judge shares one owner session type. Anyone with the token can read and post in this demo workspace. Put no real conversations in it.
+- After judging, rotate the token. Edit `SPINDLE_OWNER_TOKEN` in `.env` and run `docker compose up -d`. A restart with a new token ends all old sessions and unused phone links.
+- Renew the public certificate before it expires, re-run `setup.sh` to copy it, and restart. The internal CA lasts 120 days.
+- Telegram is off. To show the phone handoff, use **Continue on phone** in a second browser. That uses Spindle's own one-use device link.
+- The INN2 archive lives inside its container. Recreating that container (for example `docker compose down` then `up`) empties the server archive. Spindle keeps its confirmed copy in the `spindle-data` volume and shows it, but new readers see only what is posted afterwards. `docker compose down --volumes` also deletes Spindle's copy.
+
+## Verification status
+
+The `judge-stack` job in `.github/workflows/packaging.yml` runs these same steps on a GitHub runner with a throwaway `localhost` certificate. It passed on PR #21: anonymous access refused, owner sign-in, IRC and NNTP online, one decision saved in INN2. No public host has been deployed from this kit yet.

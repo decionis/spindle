@@ -13,7 +13,23 @@ This table is the current state. Sections below the "Historical phase records" b
 | P4 Mobile handoff | Met on Telegram Desktop with pairing, dedup and revocation | Physical phone; sanitized provider receipts |
 | P5 Media and sharing | Media met, including the stalled-upload test (R14). Sharing (D11) cut on purpose | None required |
 | P6 Validation | Interoperability, independent reader, loopback latency and archive-scale heap met | Developer study; install time and keyboard completion unmeasured |
-| P7 Judge-ready | README, demo script, 2:27 recording | Public repo, YouTube upload, judge access, entrant declarations |
+| P7 Judge-ready | README, demo script, 2:27 recording, release packaging, judge deploy kit | Public repo, YouTube upload, a deployed judge host, first tagged release, entrant declarations |
+
+## R10-R16 and packaging (21 November 2026)
+
+| Requirement | State | Proof |
+| --- | --- | --- |
+| R10 transport errors | Done (Kiro CLI, PR #20) | `internal/wire/transport_errors_test.go` |
+| R11 device denial | Done before; now traced | access session tests |
+| R12 archive scale | **Fixed and limited.** Background sync read one 64-article page every 3 s, so 1,000 articles took 45.4 s and 10,000 about 8 minutes. While behind, the gateway now refreshes after 50 ms. Each refresh is still one bounded page. | 1,000 articles: 1.1 s. 5,000: 6.6 s. `TestMeasure_ArchiveScale` now fails above its limits. |
+| R13 attachment envelope | Done before; traced | media and store tests |
+| R14 stalled render | Done (PR #20) | `TestStalledImageUploadsDoNotBlockChatOrDecisions` |
+| R15 Telegram filtering | Done before; traced | `TestTelegramPairDeliverRouteReplayRestartAndRevoke` |
+| R16 install time | Machine part measured. Person part open. | `scripts/measure-install.sh`: clean source build to first decision 51.2 s on this Mac, mostly module download. Installed release binary to first decision 482 ms. |
+
+**Packaging.** GoReleaser builds macOS, Linux and Windows on amd64 and arm64, plus deb, rpm and apk packages, a Homebrew cask and a Scoop manifest. Install scripts for sh and PowerShell verify SHA-256. A tag push creates a draft release. See [Installing Spindle](install.md) for what ran where. Linux packages, the Windows script and the judge stack are checked only in CI.
+
+**Judge route.** `deploy/judge/` runs the gateway with Ergo and INN2 behind one HTTPS port, with owner sign-in. `smoke.sh` checks it end to end. No public host has been deployed yet. Hosting and sharing the token are the owner's steps.
 
 ## Archive scale and stalled uploads (21 November 2026)
 

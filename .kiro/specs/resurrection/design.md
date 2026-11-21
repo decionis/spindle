@@ -28,7 +28,10 @@ Each row names the test that proves the property. A row marked "open" has no pas
 | Attachment envelope and bounds | R13 | `internal/media/service_test.go`, `internal/store/identity_test.go` |
 | Render workers stay bounded | R14 | `TestTwoWorkersStayBoundedAfterDeadlineAndCancellation` |
 | Chat and saving stay responsive during stalled uploads; each upload ends by itself | R14 | `TestStalledImageUploadsDoNotBlockChatOrDecisions` in `internal/web/media_stall_test.go` |
-| Archive scale measured | R12 | `TestMeasure_ArchiveScale` in `internal/measure/scale_test.go` (records numbers; sets no limit yet) |
-| Clean-install time observed | R16 | open |
+| Archive scale within limits; background catch-up | R12 | `TestMeasure_ArchiveScale` in `internal/measure/scale_test.go`: first page and restart under 1 s, background sync under 60 s, heap under 64 MiB at 5,000 articles |
+| Telegram duplicate, unrelated chat and wrong thread make no article | R15 | `TestTelegramPairDeliverRouteReplayRestartAndRevoke` (chat 99 update, second handoff stays empty, replay) |
+| Hosted device denied after expiry or revocation | R11 | `TestDevicePairingIsAtomicSingleUseAndExpires`, `TestSessionRestartRevocationRotationAndNoPlaintextSecrets` |
+| Clean-install machine time measured | R16 | `scripts/measure-install.sh`; CI runs it per platform in `.github/workflows/packaging.yml` |
+| Clean-install time for a person observed | R16 | open: needs an observed session |
 
 Record each Kiro session result in `docs/evidence/kiro-run.md`. Do not record a result there that Kiro did not produce.
