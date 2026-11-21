@@ -36,4 +36,4 @@ docker compose up -d --build
 
 ## Verification status
 
-The `judge-stack` job in `.github/workflows/packaging.yml` runs these same steps on a GitHub runner with a throwaway `localhost` certificate. No public host has been deployed from this kit yet.
+The `judge-stack` job in `.github/workflows/packaging.yml` runs these same steps on a GitHub runner with a throwaway `localhost` certificate. It passed on PR #21: anonymous access refused, owner sign-in, IRC and NNTP online, one decision saved in INN2. No public host has been deployed from this kit yet.

@@ -41,5 +41,5 @@ winget is not set up. It needs a manifest pull request to `microsoft/winget-pkgs
 | macOS arm64 binary, install script, first decision | this Mac | 482 ms from installed binary to saved decision |
 | Install script rejects a bad checksum | this Mac | refused, nothing installed |
 | Clean source build, empty Go caches, to first decision | this Mac | 51.2 s, mostly module download |
-| Linux packages, Windows script, macOS Intel, judge stack | `.github/workflows/packaging.yml` | runs on the PR; not run locally (no Docker, PowerShell or Linux here) |
+| Linux packages, Windows script, macOS Intel, judge stack | `.github/workflows/packaging.yml` on PR #21 | deb, rpm, Linux amd64 and arm64, macOS arm64, Windows (install and saved decision) and the judge stack passed. macOS Intel uses `macos-15-intel`. |
 | Homebrew and Scoop from the real taps | none | not possible before the first tagged release |
