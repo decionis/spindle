@@ -255,6 +255,23 @@ func (m model) mediaView(width, height int) string {
 	}
 	item := refs[max(0, min(m.mediaIndex, len(refs)-1))]
 	ref := item.ref
+	if ref.IsRecording() {
+		rows := []string{tone("ATTACHMENTS", living), plainClip(fmt.Sprintf("%d of %d", m.mediaIndex+1, len(refs)), width-4), ""}
+		if ref.Unavailable {
+			for _, row := range recordingGoneRows(ref) {
+				rows = append(rows, strings.Split(wrap(row, width-4), "\n")...)
+			}
+		} else {
+			rows = append(rows, strings.Split(wrap(recordingCard(ref), width-4), "\n")...)
+			rows = append(rows, "", "Enter plays it privately here. Nothing is downloaded or written to disk.", "SHA-256: "+ref.Hash)
+		}
+		if m.mediaError != "" {
+			rows = append(rows, "", m.mediaError)
+		}
+		rows = rows[:min(len(rows), max(1, height-7))]
+		rows = append(rows, "", plainClip("j/k attachment · Enter play · Esc close", width-4))
+		return strings.Join(rows, "\n")
+	}
 	rows := []string{tone("ATTACHMENTS", living), plainClip(fmt.Sprintf("%d of %d · %s · %.1f KiB", m.mediaIndex+1, len(refs), ref.Filename, float64(ref.Bytes)/1024), width-4), plainClip(ref.AltText, width-4)}
 	label := ref.MIMEType + " · " + ref.Scope
 	if m.mediaText != "" {

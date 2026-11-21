@@ -122,10 +122,22 @@ func (m model) editKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.attachAltField = false
 			m.mediaError = ""
 		}
+	case "ctrl+r":
+		if m.decisionInput() || m.mode == "reply" {
+			if len(m.attachments) >= domain.MaxAttachments {
+				m.notice = "Attach at most 10 images or recordings."
+				return m, nil
+			}
+			return m.openRecordingList()
+		}
 	case "ctrl+k":
 		if len(m.attachments) > 0 {
+			last := m.attachments[len(m.attachments)-1]
 			m.attachments = m.attachments[:len(m.attachments)-1]
 			m.notice = "Last image removed from this draft."
+			if last.IsRecording() {
+				m.notice = "Last recording removed from this draft."
+			}
 		}
 	case "ctrl+x":
 		delete(m.drafts, m.draftKey)

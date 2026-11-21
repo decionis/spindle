@@ -49,6 +49,7 @@ type Service struct {
 	budget          time.Duration
 	mu              sync.Mutex
 	assets          map[string]asset // used only by ephemeral workspaces
+	scans           map[string]RecordingScan
 	cache           []cacheEntry
 	cacheBytes      int
 }
@@ -65,7 +66,7 @@ func Open(root, workspace string) (*Service, error) {
 			return nil, err
 		}
 	}
-	return &Service{root: root, namespace: namespace, workers: make(chan struct{}, 2), client: secureClient(), budget: renderBudget, assets: map[string]asset{}}, nil
+	return &Service{root: root, namespace: namespace, workers: make(chan struct{}, 2), client: secureClient(), budget: renderBudget, assets: map[string]asset{}, scans: map[string]RecordingScan{}}, nil
 }
 
 func (s *Service) job(ctx context.Context, fn func(context.Context) (asset, error)) (asset, error) {
@@ -294,10 +295,11 @@ func (s *Service) Delete(id string) error {
 	if s.root == "" {
 		s.mu.Lock()
 		delete(s.assets, id)
+		delete(s.scans, id)
 		s.mu.Unlock()
 		return nil
 	}
-	for _, name := range []string{id + ".bin", id + ".json"} {
+	for _, name := range []string{id + ".bin", id + ".json", id + scanSuffix} {
 		if err := os.Remove(filepath.Join(s.root, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
