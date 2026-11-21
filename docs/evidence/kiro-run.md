@@ -16,7 +16,10 @@ Scope rule: only Kiro work counts. Changes made with Codex, KiroCrew sub-agents 
 - `kiro` and `kiro-cli` are **not on the PATH**. No separate Kiro IDE app was found in `/Applications`.
 - `~/.kiro/` holds Kiro Crew agent definitions and four session folders. Their contents were not inspected.
 
-This records an installed Kiro Crew version only. It is not a Kiro IDE or CLI version, and it is not evidence that a Kiro spec, steering file or hook ran. Report the surface exactly as observed, for example "Kiro Crew 0.12.2", and do not relabel it as Kiro IDE.
+- Later on 21 November the Kiro CLI was installed with the vendor script from `https://cli.kiro.dev/install`, run with `--no-modify-path`. `~/.local/bin/kiro-cli --version` reports **kiro-cli 3.5.0**. The directory `~/.local/bin` is not on the PATH, so call it by full path or add it yourself. `kiro-cli whoami` reports **Not logged in**.
+- Next human step: run `~/.local/bin/kiro-cli login` and finish the browser sign-in. Nothing in steps 2 to 4 can run before that.
+
+The Kiro Crew line above records an installed Kiro Crew version only. It is not a Kiro IDE or CLI version, and it is not evidence that a Kiro spec, steering file or hook ran. Report the surface exactly as observed, for example "Kiro Crew 0.12.2", and do not relabel it as Kiro IDE.
 
 ## 2. Open the project
 
@@ -37,7 +40,7 @@ Use the task the submission draft already suggests: an **uncertain NNTP acknowle
 
 The tracked hook `.kiro/hooks/verify-go.json` is `enabled: false`.
 
-1. Check the hook schema and trigger names in the docs for your installed Kiro version: [Kiro hooks](https://kiro.dev/docs/hooks/). The file uses trigger `Stop`, which may differ by surface.
+1. Check the hook schema and trigger names for your installed version: [Kiro hooks](https://kiro.dev/docs/hooks/), or run `kiro-cli` in the project and type `/guide`, then ask which trigger names hooks accept. The file uses trigger `Stop`. I could not confirm that name from the docs, so verify it. CLI 3.x loads standalone files from `.kiro/hooks/` when a session starts.
 2. Enable the hook in Kiro. Do this in a branch, not on `master`.
 3. Let Kiro finish a turn so the hook fires. Copy the hook output and exit status.
 4. If the hook does not fire, record that as a failure. Do not run the same Go commands by hand and call it a hook.
