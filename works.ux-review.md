@@ -30,7 +30,7 @@ On point 2: TUI behaviour can be tested at model level in `internal/tui/*_test.g
 | UX10 | Tidy the Sources view and use one timezone | P3 | S | todo |
 | UX11 | Small visual fixes | P3 | S | todo |
 | UX12 | Command-line help and error polish | P3 | S | todo |
-| UX13 | Live pane cuts the last line while blank rows remain | P2 | S | todo |
+| UX13 | Live pane cuts the last line while blank rows remain | P2 | S | done |
 
 **Priority:** P1 = do first (stuck states, noise in every session) · P2 = expected by terminal users · P3 = polish. **Size:** S ≤ half a day · M ≤ 1.5 days.
 
@@ -174,14 +174,16 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 
 ## UX13 — Live pane cuts the last line while blank rows remain
 
-**Status:** todo · **Priority:** P2 · **Files:** `internal/tui/view.go` (`liveViewport`, `live`, `frame`, `panelHeight`) · Found in the K4 review (22 November 2026), not caused by K4.
+**Status:** done · **Priority:** P2 · **Files:** `internal/tui/view.go` (`liveViewport`, `live`, `frame`, `panelHeight`) · Found in the K4 review (22 November 2026), not caused by K4.
 
 At 120×36, when the live pane was scrolled to the top, the last visible message lost its last wrapped line ("…healthy for" without "an hour"), while 2 blank rows stayed empty below it. The same blank rows appear in the original review screenshots. The row budget `capacity = panelHeight() - 7` in `liveViewport` doesn't match the rows the framed pane really has (border, padding, the heading and meta rows).
 
-- [ ] Work out the real content rows of the framed live pane from `frame` (border + vertical padding) and the two heading rows; use the same number in `liveViewport`, `scrollLive`, `positionLive` and PgUp/PgDn.
-- [ ] Check whether the decisions pane (`memory`, `height-8`) and overlays (`height-6`) have the same mismatch.
-- [ ] Test: at 80×24 and 120×36, the rows rendered inside the live pane equal its capacity, with no blank rows while content is clipped.
-- [ ] PTY check at both sizes, with the editor open and closed.
+- [x] Work out the real content rows of the framed live pane from `frame` (border + vertical padding) and the two heading rows; use the same number in `liveViewport`, `scrollLive`, `positionLive` and PgUp/PgDn.
+- [x] Check whether the decisions pane (`memory`, `height-8`) and overlays (`height-6`) have the same mismatch.
+- [x] Test: at 80×24 and 120×36, the rows rendered inside the live pane equal its capacity, with no blank rows while content is clipped.
+- [x] PTY check at both sizes, with the editor open and closed.
+
+**Result:** Done by Kiro as K9 (session 31 in `docs/evidence/kiro-run.md`), reviewed by Claude Code with no defects found. Measured: a framed pane has `panelHeight - 4` content rows, so the live pane shows `panelHeight - 6` message rows. The code used `- 7`, one row short; that unused row plus the bottom padding row made the 2-row gap. `paneRows(headings)` and `liveCapacity()` in `view.go` now set the live capacity. Second finding: PgUp/PgDn stepped `panelHeight - 7` in every pane, so the decisions pane skipped one row per page. Each pane now pages by its own capacity. The decisions pane (`-8`) and overlays (`-6`) were already rendering correctly.
 
 ---
 
@@ -200,6 +202,7 @@ Once all P1 and P2 items are done, run these and tick each one:
 | --- | --- | --- | --- |
 | 2026-11-22 | all | Tracker created from brief.ux-review.md | — |
 | 2026-11-22 | all | Kiro spec `.kiro/specs/terminal-ux` added; P2/P3 queued as K1–K8 after P1 | Claude Code |
+| 2026-11-22 | UX13 | K9 by Kiro (session 31), reviewed with no defects found; PgUp/PgDn page skip also fixed. Branch `kiro/ux-k9-live-rows` | Kiro, Claude Code |
 | 2026-11-22 | UX08 | K4 by Kiro (session 30), reviewed; colour-test assertion added in review. UX13 opened from the review. Branch `kiro/ux-k4-compose-jump` | Kiro, Claude Code |
 | 2026-11-22 | UX07 | K3 by Kiro (session 29), reviewed with no defects found. Branch `kiro/ux-k3-draft-marker` | Kiro, Claude Code |
 | 2026-11-22 | UX04 | K2 by Kiro (session 28), reviewed; colour-mode escape residue fixed in review. Branch `kiro/ux-k2-live-search` | Kiro, Claude Code |
