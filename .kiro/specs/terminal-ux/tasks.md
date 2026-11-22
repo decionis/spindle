@@ -53,7 +53,7 @@ Command to run each task: `kiro-cli chat --v3 --no-interactive --trust-tools=fs_
   - Rendering `s` on a saved decision gives no line containing `---`.
   - The source time equals the live room's `15:04` time for the same message.
 - [ ] K7 U11 visual fixes. Failing tests, one per check in works.ux-review.md UX11. Update `design_test.go`, and re-capture the screenshots with `scripts/test-terminal.py`.
-- [ ] K8 U12 CLI help and errors. Failing tests in `cmd/spindle/main_test.go`:
+- [x] K8 U12 CLI help and errors. Done in session 34; no defects found in review. Failing tests in `cmd/spindle/main_test.go`:
   - `demo --help` exits 0, and its output has no `flag: help requested`.
   - `spindle nope` prints the error first and exits 2.
   - The usage descriptions start in the same column.

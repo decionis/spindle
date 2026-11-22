@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"text/tabwriter"
 	"time"
 
 	"spindle.local/spindle/internal/client"
@@ -38,14 +39,55 @@ var (
 )
 
 func main() {
-	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "spindle:", err)
-		os.Exit(1)
-	}
+	os.Exit(exitCode(os.Args[1:], os.Stdout, os.Stderr))
 }
-func run(args []string) error {
+
+// usageError is a mistake in how the command line was written. It exits 2.
+// printed is true when the flag package has already shown the message.
+type usageError struct {
+	err     error
+	printed bool
+}
+
+func (e *usageError) Error() string { return e.err.Error() }
+func (e *usageError) Unwrap() error { return e.err }
+
+// parseFlags parses a flag set. The flag package has already printed a bad
+// flag's message and the options, so that error is marked printed. Help is
+// returned as flag.ErrHelp for exitCode to treat as success.
+func parseFlags(f *flag.FlagSet, args []string) error {
+	err := f.Parse(args)
+	if err == nil || errors.Is(err, flag.ErrHelp) {
+		return err
+	}
+	return &usageError{err: err, printed: true}
+}
+
+// exitCode runs one command line and returns the process exit code: 0 for
+// success and for --help, 2 for a command line that cannot be understood, and
+// 1 for any other failure.
+func exitCode(args []string, stdout, stderr io.Writer) int {
+	err := runTo(stdout, args)
+	var u *usageError
+	switch {
+	case err == nil, errors.Is(err, flag.ErrHelp):
+		return 0
+	case errors.As(err, &u):
+		if !u.printed {
+			fmt.Fprintln(stderr, "spindle:", err)
+			fmt.Fprintln(stderr, "Run spindle --help for commands.")
+		}
+		return 2
+	}
+	fmt.Fprintln(stderr, "spindle:", err)
+	return 1
+}
+func run(args []string) error { return runTo(os.Stdout, args) }
+
+// runTo runs a command; usage text goes to stdout.
+func runTo(stdout io.Writer, args []string) error {
 	if len(args) == 0 {
-		usage()
+		usage(stdout)
 		return nil
 	}
 	switch args[0] {
@@ -55,7 +97,7 @@ func run(args []string) error {
 		f := flag.NewFlagSet("tui", flag.ContinueOnError)
 		base := f.String("url", "http://127.0.0.1:7331", "workspace URL")
 		drafts := f.String("drafts", "", "private terminal draft file (default: per-workspace user cache)")
-		if err := f.Parse(args[1:]); err != nil {
+		if err := parseFlags(f, args[1:]); err != nil {
 			return err
 		}
 		if err := requireTerminal(stdioFunc()); err != nil {
@@ -67,7 +109,7 @@ func run(args []string) error {
 		base := f.String("url", "http://127.0.0.1:7331", "workspace URL")
 		id := f.String("id", "", "original operation ID")
 		file := f.String("file", "", "completed original-article JSON template")
-		if err := f.Parse(args[1:]); err != nil {
+		if err := parseFlags(f, args[1:]); err != nil {
 			return err
 		}
 		if *id == "" || *file == "" {
@@ -117,7 +159,7 @@ func run(args []string) error {
 		height := f.Int("height", 24, "maximum output rows (1-100)")
 		renderer := f.String("renderer", "builtin", "builtin or optional chafa (ASCII)")
 		plain := f.Bool("plain", false, "ASCII without terminal color")
-		if err := f.Parse(args[1:]); err != nil {
+		if err := parseFlags(f, args[1:]); err != nil {
 			return err
 		}
 		if f.NArg() != 1 {
@@ -141,7 +183,7 @@ func run(args []string) error {
 		f := flag.NewFlagSet(args[0], flag.ContinueOnError)
 		base := f.String("url", "http://127.0.0.1:7331", "workspace URL")
 		id := f.String("id", "", "decision Message-ID for export")
-		if err := f.Parse(args[1:]); err != nil {
+		if err := parseFlags(f, args[1:]); err != nil {
 			return err
 		}
 		path := "/api/state"
@@ -171,15 +213,37 @@ func run(args []string) error {
 		fmt.Printf("Spindle %s (%s, %s)\n", version, commit, date)
 		return nil
 	case "help", "--help", "-h":
-		usage()
+		usage(stdout)
 		return nil
 	default:
-		usage()
-		return fmt.Errorf("unknown command %q", args[0])
+		return &usageError{err: fmt.Errorf("unknown command %q", args[0])}
 	}
 }
-func usage() {
-	fmt.Print("Spindle — a second life for developer conversations.\n\n  spindle demo [--tui]   Run a self-contained local IRC + NNTP workspace\n  spindle demo --open    Run the demo and open the browser workspace\n  spindle demo --sample retry|cache  Run the demo with a longer fictional discussion (developer study)\n  spindle tui            Open the terminal UI for a running workspace\n  spindle serve          Connect the gateway to supplied IRC + NNTP endpoints\n  spindle snapshot       Print the current workspace as JSON\n  spindle export --id ID Export a decision thread as Markdown\n  spindle recover        Re-send an unsure decision with --id and --file\n  spindle ascii IMAGE    Render a local PNG, JPEG, or first GIF frame\n  spindle record -- CMD  Record a terminal command (Ctrl+] stops) and upload it privately\n  spindle share -- CMD   Share a terminal command live and read-only (Ctrl+] stops); not recorded\n  spindle play ID|--file Play a terminal recording; --text for plain text\n  spindle migrate --data DIR  Upgrade the SQLite outbox in DIR, report the schema, and exit\n  spindle version        Print the version\n\nUse a command's --help flag for its options.\n")
+
+// usage writes the command list, with the descriptions in one column.
+func usage(w io.Writer) {
+	fmt.Fprint(w, "Spindle — a second life for developer conversations.\n\n")
+	t := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+	for _, row := range [][2]string{
+		{"spindle demo [--tui]", "Run a self-contained local IRC + NNTP workspace"},
+		{"spindle demo --open", "Run the demo and open the browser workspace"},
+		{"spindle demo --sample retry|cache", "Run the demo with a longer fictional discussion (developer study)"},
+		{"spindle tui", "Open the terminal UI for a running workspace"},
+		{"spindle serve", "Connect the gateway to supplied IRC + NNTP endpoints"},
+		{"spindle snapshot", "Print the current workspace as JSON"},
+		{"spindle export --id ID", "Export a decision thread as Markdown"},
+		{"spindle recover", "Re-send an unsure decision with --id and --file"},
+		{"spindle ascii IMAGE", "Render a local PNG, JPEG, or first GIF frame"},
+		{"spindle record -- CMD", "Record a terminal command (Ctrl+] stops) and upload it privately"},
+		{"spindle share -- CMD", "Share a terminal command live and read-only (Ctrl+] stops); not recorded"},
+		{"spindle play ID|--file", "Play a terminal recording; --text for plain text"},
+		{"spindle migrate --data DIR", "Upgrade the SQLite outbox in DIR, report the schema, and exit"},
+		{"spindle version", "Print the version"},
+	} {
+		fmt.Fprintf(t, "  %s\t%s\n", row[0], row[1])
+	}
+	t.Flush()
+	fmt.Fprint(w, "\nUse a command's --help flag for its options.\n")
 }
 
 // migrate opens the outbox in --data, which applies any pending schema
@@ -189,7 +253,7 @@ func usage() {
 func migrate(args []string) error {
 	f := flag.NewFlagSet("migrate", flag.ContinueOnError)
 	data := f.String("data", "", "data directory holding outbox.db (required)")
-	if err := f.Parse(args); err != nil {
+	if err := parseFlags(f, args); err != nil {
 		return err
 	}
 	if *data == "" {
@@ -251,7 +315,7 @@ func serve(mode string, args []string) error {
 	tlsKey := serveString("tls-key", "", "HTTPS private key PEM")
 	telegramEnabled := f.Bool("telegram", false, "enable opt-in Telegram pairing using environment credentials")
 	telegramConfig := f.String("telegram-config", "", "enable Telegram using a private env-style configuration file")
-	if err := f.Parse(args); err != nil {
+	if err := parseFlags(f, args); err != nil {
 		return err
 	}
 	if err := validateSample(sample); err != nil {

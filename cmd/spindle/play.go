@@ -41,7 +41,7 @@ func runPlay(env stdio, args []string) error {
 	// Accept flags before and after the ID.
 	var ids []string
 	for {
-		if err := f.Parse(args); err != nil {
+		if err := parseFlags(f, args); err != nil {
 			return err
 		}
 		if f.NArg() == 0 {
