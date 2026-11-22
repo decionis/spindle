@@ -65,7 +65,7 @@ Ordinary letters type while an editor is open. Navigation shortcuts apply when t
 | Enter; Ctrl+J | Submit the current field; insert a newline. Shift+Enter also works in terminals that support it |
 | Arrows, Home, End, Backspace, Delete | Edit at the cursor while composing |
 | PageUp / PageDown | Scroll the focused conversation, thread or selected context |
-| /; s; e | Search decisions and replies; show sources; export Markdown |
+| /; s; e | Search decisions and replies as you type (Esc in the box restores the previous filter); show sources; export Markdown |
 | Ctrl+A / Ctrl+E; Alt+Left / Alt+Right (or Ctrl+Left / Ctrl+Right, Alt+B / Alt+F) | Start / end of the current line; move one word |
 | Ctrl+W (or Alt+Backspace); Ctrl+U | Delete the previous word; delete to the start of the line |
 | Ctrl+O; Ctrl+K | Attach an image while writing a decision/reply; remove its last attachment (Ctrl+K does not delete text) |

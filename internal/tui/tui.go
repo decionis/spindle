@@ -25,7 +25,7 @@ type model struct {
 	width, height, cursor, pane, threadCursor      int
 	selected                                       map[string]bool
 	mode, buffer, title, notice, requestID, ticket string
-	filter                                         string // live-search filter for decisions pane
+	filter, prevFilter                             string // live-search filter for decisions pane; prevFilter is restored by Esc in the box
 	busy                                           bool
 	drafts                                         map[string]inputDraft
 	draftKey, replyTarget                          string
@@ -231,6 +231,17 @@ func (m model) filteredThreads() []domain.Thread {
 	return threads
 }
 
+// liveFilter applies the search box text to the decisions pane as it changes.
+func (m *model) liveFilter() {
+	if m.mode != "search" {
+		return
+	}
+	if filter := strings.TrimSpace(m.buffer); filter != m.filter {
+		m.filter = filter
+		m.threadCursor, m.detailOffset = 0, 0
+	}
+}
+
 func (m *model) keepDraft() {
 	if m.mode == "" || m.mode == "search" {
 		return
@@ -295,7 +306,7 @@ func (m *model) input(mode string) {
 		}
 	}
 	if mode == "search" {
-		m.buffer = m.filter
+		m.buffer, m.prevFilter = m.filter, m.filter
 	}
 	if len(m.sourceContext) == 0 && len(m.sourceIDs) > 0 {
 		for _, id := range m.sourceIDs {
@@ -358,6 +369,7 @@ func (m model) Update(message tea.Msg) (next tea.Model, command tea.Cmd) {
 		}
 		if m.overlay == "" && m.mode != "" && !m.busy && !m.frozen {
 			m.insertText(msg.Content)
+			m.liveFilter()
 		}
 	case tea.KeyPressMsg:
 		if msg.String() == "ctrl+c" {

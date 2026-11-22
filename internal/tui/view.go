@@ -5,6 +5,7 @@ import (
 	"os"
 	"strings"
 	"time"
+	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -133,7 +134,7 @@ func (m model) footerRows() []string {
 		}
 	}
 	if m.mode == "search" {
-		nav = "Search saved titles, decisions and replies · Ctrl+C exits"
+		nav = "Search saved titles, decisions and replies · Ctrl+U clears the query"
 	}
 	if m.overlay != "" {
 		switch m.overlay {
@@ -190,7 +191,11 @@ func (m model) editorRows() []string {
 	} else if m.frozen {
 		state = "UNCONFIRMED · Ctrl+X discards"
 	}
-	rows := []string{tone(plainClip(label+"  /  "+state, width), living)}
+	heading := label + "  /  " + state
+	if m.mode == "search" {
+		heading = label
+	}
+	rows := []string{tone(plainClip(heading, width), living)}
 	if m.decisionInput() {
 		other := "Title: " + m.title
 		if m.mode == "title" {
@@ -233,7 +238,7 @@ func (m model) editorRows() []string {
 		hint = "Enter saves · Tab changes field · Ctrl+J newline · Esc keeps"
 	}
 	if m.mode == "search" {
-		hint = "Enter searches titles, decisions and replies · Esc clears"
+		hint = "Enter keeps the filter · Esc restores the previous one"
 	}
 	if m.mode == "chat" && strings.Contains(m.buffer, "\n") {
 		hint = "Enter sends each non-empty line · Ctrl+J newline · Esc keeps"
@@ -451,6 +456,72 @@ func (m model) live(width, height int) string {
 	return strings.Join(body, "\n")
 }
 
+// highlight wraps text to width and marks case-insensitive matches of the
+// active filter. Without colour (NO_COLOR or ASCII mode) a match is wrapped in
+// square brackets before wrapping, so the brackets count towards the width.
+// With colour, the text is wrapped first and each line is coloured after:
+// wrap strips control characters, so colour applied earlier would leave
+// escape residue on screen. A match split across a line break is not marked.
+// base colours the text around matches ("" for none).
+func (m model) highlight(text string, width int, base string) string {
+	query := strings.ToLower(strings.TrimSpace(m.filter))
+	brackets := os.Getenv("NO_COLOR") != "" || asciiMode()
+	if query != "" && brackets {
+		text = markMatches(domain.Clean(text), query, func(hit string) string { return "[" + hit + "]" }, nil)
+	}
+	wrapped := wrap(text, width)
+	if query == "" || brackets {
+		if base == "" {
+			return wrapped
+		}
+		return tone(wrapped, base)
+	}
+	hit := lipgloss.NewStyle().Foreground(lipgloss.Color(living)).Bold(true)
+	rest := func(s string) string {
+		if base == "" {
+			return s
+		}
+		return tone(s, base)
+	}
+	lines := strings.Split(wrapped, "\n")
+	for i, line := range lines {
+		lines[i] = markMatches(line, query, func(s string) string { return hit.Render(s) }, rest)
+	}
+	return strings.Join(lines, "\n")
+}
+
+// markMatches rewrites each case-insensitive match of query in text with
+// onHit, and the text between matches with onRest (unchanged when nil).
+func markMatches(text, query string, onHit, onRest func(string) string) string {
+	if onRest == nil {
+		onRest = func(s string) string { return s }
+	}
+	needle := []rune(query)
+	runes := []rune(text)
+	lower := make([]rune, len(runes))
+	for i, r := range runes {
+		lower[i] = unicode.ToLower(r)
+	}
+	var out strings.Builder
+	last := 0
+	for i := 0; len(needle) > 0 && i+len(needle) <= len(runes); {
+		if string(lower[i:i+len(needle)]) != string(needle) {
+			i++
+			continue
+		}
+		if i > last {
+			out.WriteString(onRest(string(runes[last:i])))
+		}
+		out.WriteString(onHit(string(runes[i : i+len(needle)])))
+		i += len(needle)
+		last = i
+	}
+	if last < len(runes) {
+		out.WriteString(onRest(string(runes[last:])))
+	}
+	return out.String()
+}
+
 func (m model) memory(width, height int) string {
 	inner := width - 4
 	mark := ""
@@ -469,25 +540,25 @@ func (m model) memory(width, height int) string {
 	thread := threads[max(0, min(m.threadCursor, len(threads)-1))]
 	meta := fmt.Sprintf("%d of %d · j/k changes decision", m.threadCursor+1, len(threads))
 	if m.filter != "" {
-		meta = "Search: " + m.filter
+		meta = fmt.Sprintf("Search: %s · %d of %d", m.filter, m.threadCursor+1, len(threads))
 	}
-	rows := []string{tone(wrap(thread.Root.Subject, inner), living), ""}
+	rows := []string{m.highlight(thread.Root.Subject, inner, living), ""}
 	if m.showSources {
 		rows = append(rows, tone("ORIGINAL CONVERSATION", memoryColor))
 		_, context, ok := strings.Cut(thread.Root.Body, "\n\n--- Context from ")
 		if !ok {
 			context = "No original source text is attached to this article."
 		}
-		rows = append(rows, wrap(context, inner))
+		rows = append(rows, m.highlight(context, inner, ""))
 	} else {
 		decision, _, _ := strings.Cut(thread.Root.Body, "\n\n--- Context from ")
-		rows = append(rows, wrap(decision, inner), "", tone(plural(len(thread.Root.SourceIDs), "source")+" · "+plural(len(thread.Replies), "reply"), mutedColor))
+		rows = append(rows, m.highlight(decision, inner, ""), "", tone(plural(len(thread.Root.SourceIDs), "source")+" · "+plural(len(thread.Replies), "reply"), mutedColor))
 		rows = append(rows, attachmentRows(thread.Root.Attachments, inner)...)
 		if thread.Root.MediaWarning {
 			rows = append(rows, "Attachment metadata unavailable; text kept.")
 		}
 		for _, reply := range thread.Replies {
-			rows = append(rows, "", tone(domain.Clean(reply.Author+" / "+reply.Origin), memoryColor), wrap(reply.Body, inner))
+			rows = append(rows, "", tone(domain.Clean(reply.Author+" / "+reply.Origin), memoryColor), m.highlight(reply.Body, inner, ""))
 			rows = append(rows, attachmentRows(reply.Attachments, inner)...)
 		}
 	}
