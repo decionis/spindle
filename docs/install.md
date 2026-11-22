@@ -40,6 +40,8 @@ If the gateway is not reachable or refuses the upload, the recording is not lost
 spindle record --upload FILE --caption "make test fails on main"
 ```
 
+A recording does not add chat messages. To keep it, make a decision from chat messages as usual (select them, then **Resurrect**), and in the decision editor use **Attach terminal recording** (browser) or `Ctrl+R` (terminal). You play it and confirm before it is attached.
+
 Play a recording privately, from the gateway or from a local file:
 
 ```sh
