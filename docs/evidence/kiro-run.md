@@ -251,3 +251,13 @@ Same surface and setup, on branch `codex/kiro-t15`. One session, two parts.
 | 20 | T15 | Public `/watch` page. It removes the code from the address bar before using it. Frames are drawn by a renderer shared with the recording player. One polite status line covers joined, skipped, ended and each refusal. 25 Playwright tests failed first, then passed. | Full browser suite 54 of 54. Live run: the address bar showed no code, the colours rendered, and stopping with `exited` showed "The command exited. This share has ended." | `34b09de` |
 
 Limits Kiro reported: the expired and too-many-attempts page messages are tested with injected replies, because the link lifetime has no test hook; the skipped notice is tested with a canned stream.
+
+## Record: T16 (22 November 2026)
+
+Same surface and setup, on branch `codex/kiro-t16`.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 21 | T16 | `deploy/judge/smoke-share.sh`: owner sign-in, a share, two viewers watching live, a reused-code refusal, a third viewer, the viewer cookie path, viewer refusal on owner routes, both viewers reading "The command exited." within 2 s, nothing recorded. Added to the `judge-stack` CI job. Docker is not on this Mac, so Kiro wrote a hosted TLS test fixture to run it locally. It showed a pass, and a failure when the stop reason was removed. No product bug found. | Re-ran the script against the fixture: PASS. Also `go vet`, `sh -n` and `actionlint`. | `66d2c4b` |
+
+All Stage A and Stage B tasks of `.kiro/specs/terminal-sharing/tasks.md` are now ticked.
