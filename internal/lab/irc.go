@@ -20,6 +20,7 @@ type IRC struct {
 	peers      map[*ircPeer]bool
 	wg         sync.WaitGroup
 	acceptDone chan struct{}
+	clock      func() time.Time // nil means the real time; see SetClock
 }
 type ircPeer struct {
 	conn    net.Conn
@@ -59,6 +60,26 @@ func StartIRC() (*IRC, error) {
 	}()
 	return s, nil
 }
+
+// SetClock makes the fixture stamp messages with the given time instead of
+// the real one, so seeded conversations can sit on earlier days. nil restores
+// real time. Only the loopback fixture can do this; the gateway trusts the
+// server time it receives, as for any IRC server.
+func (s *IRC) SetClock(clock func() time.Time) {
+	s.mu.Lock()
+	s.clock = clock
+	s.mu.Unlock()
+}
+
+func (s *IRC) now() time.Time {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.clock != nil {
+		return s.clock()
+	}
+	return time.Now()
+}
+
 func (s *IRC) Endpoint() string { return "irc://" + s.listener.Addr().String() }
 func (s *IRC) Close() {
 	_ = s.listener.Close()
@@ -141,7 +162,7 @@ func (s *IRC) serve(p *ircPeer) {
 				continue
 			}
 			id := domain.NewID()
-			tags := "@msgid=" + id + ";time=" + time.Now().UTC().Format(time.RFC3339Nano)
+			tags := "@msgid=" + id + ";time=" + s.now().UTC().Format(time.RFC3339Nano)
 			for _, key := range []string{"+spindle.local/request", "+spindle.local/origin", "+reply"} {
 				if v := m.Tags[key]; v != "" && !strings.ContainsAny(v, " ;\r\n\\") {
 					tags += ";" + key + "=" + v

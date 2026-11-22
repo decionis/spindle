@@ -1,0 +1,66 @@
+[2026-11-16 09:05] fennel: A customer saw a price of 19.989999 on the checkout page this morning. Decimal strings again.
+[2026-11-16 09:06] willa: Ouch. Also, is the kitchen kettle fixed yet or are we still using the one from the printer room?
+[2026-11-16 09:08] rook: The pricing service keeps decimals as floats in one place and as strings in another, and the two round differently.
+[2026-11-16 09:11] sable: Proposal: the service stores and returns prices as whole cents in an integer, and only the display layer formats them.
+[2026-11-16 09:13] fennel: Integers work for me. Discounts become whole-cent math too, so no rounding surprises downstream.
+[2026-11-16 09:14] topaz: Agreed. We reject any request with a fractional cent and log which caller sent it.
+[2026-11-17 09:40] willa: Should the price cache key include the customer, or just the product?
+[2026-11-17 09:42] fennel: Per customer would let us cache negotiated prices, but it multiplies the entries by the number of accounts.
+[2026-11-17 09:44] rook: Prices differ only by product and region. Customer discounts are applied after the lookup, so the cache does not need them.
+[2026-11-17 09:45] topaz: Does anyone know why the wiki search is so slow today? It took a full minute for me.
+[2026-11-17 09:47] sable: Key: SKU plus region. Every customer price today is a discount on the list price, so one entry serves everyone.
+[2026-11-17 09:48] willa: OK. SKU and region only, discounts applied after the lookup. I'll note the entry count as the reason.
+[2026-11-18 10:20] rook: Support got a ticket: after a price change the storefront still showed the old price for a few minutes. Is the cache broken?
+[2026-11-18 10:22] topaz: It works as designed, but nobody wrote the design down. Entries expire after one hour, which is why the old price lingered.
+[2026-11-18 10:24] sable: One hour is too long. Five minutes is short enough that a change shows up before support hears about it, and long enough to spare the database.
+[2026-11-18 10:25] willa: Lunch at 12:30? The dumpling place on the corner has a new menu.
+[2026-11-18 10:27] fennel: Should a price write also delete the cached entry? Then we would not need to wait at all.
+[2026-11-18 10:29] sable: I would not. Writes arrive in bulk during the nightly import, and invalidating each one flushes the cache just as morning traffic starts.
+[2026-11-18 10:30] rook: And invalidation needs every writer to know about the cache. Someone will forget. Agreed: five minutes, no invalidation on write.
+[2026-11-18 10:31] topaz: Writing it down. I'll save the reasons so the next person does not reopen this.
+[2026-11-19 14:02] topaz: The price database was unreachable for eleven minutes on Monday and the storefront returned errors.
+[2026-11-19 14:04] rook: The cache had every price we needed, but expired entries are dropped, so the service had nothing to answer with.
+[2026-11-19 14:05] fennel: Anyone going to the meetup on Thursday? I can drive.
+[2026-11-19 14:07] willa: Keep expired entries and serve them when the database cannot be reached, for up to one hour. After that, return an error.
+[2026-11-19 14:08] sable: Agreed, one hour, and the response carries a stale flag so the storefront can hide the sale badge.
+[2026-11-19 14:10] topaz: I'll add the flag tonight and write down why we do not just fail fast.
+[2026-11-20 10:01] willa: Morning all. Did anyone watch the release call yesterday? I fell asleep around minute twenty.
+[2026-11-20 10:02] rook: I watched it. Mostly slides about the quarter's plans. Nothing for us.
+[2026-11-20 10:03] fennel: Good. The service upgrade is on the board for Friday, by the way.
+[2026-11-20 10:05] sable: Friday is fine with me. I'll be on the late shift though.
+[2026-11-20 10:06] topaz: Late shift means free pastries from the bakery cart, right?
+[2026-11-20 10:07] willa: They stopped doing that in October. I'm still in mourning.
+[2026-11-20 10:09] rook: Back to work: the pricing service deploy yesterday. It went fine, but the first minutes were slow.
+[2026-11-20 10:10] rook: Every instance starts with an empty cache, so each request went to the price database until the entries filled up.
+[2026-11-20 10:11] fennel: How slow?
+[2026-11-20 10:12] rook: The database ran at four times its normal load for about six minutes. Nothing failed, but it came close to the limit.
+[2026-11-20 10:13] sable: Then we should warm the cache before an instance takes traffic. The hot products are known from the request logs.
+[2026-11-20 10:15] topaz: Agree. Load the 500 most requested SKUs from the last hour, then let the instance report ready.
+[2026-11-20 10:16] willa: But don't block the deploy forever if the warm-up gets stuck. Give it a time limit.
+[2026-11-20 10:17] fennel: Why not warm everything? The catalog has 60k products.
+[2026-11-20 10:18] sable: Because that is 60k lookups against the database at once, the very spike we want to avoid. The top 500 cover most requests.
+[2026-11-20 10:20] rook: And the five-minute expiry means the rest refills gradually anyway.
+[2026-11-20 10:21] fennel: OK, convinced. Top 500, not everything.
+[2026-11-20 10:22] willa: What is the time limit?
+[2026-11-20 10:23] topaz: Sixty seconds. If warm-up is not done by then, the instance goes ready anyway and logs that it started cold.
+[2026-11-20 10:24] rook: So: before taking traffic each instance loads the 500 most requested SKUs, waits at most 60 seconds, then reports ready. Anyone object?
+[2026-11-20 10:25] sable: No objection from me.
+[2026-11-20 10:26] fennel: None here. Thanks for writing it up, rook.
+[2026-11-20 10:28] willa: Unrelated: who owns the dashboard tile for cache hit rate? It still shows last week.
+[2026-11-20 10:29] topaz: The tile refreshes hourly. I'll look.
+[2026-11-20 10:31] sable: Thanks. Also the docs site is down for me, or is it just my VPN?
+[2026-11-20 10:32] rook: Works for me.
+[2026-11-20 10:33] sable: Must be the VPN then. Restarting it.
+[2026-11-20 10:36] fennel: Reminder that the retro is moved to 15:00 tomorrow because of the offsite.
+[2026-11-20 10:37] willa: Which offsite? I never get these invitations.
+[2026-11-20 10:38] fennel: The one at the lake house. Check your calendar, it was sent last week.
+[2026-11-20 10:40] topaz: I'm bringing the board games. Last time we lost the dice.
+[2026-11-20 10:41] willa: Please bring spare dice.
+[2026-11-20 10:43] rook: Does anyone have the service upgrade checklist? I only found an old copy.
+[2026-11-20 10:44] sable: It is in the wiki under Pricing, third page. The old copy has the wrong package version.
+[2026-11-20 10:46] rook: Found it, thanks.
+[2026-11-20 10:48] topaz: Lunch plans? I'm thinking of the soup place.
+[2026-11-20 10:49] willa: The soup place has a line out the door at noon. Go at 11:45.
+[2026-11-20 10:50] fennel: I'm in at 11:45.
+[2026-11-20 10:51] topaz: Deal. Table for three then.
+[2026-11-20 10:52] rook: Save me a seat, I'll bring the checklist.

@@ -176,7 +176,7 @@ func run(args []string) error {
 	}
 }
 func usage() {
-	fmt.Print("Spindle — a second life for developer conversations.\n\n  spindle demo [--tui]   Run a self-contained local IRC + NNTP workspace\n  spindle demo --open    Run the demo and open the browser workspace\n  spindle tui            Open the terminal UI for a running workspace\n  spindle serve          Connect the gateway to supplied IRC + NNTP endpoints\n  spindle snapshot       Print the current workspace as JSON\n  spindle export --id ID Export a decision thread as Markdown\n  spindle recover        Re-send an unsure decision with --id and --file\n  spindle ascii IMAGE    Render a local PNG, JPEG, or first GIF frame\n  spindle record -- CMD  Record a terminal command (Ctrl+] stops) and upload it privately\n  spindle share -- CMD   Share a terminal command live and read-only (Ctrl+] stops); not recorded\n  spindle play ID|--file Play a terminal recording; --text for plain text\n  spindle version        Print the version\n\nUse a command's --help flag for its options.\n")
+	fmt.Print("Spindle — a second life for developer conversations.\n\n  spindle demo [--tui]   Run a self-contained local IRC + NNTP workspace\n  spindle demo --open    Run the demo and open the browser workspace\n  spindle demo --sample retry|cache  Run the demo with a longer fictional discussion (developer study)\n  spindle tui            Open the terminal UI for a running workspace\n  spindle serve          Connect the gateway to supplied IRC + NNTP endpoints\n  spindle snapshot       Print the current workspace as JSON\n  spindle export --id ID Export a decision thread as Markdown\n  spindle recover        Re-send an unsure decision with --id and --file\n  spindle ascii IMAGE    Render a local PNG, JPEG, or first GIF frame\n  spindle record -- CMD  Record a terminal command (Ctrl+] stops) and upload it privately\n  spindle share -- CMD   Share a terminal command live and read-only (Ctrl+] stops); not recorded\n  spindle play ID|--file Play a terminal recording; --text for plain text\n  spindle version        Print the version\n\nUse a command's --help flag for its options.\n")
 }
 
 func serve(mode string, args []string) error {
@@ -196,6 +196,10 @@ func serve(mode string, args []string) error {
 	ircEndpoint := serveString("irc", "", "IRC endpoint (ircs://host:port for remote)")
 	ircNetwork := serveString("irc-network", "", "stable IRC network identity (defaults to endpoint; retain across address changes)")
 	newsEndpoint := serveString("nntp", "", "NNTP endpoint (nntps://host:port for remote)")
+	sample := ""
+	if mode == "demo" {
+		f.StringVar(&sample, "sample", "", "load a fictional study discussion ("+strings.Join(lab.SampleNames(), " or ")+") into its own data folder, demo-sample-NAME; to start over pass a fresh --data")
+	}
 	nick := f.String("nick", "you", "IRC nickname")
 	workspaceID := f.String("workspace-id", "spindle-local", "stable workspace identity")
 	ircUser := serveString("irc-user", "", "SASL account; password from SPINDLE_IRC_PASSWORD")
@@ -209,10 +213,16 @@ func serve(mode string, args []string) error {
 	if err := f.Parse(args); err != nil {
 		return err
 	}
+	if err := validateSample(sample); err != nil {
+		return err
+	}
 	if *terminal {
 		if err := requireTerminal(stdioFunc()); err != nil {
 			return err
 		}
+	}
+	if *data == "" && sample != "" {
+		*data = sampleDataDir(sample)
 	}
 	if *data == "" {
 		var notice string
@@ -282,12 +292,14 @@ func serve(mode string, args []string) error {
 	defer unlock()
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
+	var demoIRC *lab.IRC
 	if mode == "demo" {
 		irc, err := lab.StartIRC()
 		if err != nil {
 			return err
 		}
 		defer irc.Close()
+		demoIRC = irc
 		news, err := lab.StartNews(filepath.Join(*data, "news.json"))
 		if err != nil {
 			return err
@@ -328,9 +340,13 @@ func serve(mode string, args []string) error {
 		go func() { defer close(bridgeDone); bridge.Run(bridgeCtx) }()
 		defer func() { stopBridge(); <-bridgeDone }()
 	}
-	if mode == "demo" && len(w.Snapshot().Messages) == 0 {
-		seedCtx, stop := context.WithTimeout(ctx, 10*time.Second)
-		err := lab.Seed(seedCtx, *ircEndpoint)
+	if mode == "demo" {
+		seedTimeout := 10 * time.Second
+		if sample != "" {
+			seedTimeout = 90 * time.Second
+		}
+		seedCtx, stop := context.WithTimeout(ctx, seedTimeout)
+		err := seedDemo(seedCtx, w, demoIRC, *data, sample)
 		stop()
 		if err != nil {
 			return err
