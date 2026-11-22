@@ -3,7 +3,7 @@
 # `az vm run-command invoke` (there is no SSH). It runs as root on the VM, from
 # the repository checkout at /opt/spindle.
 #
-#   remote.sh first-setup HOST EMAIL  get the certificate, create .env (once)
+#   remote.sh first-setup HOST [EMAIL] get the certificate, create .env (once)
 #   remote.sh migrate SHA             back up /data, upgrade the database, exit
 #   remote.sh deploy SHA              pull images for SHA, start them, run smoke.sh
 #   remote.sh rotate-token            replace the owner token (not printed)
@@ -23,6 +23,7 @@ REPO=${SPINDLE_REPO_DIR:-/opt/spindle}
 J=$REPO/deploy/judge
 DATA=${SPINDLE_DATA_DIR:-/data/spindle}
 BACKUPS=${SPINDLE_BACKUP_DIR:-/data/backups}
+PROVISIONED=${SPINDLE_PROVISIONED_FILE:-/var/lib/spindle-provisioned}
 IMAGE=ghcr.io/decionis/spindle
 KEEP=5
 
@@ -62,18 +63,28 @@ cmd=${1:-}
 
 case "$cmd" in
 first-setup)
-  host=${1:?usage: first-setup HOST EMAIL}
-  email=${2:?usage: first-setup HOST EMAIL}
+  host=${1:?usage: first-setup HOST [EMAIL]}
+  email=${2:-}
   case "$host" in *[!A-Za-z0-9.-]*) die "FAIL: invalid host name" ;; esac
-  case "$email" in *[!A-Za-z0-9.@+_-]* | "") die "FAIL: invalid email" ;; esac
-  [ -f /var/lib/spindle-provisioned ] || die "FAIL: cloud-init has not finished; see /var/log/spindle-provision.log"
-  mine=$(curl -fsS --max-time 5 -H Metadata:true "http://169.254.169.254/metadata/instance/network/interface/0/ipv4/ipAddress/0/publicIpAddress?api-version=2021-02-01&format=text") || die "FAIL: cannot read this VM's public IP"
+  case "$email" in *[!A-Za-z0-9.@+_-]*) die "FAIL: invalid email" ;; esac
+  [ -f "$PROVISIONED" ] || die "FAIL: cloud-init has not finished; see /var/log/spindle-provision.log"
+  # IMDS can return an empty publicIpAddress even with a public IP on the NIC.
+  # Prefer the address the caller read from Azure's public-IP resource.
+  mine=${SPINDLE_PUBLIC_IP:-}
+  if [ -z "$mine" ]; then
+    mine=$(curl -fsS --max-time 5 -H Metadata:true "http://169.254.169.254/metadata/instance/network/interface/0/ipv4/ipAddress/0/publicIpAddress?api-version=2021-02-01&format=text") || die "FAIL: cannot read this VM's public IP; set SPINDLE_PUBLIC_IP from az network public-ip show"
+  fi
+  [ -n "$mine" ] || die "FAIL: Azure metadata has no public IP; set SPINDLE_PUBLIC_IP from az network public-ip show"
   dns=$(getent ahostsv4 "$host" | awk 'NR==1{print $1}')
   [ "$dns" = "$mine" ] || die "FAIL: $host resolves to '${dns:-nothing}', this VM is $mine. Point the A record here first."
   say "ok   DNS $host -> $mine"
-  quiet certbot certonly --standalone -d "$host" -m "$email" --agree-tos --no-eff-email --non-interactive
+  if [ -n "$email" ]; then set -- --email "$email"; else set -- --register-unsafely-without-email; fi
+  # The renewal hook needs the certificate copies and .env created below.
+  # Skip directory hooks only for this initial issuance.
+  quiet certbot certonly --standalone -d "$host" --agree-tos --no-eff-email --non-interactive --no-directory-hooks "$@"
   say "ok   certificate present for $host"
   quiet sh "$J/setup.sh" "$host" "/etc/letsencrypt/live/$host"
+  quiet systemctl enable --now certbot.timer
   say "FIRST_SETUP_OK"
   ;;
 
