@@ -221,3 +221,12 @@ Same surface and setup, on branch `codex/kiro-t12`. Stage B started after the T1
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
 | 16 | T12 | Live share hub: one publisher, at most 5 viewers, 32-message queues, skip to the newest frame, at most 20 frames a second. Stop ends viewers within 1 s. The share stops itself at 5 minutes, when unrendered input is over 2 s old, or past 1 MiB unrendered. Tests were written first (build failure). Kiro's first "behind" measure missed work done inside `Frame()`; the real line-feed test caught it. | `-race` twice and `go vet ./...`. Review found that a stopped share's render goroutine can outlive Stop by seconds; added as a T13 requirement. | `4196ae8` |
+
+## Record: T13 (22 November 2026)
+
+Same surface and setup, on branch `codex/kiro-t13`.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 17 | T13 | Share routes and one-use viewer links. One share at a time, active until the hub's `Wait` returns. 25 tests, most failing first against stubs. A route walk reads the route list from source, so a new route cannot skip it. Kiro broke the code on purpose twice to confirm the tests catch it. | Review found that a viewer cookie in demo mode locked the owner's own browser out of the workspace for 10 minutes, and that the code exchange had no rate limit. | `31a2181` (with T13a) |
+| 18 | T13a | Viewer cookie path narrowed to the watch stream. Kiro's first try still reached the owner's `/links` and `/stop` routes, and its own new test caught it. Code exchange limited to 10 per minute per client. | `-race` on web, access and hub; share tests 3 runs in a row; `go vet ./...`. | `31a2181` |
