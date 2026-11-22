@@ -45,6 +45,7 @@ func errUnsupportedRecording() error { return record.ErrUnsupported{} }
 // recording. A panic while reading also stops the recording; runRecord reports
 // it after the terminal is back to normal.
 type stopFilter struct {
+	what    string // "recording" or "share", for the panic message
 	r       io.Reader
 	stop    func()
 	done    atomic.Bool
@@ -56,7 +57,7 @@ func (f *stopFilter) Read(p []byte) (n int, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			f.mu.Lock()
-			f.failure = fmt.Errorf("recording stopped: panic while reading the keyboard: %v", r)
+			f.failure = fmt.Errorf("%s stopped: panic while reading the keyboard: %v", f.what, r)
 			f.mu.Unlock()
 			f.done.Store(true)
 			f.stop()
@@ -139,7 +140,7 @@ func runRecord(env stdio, args []string) error {
 	ctx, cancel := context.WithCancel(sigCtx)
 	defer cancel()
 
-	filter := &stopFilter{r: env.In, stop: cancel}
+	filter := &stopFilter{what: "recording", r: env.In, stop: cancel}
 	cfg := record.Config{Output: file, Display: env.Out, Input: filter}
 	if env.In == nil {
 		cfg.Input = nil
@@ -149,29 +150,11 @@ func runRecord(env stdio, args []string) error {
 	}
 	cfg.Cols, cfg.Rows = recordSize(env)
 
-	sizeTerm := env.OutTerm
-	if sizeTerm == nil {
-		sizeTerm = env.InTerm
-	}
-	if env.Resize != nil && sizeTerm != nil {
-		cfg.Resize = forwardResize(ctx, env.Resize(ctx, sizeTerm))
-	}
+	cfg.Resize = watchWindow(ctx, env)
 
-	// S2: the indicator goes to stderr, never into the recorded stream. It is
-	// printed once before the start. It is redrawn in place, at most once per
-	// second, only when stdout is not the terminal being recorded: otherwise
-	// the redraw would land on the recorded screen.
-	fmt.Fprintln(env.Err, record.FormatStatus(record.Status{Remaining: record.MaxDuration}, stopHint))
-	redraw := env.OutTerm == nil && env.ErrIsTerminal
-	redrawn := false
-	var lastShown time.Duration
-	cfg.Status = func(s record.Status) {
-		if !redraw || s.Elapsed-lastShown < time.Second {
-			return
-		}
-		lastShown, redrawn = s.Elapsed, true
-		fmt.Fprint(env.Err, "\r\x1b[2K"+record.FormatStatus(s, stopHint))
-	}
+	// S2: the indicator goes to stderr, never into the recorded stream.
+	status, clearIndicator := startIndicator(env, func(s record.Status) string { return record.FormatStatus(s, stopHint) })
+	cfg.Status = status
 
 	res, runErr := runInRawMode(env, ctx, cfg)
 	closeFile()
@@ -180,12 +163,7 @@ func runRecord(env stdio, args []string) error {
 	}
 
 	// The terminal is back to normal here.
-	if redrawn {
-		fmt.Fprint(env.Err, "\r\x1b[2K")
-	}
-	if env.OutTerm != nil {
-		fmt.Fprint(env.Err, "\r\n") // the command may have left the cursor mid-line
-	}
+	clearIndicator()
 	if res.Reason != record.StopNone {
 		fmt.Fprintf(env.Err, "%s (%s, %d bytes of output)\n", res.Reason.Message(), clock(res.Duration), res.OutputBytes)
 	}
@@ -215,6 +193,47 @@ func runRecord(env stdio, args []string) error {
 	}
 	reply.print(env.Out)
 	return nil
+}
+
+// watchWindow reports the user's window size changes, limited to what a
+// recording or a share can hold. It is nil when there is nothing to watch.
+func watchWindow(ctx context.Context, env stdio) <-chan record.Size {
+	sizeTerm := env.OutTerm
+	if sizeTerm == nil {
+		sizeTerm = env.InTerm
+	}
+	if env.Resize == nil || sizeTerm == nil {
+		return nil
+	}
+	return forwardResize(ctx, env.Resize(ctx, sizeTerm))
+}
+
+// startIndicator prints the status line once on stderr before the command
+// starts. The returned update redraws it in place, at most once per second,
+// and only when stdout is not the terminal being captured: otherwise the
+// redraw would land on the captured screen. The returned clear erases it when
+// the terminal is back to normal.
+func startIndicator(env stdio, format func(record.Status) string) (update func(record.Status), clear func()) {
+	fmt.Fprintln(env.Err, format(record.Status{Remaining: record.MaxDuration}))
+	redraw := env.OutTerm == nil && env.ErrIsTerminal
+	redrawn := false
+	var lastShown time.Duration
+	update = func(s record.Status) {
+		if !redraw || s.Elapsed-lastShown < time.Second {
+			return
+		}
+		lastShown, redrawn = s.Elapsed, true
+		fmt.Fprint(env.Err, "\r\x1b[2K"+format(s))
+	}
+	clear = func() {
+		if redrawn {
+			fmt.Fprint(env.Err, "\r\x1b[2K")
+		}
+		if env.OutTerm != nil {
+			fmt.Fprint(env.Err, "\r\n") // the command may have left the cursor mid-line
+		}
+	}
+	return update, clear
 }
 
 // runInRawMode runs the recording with the user's terminal in raw mode and

@@ -89,8 +89,14 @@ type Status struct{ Elapsed, Remaining time.Duration }
 // FormatStatus is the S2 indicator text: plain words, no color or escapes.
 // Elapsed rounds down and remaining rounds up, so the two add up to 5:00.
 func FormatStatus(s Status, stopHint string) string {
-	return fmt.Sprintf("Recording  %s elapsed, %s left.  %s",
-		mss(s.Elapsed), mss(ceilSecond(s.Remaining)), stopHint)
+	return FormatStatusAs("Recording", s, stopHint)
+}
+
+// FormatStatusAs is FormatStatus with another leading word and optional
+// detail after it, such as "Sharing  2 watching" for a live share.
+func FormatStatusAs(label string, s Status, stopHint string) string {
+	return fmt.Sprintf("%s  %s elapsed, %s left.  %s",
+		label, mss(s.Elapsed), mss(ceilSecond(s.Remaining)), stopHint)
 }
 
 func ceilSecond(d time.Duration) time.Duration {
@@ -128,8 +134,13 @@ type Config struct {
 	Input io.Reader
 	// Display receives the command's output unchanged. It may be nil.
 	Display io.Writer
-	// Output receives the asciicast file. Required.
+	// Output receives the asciicast file. Required unless NoRecording is set.
 	Output io.Writer
+	// NoRecording runs the command with no cast file at all: nothing is
+	// written, the 2 MiB output limit does not apply, and Output must be nil.
+	// A live share uses it (S18). Resizes are still applied, and the 5-minute
+	// limit still stops the command.
+	NoRecording bool
 	// Resize, if set, delivers window size changes. Each valid size (within
 	// the cast limits) is applied to the command's terminal and recorded as
 	// an "r" event (S3). Invalid sizes are ignored. The caller owns the

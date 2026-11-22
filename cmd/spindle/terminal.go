@@ -35,6 +35,9 @@ type stdio struct {
 	Record func(context.Context, record.Config) (record.Result, error)
 	// Resize reports window size changes of t until ctx ends; nil means none.
 	Resize func(ctx context.Context, t terminal) <-chan record.Size
+	// Ready, if set, is called by share after the viewer links are printed and
+	// before the command starts. Tests use it to join as a viewer in time.
+	Ready func()
 	// Tick is the player's frame interval; zero means 50 ms.
 	Tick time.Duration
 }

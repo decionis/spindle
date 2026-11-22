@@ -81,7 +81,7 @@ func (s *sink) finish() {
 // Chunks that arrive within coalesceWindow of each other become one event,
 // because every event costs about 20 bytes of file and the file is bounded.
 func (s *sink) record(text string) bool {
-	if text == "" {
+	if s.cw == nil || text == "" {
 		return true
 	}
 	if room := cast.MaxOutputBytes - s.bytes - len(s.pending); len(text) > room {
@@ -136,6 +136,9 @@ func (s *sink) resize(cols, rows int) bool {
 	if s.frozen.Load() || s.limited || s.err != nil {
 		return false
 	}
+	if s.cw == nil { // no recording: only the size limits apply
+		return cols >= 1 && cols <= cast.MaxCols && rows >= 1 && rows <= cast.MaxRows
+	}
 	t := s.clock.Now().Sub(s.start).Seconds()
 	t = min(max(t, s.pendingT), cast.MaxDurationSec)
 	s.flushPending()
@@ -174,7 +177,14 @@ func cutUTF8(s string, n int) string {
 // minutes elapse or 2 MiB of output is recorded. When it returns, the child
 // has exited (S1-S4).
 func Record(ctx context.Context, cfg Config) (Result, error) {
-	if cfg.Output == nil {
+	if cfg.NoRecording {
+		if cfg.Output != nil {
+			return Result{}, errors.New("record: NoRecording and an Output writer are both set")
+		}
+		if cfg.Cols < 1 || cfg.Cols > cast.MaxCols || cfg.Rows < 1 || cfg.Rows > cast.MaxRows {
+			return Result{}, fmt.Errorf("record: terminal size %dx%d is outside 1..%dx1..%d", cfg.Cols, cfg.Rows, cast.MaxCols, cast.MaxRows)
+		}
+	} else if cfg.Output == nil {
 		return Result{}, errors.New("record: no recording writer")
 	}
 	if cfg.Clock == nil {
@@ -189,9 +199,13 @@ func Record(ctx context.Context, cfg Config) (Result, error) {
 	}
 
 	start := cfg.Clock.Now()
-	cw, err := cast.NewWriter(cfg.Output, cast.Header{Version: 2, Width: cfg.Cols, Height: cfg.Rows, Timestamp: start.Unix()})
-	if err != nil {
-		return Result{}, fmt.Errorf("record: %w", err)
+	var cw *cast.Writer // nil when there is no recording
+	if !cfg.NoRecording {
+		var err error
+		cw, err = cast.NewWriter(cfg.Output, cast.Header{Version: 2, Width: cfg.Cols, Height: cfg.Rows, Timestamp: start.Unix()})
+		if err != nil {
+			return Result{}, fmt.Errorf("record: %w", err)
+		}
 	}
 
 	cmd := exec.Command(name, args...)

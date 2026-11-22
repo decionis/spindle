@@ -52,6 +52,20 @@ spindle play --text ID
 
 Keys: `Space` play/pause, `Left`/`Right` seek 5 s, `1` and `2` set the speed, `q` or `Esc` quit. Playback shows only text and bold, faint, italic, underline, reverse and colors; clipboard, link, title and image sequences are dropped. `--text` or `NO_COLOR` draws plain text. When stdout is not a terminal, `play` prints the final screen as plain text. Recording is not available on Windows in this release (`spindle record` says so and exits non-zero); playback works there.
 
+## Share a terminal live
+
+With a gateway running (`spindle demo`), share one command, read-only, while it runs:
+
+```sh
+spindle share --links 2 -- make test
+```
+
+With no `-- command`, it shares your shell. Spindle creates the share, prints one-use viewer links on stderr (`--links N`, default 1, at most 5), then runs the command in a new PTY. A viewer opens a link in a browser and sees the command's screen as text, updated live, with no way to type into it. The "Sharing" line on stderr shows how many viewers are watching and the elapsed and remaining time. `Ctrl+]` stops the share and is never sent to the command or to viewers. The share also ends when the command exits, after 5 minutes, or when the gateway ends it (for example "rendering could not keep up with the terminal output"). Spindle prints the reason and how many viewers were watching.
+
+Limits: 5 viewers at once, one share at a time, links work once and expire 30 minutes after they are created, 5 minutes per share. If the gateway cannot take output as fast as the command prints it, the share stops instead of dropping output.
+
+**Risk: anyone with a link can watch your screen live until the share ends.** Send links only to people you want to see everything the command prints. Nothing is recorded or saved by the gateway, and your keystrokes and environment are not sent, but a command that echoes a secret to the screen shows it to viewers. Sharing is not available on Windows in this release (`spindle share` says so and exits non-zero).
+
 ## What must exist before the first release
 
 These are one-time steps for the repository owner. Each is a separate, explicit action.
