@@ -57,6 +57,9 @@ func run(args []string) error {
 		if err := f.Parse(args[1:]); err != nil {
 			return err
 		}
+		if err := requireTerminal(stdioFunc()); err != nil {
+			return err
+		}
 		return tui.RunWithDrafts(*base, *drafts)
 	case "recover":
 		f := flag.NewFlagSet("recover", flag.ContinueOnError)
@@ -173,7 +176,7 @@ func run(args []string) error {
 	}
 }
 func usage() {
-	fmt.Print("Spindle — a second life for developer conversations.\n\n  spindle demo [--tui]    Run a self-contained local IRC + NNTP workspace\n  spindle tui            Open the terminal UI for a running workspace\n  spindle serve          Connect the gateway to supplied IRC + NNTP endpoints\n  spindle snapshot       Print the current workspace as JSON\n  spindle export --id ID Export a decision thread as Markdown\n  spindle ascii IMAGE    Render a local PNG, JPEG, or first GIF frame\n  spindle record -- CMD  Record a terminal command (Ctrl+] stops) and upload it privately\n  spindle share -- CMD   Share a terminal command live and read-only (Ctrl+] stops); not recorded\n  spindle play ID|--file Play a terminal recording; --text for plain text\n\nUse a command's --help flag for its options.\n")
+	fmt.Print("Spindle — a second life for developer conversations.\n\n  spindle demo [--tui]   Run a self-contained local IRC + NNTP workspace\n  spindle demo --open    Run the demo and open the browser workspace\n  spindle tui            Open the terminal UI for a running workspace\n  spindle serve          Connect the gateway to supplied IRC + NNTP endpoints\n  spindle snapshot       Print the current workspace as JSON\n  spindle export --id ID Export a decision thread as Markdown\n  spindle recover        Re-send an unsure decision with --id and --file\n  spindle ascii IMAGE    Render a local PNG, JPEG, or first GIF frame\n  spindle record -- CMD  Record a terminal command (Ctrl+] stops) and upload it privately\n  spindle share -- CMD   Share a terminal command live and read-only (Ctrl+] stops); not recorded\n  spindle play ID|--file Play a terminal recording; --text for plain text\n  spindle version        Print the version\n\nUse a command's --help flag for its options.\n")
 }
 
 func serve(mode string, args []string) error {
@@ -205,6 +208,11 @@ func serve(mode string, args []string) error {
 	telegramConfig := f.String("telegram-config", "", "enable Telegram using a private env-style configuration file")
 	if err := f.Parse(args); err != nil {
 		return err
+	}
+	if *terminal {
+		if err := requireTerminal(stdioFunc()); err != nil {
+			return err
+		}
 	}
 	if *data == "" {
 		var notice string

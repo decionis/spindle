@@ -2,7 +2,7 @@
 
 **A second life for developer conversations.**
 
-Spindle blends retro protocols like **IRC** and **Usenet** with modern developer workflows is a creative way to build a zero-distraction, keyboard-driven workspace. By pairing IRC for real-time ephemeral chat with Usenet (NNTP) for persistent, threaded discussions, it solves the biggest drawback of classic IRC (lost history) while keeping everything lightweight and terminal-native.
+Spindle uses **IRC** for live chat and **NNTP** (Usenet) for threaded decisions that last. It fixes the biggest weakness of IRC, lost history, and stays keyboard-driven and terminal-native.
 
 [Quickstart](#quickstart) · [First decision](#your-first-decision) · [Terminal keys](#terminal-keys) · [Verification](#verification) · [Documentation](#documentation) · [Devpost story](brief.submission.md)
 
