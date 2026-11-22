@@ -339,7 +339,7 @@ func serve(mode string, args []string) error {
 	if *publicURL != "" {
 		base = strings.TrimRight(*publicURL, "/")
 	}
-	handler, err := web.NewHandler(w, web.Config{PublicURL: *publicURL, OwnerToken: os.Getenv("SPINDLE_OWNER_TOKEN"), SessionsPath: filepath.Join(*data, "sessions.json"), Telegram: bridge})
+	handler, err := web.NewHandler(w, web.Config{PublicURL: *publicURL, OwnerToken: os.Getenv("SPINDLE_OWNER_TOKEN"), SessionsPath: filepath.Join(*data, "sessions.json"), SharesPath: filepath.Join(*data, "shares.json"), Telegram: bridge})
 	if err != nil {
 		_ = listener.Close()
 		return err

@@ -1,5 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
+import {mkdtemp, rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {test, expect} from "./fixtures.mjs";
+import {freePort, startGateway} from "./gateway.mjs";
 
 // T15: the viewer page. Every test starts its own gateway (the appURL fixture),
 // makes a share and links through the owner routes, and posts output to it.
@@ -135,7 +139,7 @@ test("hostile output creates no script, img or link and runs nothing", async ({p
 test("the page says when you joined, as mm:ss from the first frame", async ({page, appURL}) => {
   const id = await startShare(page, appURL);
   await send(page, appURL, id, "early\r\n");
-  await page.waitForTimeout(2300);
+  await page.waitForTimeout(3300);
   await page.goto(await makeLink(page, appURL, id));
   await expect(status(page)).toHaveText(/^Watching live · joined at 00:0[2-9]$/);
 });
@@ -213,12 +217,25 @@ test.describe("refusals", () => {
     await page.goto(await makeLink(page, appURL, id));
     await expect(status(page)).toHaveText("This share is full: 5 viewers at most. Your link was not used up. Open it again later.");
   });
-  // The gateway has no hook for a short link lifetime (linkTTL is a constant),
-  // so these two replies are injected. Go tests cover the gateway side.
-  test("expired (reply injected)", async ({page, appURL}) => {
-    await page.route("**/api/share-session", (route) => route.fulfill({status: 410, json: {error: "This viewing link has expired", reason: "expired"}}));
-    await page.goto(api(appURL, "/watch#code=abc123"));
-    await expect(status(page)).toHaveText("This viewing link has expired. Ask the owner for a new one.");
+  // N8: the real gateway, started with a 3 s link lifetime (the fixture's
+  // -link-ttl, a test-only Config field). Nothing is injected.
+  test("expired, from the real gateway", async ({page}) => {
+    const gateway = await startGateway({linkTTL: "3s"});
+    try {
+      const id = await startShare(page, gateway.url);
+      const link = await makeLink(page, gateway.url, id);
+      const fresh = await makeLink(page, gateway.url, id);
+      await page.goto(fresh); // inside the lifetime it works
+      await expect(status(page)).toContainText("Watching live");
+      await page.waitForTimeout(3300);
+      let expired = 0;
+      page.on("response", (r) => { if (r.url().endsWith("/api/share-session") && r.status() === 410) expired++; });
+      await page.goto("about:blank"); // a fragment-only change would not reload the page
+      await page.goto(link);
+      await expect(status(page)).toHaveText("This viewing link has expired. Ask the owner for a new one.");
+      expect(expired).toBe(1);
+      await expect(page.locator("#watch-screen")).toHaveText("");
+    } finally { await gateway.stop(); }
   });
   test("too many attempts names the wait (reply injected)", async ({page, appURL}) => {
     await page.route("**/api/share-session", (route) => route.fulfill({status: 429, headers: {"Retry-After": "42"}, json: {error: "Too many attempts", reason: "rate_limited"}}));
@@ -367,4 +384,32 @@ test("the page passes an automated accessibility check while watching, after the
   await page.goto(api(appURL, "/watch#code=" + "cd".repeat(16)));
   await expect(status(page)).toContainText("not valid");
   await audit();
+});
+
+// N2: share state is in memory. A viewer whose gateway restarted reads why.
+test("after a gateway restart the viewer reads that the share has ended", async ({page}) => {
+  test.setTimeout(60000);
+  const data = await mkdtemp(join(tmpdir(), "spindle-restart-"));
+  const port = await freePort();
+  let gateway = await startGateway({port, data});
+  try {
+    const appURL = gateway.url;
+    const id = await startShare(page, appURL);
+    await page.goto(await makeLink(page, appURL, id));
+    await expect(status(page)).toContainText("Watching live");
+    await gateway.stop();
+    await expect(status(page)).toHaveText("Connection lost. Reconnecting…", {timeout: 5000});
+    gateway = await startGateway({port, data}); // same address, same data folder
+    await expect(status(page)).toHaveText("The gateway restarted; this share has ended.", {timeout: 30000});
+    // The whole live region, as a reader sees it: the reason once, no 403 text, no retry notice.
+    expect((await page.locator("#watch-live").innerText()).trim()).toBe("The gateway restarted; this share has ended.");
+    expect(await page.locator("body").innerText()).not.toMatch(/403|open the viewing link again|Reconnecting/);
+    const streams = [];
+    page.on("request", (r) => { if (r.url().includes("/watch") && r.url().includes("/api/")) streams.push(r.url()); });
+    await page.waitForTimeout(3000); // the first retry would be due by now
+    expect(streams).toEqual([]);
+  } finally {
+    await gateway.stop();
+    await rm(data, {recursive: true, force: true});
+  }
 });

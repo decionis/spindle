@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"spindle.local/spindle/internal/domain"
+	"spindle.local/spindle/internal/termshare/hub"
 	"spindle.local/spindle/internal/termshare/screen"
 	"spindle.local/spindle/internal/web"
 	"spindle.local/spindle/internal/workspace"
@@ -94,6 +95,11 @@ type shareOpts struct {
 	hosted    bool
 	screen    func(cols, rows int) screen.Screen
 	heartbeat time.Duration
+	clock     hub.Clock // the hub's clock; nil means the real one
+	// sharesPath keeps the viewer record across restarts (N2). It is a file
+	// in the test's own directory.
+	sharesPath string
+	linkTTL    time.Duration // test-only link lifetime (N8); zero means 30 minutes
 }
 
 type shareEnv struct {
@@ -107,6 +113,7 @@ type shareEnv struct {
 	hosted  bool
 	owner   actor
 	token   string
+	cfg     web.Config
 }
 
 const ownerTokenForShares = "owner-access-token-owner-access-token-owner-access-token-"
@@ -115,13 +122,14 @@ func newShareEnv(t *testing.T, o shareOpts) *shareEnv {
 	t.Helper()
 	w, dir := openRecWorkspace(t)
 	e := &shareEnv{t: t, w: w, dir: dir, hosted: o.hosted, now: &shareClock{t: time.Unix(1_800_000_000, 0)}, token: ownerTokenForShares}
-	cfg := web.Config{Now: e.now.Now, ShareScreen: o.screen, ShareHeartbeat: o.heartbeat}
+	cfg := web.Config{Now: e.now.Now, ShareClock: o.clock, ShareScreen: o.screen, ShareHeartbeat: o.heartbeat, SharesPath: o.sharesPath, ShareLinkTTL: o.linkTTL}
 	srv := httptest.NewUnstartedServer(nil)
 	if o.hosted {
 		cfg.PublicURL = "https://" + srv.Listener.Addr().String()
 		cfg.OwnerToken = e.token
 		cfg.SessionsPath = filepath.Join(t.TempDir(), "sessions.json")
 	}
+	e.cfg = cfg
 	h, err := web.NewHandler(w, cfg)
 	if err != nil {
 		t.Fatal(err)
@@ -133,7 +141,7 @@ func newShareEnv(t *testing.T, o shareOpts) *shareEnv {
 	} else {
 		srv.Start()
 	}
-	t.Cleanup(srv.Close)
+	t.Cleanup(func() { e.srv.Close() }) // the current server, which restart may have replaced
 	e.srv = srv
 	e.client = srv.Client()
 	e.client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
@@ -148,6 +156,26 @@ func newShareEnv(t *testing.T, o shareOpts) *shareEnv {
 		e.owner = actor{cookies: resp.Cookies(), headers: map[string]string{"X-Spindle-CSRF": login["csrf"]}}
 	}
 	return e
+}
+
+// restart stands in for a gateway restart on loopback: open connections are
+// cut, the handler and every in-memory share are dropped, and a new handler
+// starts on the same workspace and the same SharesPath.
+func (e *shareEnv) restart() {
+	e.t.Helper()
+	e.srv.CloseClientConnections()
+	e.srv.Close()
+	srv := httptest.NewUnstartedServer(nil)
+	h, err := web.NewHandler(e.w, e.cfg)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	e.handler = h
+	srv.Config.Handler = h
+	srv.Start()
+	e.srv = srv
+	e.client = srv.Client()
+	e.client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 }
 
 func (e *shareEnv) request(a actor, method, path string, body []byte, ctype string) *http.Request {
@@ -1596,4 +1624,130 @@ func TestWatchPageIsPublicAndStatic(t *testing.T) {
 			}
 		}
 	}
+}
+
+// ---- N7: one wording per stop reason ---------------------------------------
+
+// hubClock drives the hub's frame ticker by hand: each Advance moves the time
+// and delivers one tick, so a limit is reached without waiting for it.
+type hubClock struct {
+	mu   sync.Mutex
+	t    time.Time
+	tick chan time.Time
+}
+
+func newHubClock() *hubClock {
+	return &hubClock{t: time.Unix(1_800_000_000, 0), tick: make(chan time.Time, 1)}
+}
+func (c *hubClock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.t
+}
+func (c *hubClock) NewTicker(time.Duration) hub.Ticker { return hubTicker{c} }
+func (c *hubClock) Advance(d time.Duration) {
+	c.mu.Lock()
+	c.t = c.t.Add(d)
+	now := c.t
+	c.mu.Unlock()
+	select {
+	case c.tick <- now:
+	case <-time.After(time.Second):
+	}
+}
+
+type hubTicker struct{ c *hubClock }
+
+func (h hubTicker) C() <-chan time.Time { return h.c.tick }
+func (hubTicker) Stop()                 {}
+
+// Every way the gateway itself can end a share, and the owner's own stop, shows
+// the viewer one of the fixed texts, and the owner's status says the same.
+func TestGatewaySideStopsUseTheFixedTexts(t *testing.T) {
+	endsWith := func(t *testing.T, e *shareEnv, id string, s *stream, want string) {
+		t.Helper()
+		ev := s.until(t, 3*time.Second, func(ev watchEvent) bool { return ev.Kind == "ended" })
+		if ev.Reason != want {
+			t.Errorf("viewer reason = %q, want %q", ev.Reason, want)
+		}
+		if st := e.status(id); st["reason"] != want || st["ended"] != true {
+			t.Errorf("owner status = %v, want reason %q", st, want)
+		}
+		s.drain(t)
+	}
+	first := func(t *testing.T, s *stream) {
+		t.Helper()
+		if _, ok := s.next(t, 2*time.Second); !ok {
+			t.Fatal("no first frame")
+		}
+	}
+
+	t.Run("the hub's own 5-minute limit", func(t *testing.T) {
+		clk := newHubClock()
+		e := newShareEnv(t, shareOpts{clock: clk})
+		id := e.create()
+		s := e.watch(e.viewer(id), id)
+		first(t, s)
+		clk.Advance(hub.TimeLimit)
+		endsWith(t, e, id, s, "The 5-minute limit was reached.")
+	})
+
+	t.Run("rendering falls behind", func(t *testing.T) {
+		clk := newHubClock()
+		stuck := &recScreen{Screen: screen.New(80, 24), gate: make(chan struct{}), started: make(chan struct{})}
+		t.Cleanup(func() { close(stuck.gate) })
+		e := newShareEnv(t, shareOpts{clock: clk, screen: func(int, int) screen.Screen { return stuck }})
+		id := e.create()
+		s := e.watch(e.viewer(id), id)
+		first(t, s)
+		if resp, _ := e.output(id, []byte("stuck")); resp.StatusCode != 204 {
+			t.Fatalf("output: %d", resp.StatusCode)
+		}
+		select {
+		case <-stuck.started:
+		case <-time.After(3 * time.Second):
+			t.Fatal("the screen never saw the write")
+		}
+		clk.Advance(hub.RenderDeadline + 100*time.Millisecond)
+		endsWith(t, e, id, s, "Sharing could not keep up.")
+	})
+
+	t.Run("the input bound is passed", func(t *testing.T) {
+		stuck := &recScreen{Screen: screen.New(80, 24), gate: make(chan struct{}), started: make(chan struct{})}
+		t.Cleanup(func() { close(stuck.gate) })
+		e := newShareEnv(t, shareOpts{screen: func(int, int) screen.Screen { return stuck }})
+		id := e.create()
+		s := e.watch(e.viewer(id), id)
+		first(t, s)
+		chunk := make([]byte, 60<<10)
+		for i := range chunk {
+			chunk[i] = 'x'
+		}
+		refused := false
+		for i := 0; i < 40 && !refused; i++ {
+			resp, out := e.output(id, chunk)
+			if resp.StatusCode == 410 {
+				refused = true
+				if out["reason"] != "Sharing could not keep up." {
+					t.Errorf("the 410 reply says %v", out)
+				}
+			}
+		}
+		if !refused {
+			t.Fatal("2.4 MiB of output into a stuck screen was never refused")
+		}
+		endsWith(t, e, id, s, "Sharing could not keep up.")
+	})
+
+	t.Run("the viewer session expires", func(t *testing.T) {
+		e := newShareEnv(t, shareOpts{heartbeat: 40 * time.Millisecond})
+		id := e.create()
+		s := e.watch(e.viewer(id), id)
+		first(t, s)
+		e.now.Add(11 * time.Minute)
+		ev := s.until(t, 2*time.Second, func(ev watchEvent) bool { return ev.Kind == "ended" })
+		if ev.Reason != "Your viewing session expired." {
+			t.Errorf("reason = %q", ev.Reason)
+		}
+	})
 }

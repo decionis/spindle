@@ -21,6 +21,7 @@ import (
 	"sync"
 	"time"
 
+	"spindle.local/spindle/internal/termshare/reason"
 	"spindle.local/spindle/internal/termshare/screen"
 )
 
@@ -40,10 +41,11 @@ const (
 	renderChunk = 1 << 10  // bytes per screen.Write, so Stop is noticed quickly
 )
 
-// Stop reasons produced by the share itself.
+// Stop reasons produced by the share itself. The wording is the viewer text
+// shared with the web routes and the CLI (package reason).
 const (
-	ReasonTimeLimit = "time limit"
-	ReasonBehind    = "rendering could not keep up with the terminal output"
+	ReasonTimeLimit = reason.TextTimeLimit
+	ReasonBehind    = reason.TextBehind // render fell behind, or the input queue overflowed
 )
 
 // StoppedError is returned by publisher calls and Join once the share ended.

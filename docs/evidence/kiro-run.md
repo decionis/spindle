@@ -261,3 +261,17 @@ Same surface and setup, on branch `codex/kiro-t16`.
 | 21 | T16 | `deploy/judge/smoke-share.sh`: owner sign-in, a share, two viewers watching live, a reused-code refusal, a third viewer, the viewer cookie path, viewer refusal on owner routes, both viewers reading "The command exited." within 2 s, nothing recorded. Added to the `judge-stack` CI job. Docker is not on this Mac, so Kiro wrote a hosted TLS test fixture to run it locally. It showed a pass, and a failure when the stop reason was removed. No product bug found. | Re-ran the script against the fixture: PASS. Also `go vet`, `sh -n` and `actionlint`. | `66d2c4b` |
 
 All Stage A and Stage B tasks of `.kiro/specs/terminal-sharing/tasks.md` are now ticked.
+
+## Record: share fixes T17-T21 (22 November 2026)
+
+Same surface and setup, on branch `codex/kiro-share-fixes`, from `docs/gap-review-2.md` items N2, N3, N4, N7 and N8. One session, about 28 minutes.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 22 | N7 | One fixed viewer text per stop reason, in a new `internal/termshare/reason` package. Hub and web tests failed first with the raw values, such as `time limit`. | `-race` on `internal/termshare/...` and `cmd/spindle`. | `8ba313e` |
+| 22 | N2 | After a gateway restart a returning viewer reads "The gateway restarted; this share has ended." A 0600 `shares.json` keeps only session-token hashes, share ids and expiry, at most 256 entries; other requests still get the same 403. The Go test failed first with that 403. | Read the ledger code: no token or content stored, atomic rename, bounded. Browser restart test passed. | `8ba313e` |
+| 22 | N3 | `POST /api/shares/{id}/viewers/{vid}/remove`; the viewer reads "The owner removed you from this share." Six new tests failed first with `viewers = []`. | Checked the route sits behind the owner guard; viewer sessions reach only their own watch stream. | `8ba313e` |
+| 22 | N4 | Workspace "Live share" panel in `share-panel.js`: more links, remove a viewer, stop with confirmation. Go failed first with a 404, browser tests with missing elements; the full failing browser run was not captured. | Searched the diff for `innerHTML` and similar: none. | `8ba313e` |
+| 22 | N8 | Test-only link lifetime flag on the hosted fixture; the "expired" browser test now uses the real gateway instead of an injected reply. Failed first with a 30 minute lifetime. | `go vet ./...`, `go mod tidy -diff`, `go test ./...`, full browser suite 64 of 64. | `8ba313e` |
+
+Kiro reported that the "too many attempts" page message is still tested with an injected reply.

@@ -150,3 +150,35 @@ func TestIssueLimitsLiveLinks(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// N3: the owner can end one viewer's session without touching the others.
+func TestRevokeEndsOnlyTheMatchingSessions(t *testing.T) {
+	l, _ := newTestLinks()
+	redeem := func(data string) string {
+		code, _, err := l.Issue("share-1", 30*time.Minute, 8)
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _, _, err := l.Redeem(code, 10*time.Minute, func(string) (any, error) { return data, nil })
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
+	a, b := redeem("a"), redeem("b")
+	if n := l.Revoke(func(data any) bool { return data == "a" }); n != 1 {
+		t.Fatalf("revoked %d sessions, want 1", n)
+	}
+	if _, _, _, err := l.Session(a); !errors.Is(err, ErrDenied) {
+		t.Fatalf("the revoked session still works: %v", err)
+	}
+	if _, data, _, err := l.Session(b); err != nil || data != "b" {
+		t.Fatalf("the other session: %v %v", data, err)
+	}
+	if n := l.Revoke(func(any) bool { return false }); n != 0 {
+		t.Fatalf("revoked %d", n)
+	}
+	if SessionKey(b) == b || len(SessionKey(b)) != 64 {
+		t.Fatalf("SessionKey must be a hash: %q", SessionKey(b))
+	}
+}

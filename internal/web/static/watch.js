@@ -65,7 +65,10 @@
       ended = true;
       closeStream();
       note("");
-      say(`${sentence(data.ended.reason)} This share has ended.`.trim());
+      // Some reasons already say it ("The gateway restarted; this share has ended.").
+      // A removed or expired viewer is told so; the share itself goes on.
+      const why = sentence(data.ended.reason);
+      say(data.ended.viewer_only === true || /this share has ended\.$/i.test(why) ? why : `${why} This share has ended.`.trim());
       return;
     }
     if (data.skipped === true) { note("You were behind; skipped to the current screen."); return; }

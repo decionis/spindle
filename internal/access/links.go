@@ -119,3 +119,22 @@ func (l *Links) Session(raw string) (string, any, time.Time, error) {
 	}
 	return s.scope, s.data, s.expires, nil
 }
+
+// Revoke ends every session whose data satisfies match and returns how many it
+// ended. match must not call back into Links.
+func (l *Links) Revoke(match func(data any) bool) int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	n := 0
+	for hash, s := range l.sessions {
+		if match(s.data) {
+			delete(l.sessions, hash)
+			n++
+		}
+	}
+	return n
+}
+
+// SessionKey is the hash a session token is kept under. Callers that remember a
+// session beyond this process store the hash and never the token.
+func SessionKey(raw string) string { return digest(raw) }
