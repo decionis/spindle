@@ -3,6 +3,7 @@
   "contentVersion": "1.0.0.0",
   "parameters": {
     "namePrefix": { "value": "spindle" },
+    "location": { "value": "westus2" },
     "vmSize": { "value": "Standard_B2als_v2" },
     "dataDiskSizeGB": { "value": 32 },
     "repoUrl": { "value": "https://github.com/decionis/spindle" },

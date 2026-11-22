@@ -1,12 +1,12 @@
 # Host Spindle on Azure
 
-This runs the [judge stack](../judge/README.md) (gateway, Ergo, INN2) on one Azure VM at `https://spindle.decionis.com`. GitHub Actions deploys every push to `master`. Nothing here has been run against a real Azure subscription yet; see [What was not tested](#what-was-not-tested).
+This runs the [judge stack](../judge/README.md) (gateway, Ergo, INN2) on one Azure VM at `https://spindle.decionis.com`. GitHub Actions deploys every push to `master`; **Actions → Deploy → Run workflow** retries from `master` without another commit. Initial DNS, certificate and package setup is described below. See [Validation](#validation) for what has been checked.
 
 ## Architecture
 
 | Part | What | Why |
 | --- | --- | --- |
-| VM `spindle-vm` | Ubuntu 24.04 LTS, `Standard_B2als_v2` (2 vCPU, 4 GiB; parameter `vmSize`, or repository variable `AZURE_VM_SIZE`), Docker + compose plugin | The gateway keeps SQLite. Azure Files (Container Apps, ACI, App Service) is an SMB share, where SQLite locking is unsafe. |
+| VM `spindle-vm` | Ubuntu 24.04 LTS, `Standard_B2als_v2` (2 vCPU, 4 GiB) in West US 2; parameters `vmSize` / `location`, or repository variables `AZURE_VM_SIZE` / `AZURE_LOCATION`; Docker + compose plugin | The gateway keeps SQLite. Azure Files (Container Apps, ACI, App Service) is an SMB share, where SQLite locking is unsafe. |
 | Data disk `spindle-data` | 32 GiB Standard SSD, mounted at `/data`, a separate resource | Delete and rebuild the VM without losing `/data`. The gateway's database is `/data/spindle`, backups are `/data/backups`. |
 | Public IP `spindle-ip` | Standard SKU, static | The DNS record points here. |
 | NSG `spindle-nsg` | Inbound 443 and 80 from anywhere. No rule for 22. | 80 is used only by certbot for issue and renewal. Nobody can SSH in; the owner and CI use `az vm run-command`. |
@@ -15,34 +15,36 @@ This runs the [judge stack](../judge/README.md) (gateway, Ergo, INN2) on one Azu
 | CI login | GitHub OIDC to an Entra app, no client secret | Variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`. Environment `production`, limited to `master`. |
 | Secrets | `deploy/judge/.env` on the VM, mode 600 | `setup.sh` creates the owner token and NNTP password there. CI never sees them. |
 
-Files: `main.bicep`, `main.parameters.json` (no secrets), `cloud-init.yaml`, `compose.azure.yml`, `remote.sh` (everything that runs on the VM), `bootstrap.sh` (one-time owner setup). The workflow is `.github/workflows/deploy.yml`, separate from `test.yml` so a deploy problem cannot block a release.
+Files: `main.bicep`, `main.parameters.json` (no secrets), `cloud-init.yaml`, `compose.azure.yml`, `remote.sh` (operations on the VM), `run-command.sh` (CI's Azure invocation and result checking), `bootstrap.sh` (one-time owner setup). The workflow is `.github/workflows/deploy.yml`, separate from `test.yml` so a deploy problem cannot block a release.
 
 ## When a VM size is not available
 
-`infra` can fail with `SkuNotAvailable`: the region has no capacity for that size (on 22 November 2026, `Standard_B2s` in Central US). Nothing is created when this happens. List the sizes your subscription can use there, then set a repository variable and re-run Deploy:
+`infra` can fail with `SkuNotAvailable` because the size is restricted for the subscription or has no capacity in the region. On 22 November 2026, `Standard_B2als_v2` was restricted in Central US and East US 2; Azure's full template what-if passed in **West US 2**, now set in `main.parameters.json`. The resource group stays in Central US. No resources are created by the what-if check.
+
+If capacity changes, check subscription restrictions and validate the complete template in the proposed region before changing the repository variables. A SKU listing alone is not a guarantee that Azure can allocate the VM:
 
 ```sh
-az vm list-skus --location centralus --size Standard_B2 --resource-type virtualMachines \
+az vm list-skus --location westus2 --size Standard_B2 --resource-type virtualMachines \
   --query "[?length(restrictions)==\`0\`].name" -o tsv
 gh variable set AZURE_VM_SIZE -R decionis/spindle --body Standard_B2als_v2
 # or another region for the VM (the resource group stays where it is):
-gh variable set AZURE_LOCATION -R decionis/spindle --body eastus2
+gh variable set AZURE_LOCATION -R decionis/spindle --body westus2
 ```
 
-Pick a size with at least 2 vCPU and 4 GiB that supports Generation 2 images. Changing the size of an existing VM restarts it; changing the region of an existing VM is not supported by this template, so delete the VM and its OS disk first and keep the data disk only if it is in the new region.
+Pick an **x64** size with at least 2 vCPU and 4 GiB that supports Generation 2 images; CI builds `linux/amd64` images, so Arm-based Bps sizes will not work. Changing the size of an existing VM restarts it. Do not change the region of an existing deployment: this template cannot move its VM, network or data disk between regions. Plan a separate migration that preserves the data first.
 
 ## Monthly cost (an estimate)
 
-Pay-as-you-go list prices from the [Azure Retail Prices API](https://prices.azure.com/api/retail/prices), read on 2026-11-22. The VM price is for Central US, the region of `decionis-rg`; the other rows are East US. Prices differ by region and change; your bill and any agreement discounts will differ.
+Pay-as-you-go list prices from the [Azure Retail Prices API](https://prices.azure.com/api/retail/prices), read on 2026-11-22. The VM price is for West US 2; the other rows are East US reference prices. Prices differ by region and change; your bill and any agreement discounts will differ.
 
 | Item | Price | Per month (730 h) |
 | --- | --- | --- |
-| `Standard_B2als_v2` Linux, Central US | $0.0425 / h | $31.03 |
+| `Standard_B2als_v2` Linux, West US 2 | $0.0376 / h | $27.45 |
 | Standard static public IP | $0.006 / h | $4.38 |
 | OS disk, Standard SSD E4 (32 GiB) | $2.40 / month | $2.40 |
 | Data disk, Standard SSD E4 (32 GiB) | $2.40 / month | $2.40 |
 | Azure DNS zone, only if you use one | about $0.50 / month | $0.50 |
-| **Total** | | **about $40** |
+| **Total** | | **about $37** |
 
 Outbound traffic and disk operations are extra and small for this use. Stopping the VM (deallocating) stops the VM charge; the IP and disks still bill.
 
@@ -60,11 +62,11 @@ You need: `az` logged in (`az login`) with rights to create app registrations an
 
    Contributor is broader than needed. A custom role limited to `Microsoft.Resources/deployments/*`, `Microsoft.Compute/{virtualMachines,disks}/*` including `virtualMachines/runCommand/action`, `Microsoft.Network/{virtualNetworks,networkSecurityGroups,publicIPAddresses,networkInterfaces}/*`, `Microsoft.Network/dnsZones/A/*` and `Microsoft.Resources/subscriptions/resourceGroups/read` should work. It has not been tried here, so the default stays Contributor.
 
-2. **Set the repository variables and the environment.** Run the `gh` commands that `bootstrap.sh` printed: the three `AZURE_*` ids, `AZURE_ADMIN_SSH_PUBLIC_KEY` (a throwaway public key; port 22 stays closed, so delete the private half), optionally `AZURE_DNS_ZONE_NAME`, and the two `gh api` calls that create the `production` environment with a `master`-only branch policy. Until `AZURE_CLIENT_ID` exists, every Azure job in the workflow ends with a notice and passes.
+2. **Set the repository variables and the environment.** Run the `gh` commands that `bootstrap.sh` printed: the three `AZURE_*` ids, `AZURE_ADMIN_SSH_PUBLIC_KEY` (a throwaway public key; port 22 stays closed, so delete the private half), optionally `AZURE_DNS_ZONE_NAME`, and the two `gh api` calls that create the `production` environment with a `master`-only branch policy. Until `AZURE_CLIENT_ID` exists, `infra` validates the template and emits a notice; the remaining jobs are skipped. Once it exists, `infra` requires the tenant, subscription and SSH public key before logging in.
 
-3. **Make the images public.** The first run that builds images creates two ghcr packages, private by default. In GitHub, open each package (`spindle`, `spindle-inn`), then Package settings, and set visibility to public so the VM pulls without a credential. The images contain no secrets. (The alternative is a read-only token on the VM; this design avoids storing one.)
+3. **First deploy of the VM.** Merge to `master`, or run **Deploy** manually from `master`. `infra` creates the VM, disk, IP and NSG. `build-image` waits for this commit's Tests to pass, then pushes the images. `run-migrations` waits for cloud-init and fails with a missing `.env` until step 6 is complete; `deploy-cloud` is skipped. Read the `infra` log for the public IP.
 
-4. **First deploy of the VM.** Merge to `master`. `infra` creates the VM, disk, IP and NSG. `build-image` pushes the images. `run-migrations` and `deploy-cloud` then fail, which is expected: the VM has no certificate or `.env` yet. Read the `infra` log for the public IP.
+4. **Make the images public.** The first run that builds images creates two ghcr packages, private by default. In GitHub, open each package (`spindle`, `spindle-inn`), then Package settings, and set visibility to public so the VM pulls without a credential. The images contain no secrets. (The alternative is a read-only token on the VM; this design avoids storing one.)
 
 5. **DNS.** Make `spindle.decionis.com` resolve to that IP.
    - If `decionis.com` is an Azure DNS zone in `decionis-rg`, set `AZURE_DNS_ZONE_NAME=decionis.com` and re-run `infra`. It creates the A record `spindle`.
@@ -80,7 +82,7 @@ You need: `az` logged in (`az login`) with rights to create app registrations an
 
    `first-setup` checks that DNS matches the VM, runs `certbot certonly --standalone`, then runs `deploy/judge/setup.sh spindle.decionis.com /etc/letsencrypt/live/spindle.decionis.com`. That creates `.env` (owner token and NNTP password, generated on the VM) and the internal CA. It prints `FIRST_SETUP_OK`.
 
-7. **Deploy.** Re-run the failed `Deploy` workflow on `master`, or merge anything. `run-migrations` then `deploy-cloud` run, and `smoke.sh` must print `PASS`.
+7. **Deploy.** Re-run the failed `Deploy` workflow or use **Run workflow** from `master`. `run-migrations` then `deploy-cloud` run. `smoke.sh` must exit successfully and print `PASS`, and the VM must report `DEPLOY_OK` for the requested commit.
 
 8. **Read the owner token** (yours to give to judges or to use yourself):
 
@@ -93,17 +95,19 @@ You need: `az` logged in (`az login`) with rights to create app registrations an
 
 ## Every deploy
 
-`infra` (what-if printed, then deploy) → `build-image` → `run-migrations` → `deploy-cloud`, one at a time (`concurrency: deploy-production`).
+`infra` (what-if printed, then deploy) → `build-image` → `run-migrations` → `deploy-cloud`, one at a time (`concurrency: deploy-production`, shared by pushes and manual retries). Pull requests only compile and lint the template. `build-image` requires successful Tests for the exact commit before pushing images.
+
+Before a migration or rollout, `run-command.sh` waits up to 10 minutes for cloud-init and checks its provisioning marker before entering `/opt/spindle`. Azure can report a successful run-command invocation even when the guest script failed, so CI also requires the operation's exact success marker. Only selected status lines reach the Actions log.
 
 `run-migrations` runs on the VM:
 
-1. Pull the new image.
+1. Pull the new image. Supply its tag to Compose for this operation, including the first migration when `.env` has no saved image tag yet; leave the saved tag unchanged.
 2. Stop the gateway, so the SQLite files are not in use.
 3. Copy `/data/spindle` to `/data/backups/data-<UTC time>`, and keep the newest 5.
 4. Run the new image once as `spindle migrate --data /data` with no network. It opens the database (which applies the schema upgrades), checks that every table and column the code needs exists and that SQLite's integrity check passes, then exits. It starts no server. If there is no database yet, it does nothing.
 5. On failure, restart the old gateway and fail the job. The backup stays.
 
-`deploy-cloud` pulls the images for the commit, writes `SPINDLE_IMAGE_TAG` into `.env`, starts the new gateway with `docker compose -f compose.yml -f compose.azure.yml`, and runs `smoke.sh`. Only status lines reach the Actions log. The job fails unless `PASS` is printed.
+`deploy-cloud` pulls the images for the commit, starts the new gateway with `docker compose -f compose.yml -f ../azure/compose.azure.yml`, then saves `SPINDLE_IMAGE_TAG` into `.env` and runs `smoke.sh`. Failed pulls or starts retain the previous saved tag. Failed commands stop the operation with their exit code and keep private output in a mode-600 temporary file on the VM. The job fails unless the smoke test succeeds and `DEPLOY_OK <commit>` is printed.
 
 Ergo and INN are created if missing and are **not** recreated by a deploy. Recreating INN empties its news spool (see the judge README), so INN image updates are deliberate: `docker compose -f compose.yml -f ../azure/compose.azure.yml up -d --force-recreate inn` from `/opt/spindle/deploy/judge`. `smoke.sh` saves one test decision to the production archive on each deploy.
 
@@ -132,15 +136,18 @@ az network dns record-set a delete -g decionis-rg -z decionis.com -n spindle --y
 
 To remove the trust: `az ad app delete --id <AZURE_CLIENT_ID>`, then delete the three `AZURE_*` variables and the `production` environment in GitHub. The resource names assume `namePrefix=spindle`.
 
-## What was not tested
+## Validation
 
-Only offline checks were run (see the report that came with this change). Nothing was created in Azure or GitHub. In particular, these are untested and may need a fix on first use:
+The GitHub OIDC login succeeded in the master Deploy run on 22 November 2026. Azure's full-template what-if passed for `Standard_B2als_v2` in West US 2 with the configured SSH public key and Azure DNS zone; no Spindle resources existed before the check. This is a preflight validation, not an actual VM allocation.
 
-- `az deployment group what-if` and `create` against the template, including the conditional DNS record and the VM accepting the cloud-init `customData`.
+`go test ./deploy/azure` exercises the shell scripts with stub Docker and Azure commands: first migration without a tag, failed pulls/stops/migrations, restarting the previous gateway, retaining the saved tag on failed rollout, smoke-test exit status, and success-marker checks without leaking private output. Workflow and shell lint checks cover the workflow and scripts.
+
+These still require verification on the deployed VM:
+
+- `az deployment group create`, including the VM accepting cloud-init `customData` and allocating successfully at deploy time.
 - cloud-init: the `/dev/disk/azure/scsi1/lun0` path, Docker's apt repository on Ubuntu 24.04, and certbot's renewal hook and timer.
 - `bootstrap.sh` against Entra ID, and the `gh api` environment calls.
-- GitHub OIDC login with the two federated credentials, and `az vm run-command invoke` from the runner (its output size limit and the result when the script fails).
-- The deploy and migrate flow on a real VM. `remote.sh migrate` was run once against stub `docker` and stub data, not a live Docker daemon.
+- The `production` environment's OIDC login and `az vm run-command invoke` from the runner (including its output size limit).
+- The deploy and migrate flow on a real VM, including real Docker pulls and container startup.
 - Hairpin access: `smoke.sh` on the VM calls the public name, which resolves to the VM's own public IP.
 - ghcr package visibility, and the multi-hour behaviour of certificate renewal.
-- Deployments are not gated on the `Tests` workflow. A merge deploys even if tests later fail.
