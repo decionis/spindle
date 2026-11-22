@@ -288,6 +288,17 @@ func (m model) editorHeight() int {
 	}
 	return len(m.editorRows()) + 2
 }
+
+// paneRows is the number of content rows a framed pane has after its border
+// (2 rows), its vertical padding (2 rows) and the given heading rows.
+func (m model) paneRows(headings int) int {
+	return max(1, m.panelHeight()-4-headings)
+}
+
+// liveCapacity is the number of message rows the live pane shows: the pane's
+// content rows minus its two heading rows (name and message count).
+func (m model) liveCapacity() int { return m.paneRows(2) }
+
 func (m model) panelHeight() int {
 	return max(6, m.height-len(m.headerRows())-len(m.footerRows())-m.editorHeight())
 }
@@ -374,7 +385,7 @@ func (m model) messageRows(width int, messages []domain.Message, pinned bool) ([
 func (m model) liveViewport() (rows []string, offsets []int, capacity, start int) {
 	_, width, _ := m.paneWidths()
 	rows, offsets = m.messageRows(width-4, m.state.Messages, false)
-	capacity = max(1, m.panelHeight()-7)
+	capacity = m.liveCapacity()
 	if m.cursor >= 0 && m.cursor < len(offsets) {
 		start = offsets[m.cursor] + m.liveOffset
 	}
