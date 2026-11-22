@@ -126,7 +126,7 @@ func (m model) headerDrafts(width int) string {
 			names[i] += " (unconfirmed)"
 		}
 	}
-	return plainClip(" · ✎ "+strings.Join(names, ", "), width)
+	return plainClip(" "+dot()+" ✎ "+strings.Join(names, ", "), width)
 }
 
 // restoredNotice names the kinds of draft that were loaded from disk.

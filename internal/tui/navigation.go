@@ -164,6 +164,7 @@ func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
 			m.busy, m.busyMode = true, "export"
 			return m, m.exportThread(t.Root.ID)
 		}
+		m.notice = "Select an available decision before exporting."
 	case "D":
 		if t := m.active(); t != nil && !t.MissingRoot {
 			m.overlay, m.overlayTarget, m.overlayTitle, m.overlayOffset = "forget", t.Root.ID, t.Root.Subject, 0

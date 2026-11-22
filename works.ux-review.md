@@ -28,7 +28,7 @@ On point 2: TUI behaviour can be tested at model level in `internal/tui/*_test.g
 | UX08 | Opening the chat box jumps to the latest message | P2 | S | done |
 | UX09 | Make key names and the help screen match | P3 | S | done |
 | UX10 | Tidy the Sources view and use one timezone | P3 | S | done |
-| UX11 | Small visual fixes | P3 | S | todo |
+| UX11 | Small visual fixes | P3 | S | done |
 | UX12 | Command-line help and error polish | P3 | S | done |
 | UX13 | Live pane cuts the last line while blank rows remain | P2 | S | done |
 
@@ -159,15 +159,17 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 
 ## UX11 — Small visual fixes
 
-**Status:** todo · **Priority:** P3 · **Files:** `internal/tui/view.go`, `internal/tui/navigation.go`
+**Status:** done · **Priority:** P3 · **Files:** `internal/tui/view.go`, `internal/tui/navigation.go`
 
-- [ ] Remove the terminal size from the header, or show it only while resizing or when `SPINDLE_DEBUG` is set.
-- [ ] The thread's key hints sit on the bottom row of the decisions pane.
-- [ ] Message checkboxes appear only once at least one message is selected. The `>` cursor and `[saved]` / `[new]` tags still show.
-- [ ] ASCII mode doesn't produce `SYSTEMS LAB | demo  |`. Use `-` for the in-label dot, or change the header separator.
-- [ ] `e` with no decision explains why, like `a`, `h` and `D` do.
-- [ ] The overlay footer leaves out "PgUp/PgDn scroll" when everything fits on screen.
-- [ ] Update the design tests in `internal/tui/design_test.go` and re-capture `assets/screenshots/` if the layout changes.
+- [x] Remove the terminal size from the header, or show it only while resizing or when `SPINDLE_DEBUG` is set.
+- [x] The thread's key hints sit on the bottom row of the decisions pane.
+- [x] Message checkboxes appear only once at least one message is selected. The `>` cursor and `[saved]` / `[new]` tags still show.
+- [x] ASCII mode doesn't produce `SYSTEMS LAB | demo  |`. Use `-` for the in-label dot, or change the header separator.
+- [x] `e` with no decision explains why, like `a`, `h` and `D` do.
+- [x] The overlay footer leaves out "PgUp/PgDn scroll" when everything fits on screen.
+- [x] Update the design tests in `internal/tui/design_test.go` and re-capture `assets/screenshots/` if the layout changes. *Design tests needed no change. New captures are in `work/terminal-demo/`; replacing the dated images in `assets/screenshots/` (PR #13 and revision 1 provenance, Devpost) is the owner's decision.*
+
+**Result:** Done by Kiro as K7 (session 36 in `docs/evidence/kiro-run.md`), reviewed by Claude Code. The header shows the terminal size only with `SPINDLE_DEBUG`. The thread hint sits on the Decisions pane's bottom content row. Live-room checkboxes appear only while something is selected. ASCII mode uses `-` for in-label dots (`SYSTEMS LAB - demo`). `e` with no decision explains itself. Text-overlay footers drop "PgUp/PgDn scroll" when the content fits. Fixed in review: a doubled "PgUp/PgDn scroll" on the media and attach-input footers.
 
 ## UX12 — Command-line help and error polish
 
