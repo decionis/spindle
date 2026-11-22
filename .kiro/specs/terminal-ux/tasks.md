@@ -49,7 +49,7 @@ Command to run each task: `kiro-cli chat --v3 --no-interactive --trust-tools=fs_
     - Every key in `navigationKey`, `overlayKey` and `editKey` appears in the help text (the test reads the switch cases).
     - `?` closes the help screen.
     - All help rows have their description in the same column.
-- [ ] K6 U10 sources view. Failing tests:
+- [x] K6 U10 sources view. Done in session 35; no defects found in review. Failing tests:
   - Rendering `s` on a saved decision gives no line containing `---`.
   - The source time equals the live room's `15:04` time for the same message.
 - [ ] K7 U11 visual fixes. Failing tests, one per check in works.ux-review.md UX11. Update `design_test.go`, and re-capture the screenshots with `scripts/test-terminal.py`.

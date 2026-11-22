@@ -561,12 +561,7 @@ func (m model) memory(width, height int) string {
 	}
 	rows = append(rows, "")
 	if m.showSources {
-		rows = append(rows, tone("ORIGINAL CONVERSATION", memoryColor))
-		_, context, ok := strings.Cut(thread.Root.Body, "\n\n--- Context from ")
-		if !ok {
-			context = "No original source text is attached to this article."
-		}
-		rows = append(rows, m.highlight(context, inner, ""))
+		rows = append(rows, m.sourceRows(thread.Root, inner)...)
 	} else {
 		decision, _, _ := strings.Cut(thread.Root.Body, "\n\n--- Context from ")
 		rows = append(rows, m.highlight(decision, inner, ""), "", tone(plural(len(thread.Root.SourceIDs), "source")+" · "+plural(len(thread.Replies), "reply"), mutedColor))
