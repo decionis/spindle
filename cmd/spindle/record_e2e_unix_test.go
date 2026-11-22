@@ -54,13 +54,16 @@ func TestRecordUploadAndPlayEndToEnd(t *testing.T) {
 	case <-time.After(30 * time.Second):
 		t.Fatal("record did not finish")
 	}
+	// The PTY reader runs on its own goroutine, so the scan line can land
+	// after the ID line: wait for both, not just the first.
 	var id string
-	for i := 0; i < 200 && id == ""; i++ {
-		if m := regexp.MustCompile(`Recording ID: (\S+)`).FindStringSubmatch(screen.String()); m != nil {
+	for i := 0; i < 500; i++ {
+		out := screen.String()
+		if m := regexp.MustCompile(`Recording ID: (\S+)`).FindStringSubmatch(out); m != nil && strings.Contains(out, "No likely secrets found.") {
 			id = m[1]
-		} else {
-			time.Sleep(10 * time.Millisecond)
+			break
 		}
+		time.Sleep(10 * time.Millisecond)
 	}
 	if id == "" || !strings.Contains(screen.String(), "No likely secrets found.") {
 		t.Fatalf("no recording ID or scan result on the terminal: %q", screen.String())
