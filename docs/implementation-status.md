@@ -15,6 +15,23 @@ This table is the current state. Sections below the "Historical phase records" b
 | P6 Validation | Interoperability, independent reader, loopback latency, archive scale, and idle demo peak memory of 22.2 MiB (one run, macOS arm64) | Developer study; install time for a person and keyboard completion unmeasured |
 | P7 Judge-ready | Public repo, Apache 2.0, releases through v0.9.0 (Homebrew, Scoop, deb, rpm, apk, install scripts), judge deploy kit with share smoke test | New demo video for v0.9.0 and its YouTube upload, a deployed judge host, entrant declarations |
 
+## Archive sync speed (22 November 2026)
+
+From the [product review](product-review.md). A CPU profile of `TestMeasure_ArchiveScale` showed two causes of slow full sync:
+
+- **The local NNTP server copied its whole article list on every command.** The demo and the tests use this server (`internal/lab`). One ARTICLE command cost O(n), so a full sync cost O(n²). It now hands out its list without a copy. This is safe because it never edits the list in place. Real servers such as INN2 were not affected.
+- **Background catch-up slept 50 ms between pages.** The pause only has to let a waiting user action take the lock, so it is now 10 ms.
+
+`TestMeasure_ArchiveScale` on darwin/arm64, loopback, one run each:
+
+| Articles | Manual sync before | Manual sync after | Background before | Background after |
+| --- | --- | --- | --- | --- |
+| 1,000 | 162 ms | 144 ms | 987 ms | 343 ms |
+| 5,000 | 1,931 ms | 673 ms | 5,953 ms | 1,604 ms |
+| 10,000 | 5.5 s | 1.5 s | 13.5 s | 3.3 s |
+
+The 1,000 and 5,000 "before" numbers come from the same day on the same Mac. The 10,000 "before" numbers come from the 21 November SQLite note below. Sync now grows about in step with the article count: 2x the articles costs about 2.1x to 2.3x the time. Each refresh still copies the in-memory article list once per 64-article page. That copy is linear per page and is left as is.
+
 ## First run, deletion, retention and archive storage (21 November 2026)
 
 From the [deep review](deep-review.md), approved steps 2, 3, 4, 6 and 7.

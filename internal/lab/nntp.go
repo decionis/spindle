@@ -69,10 +69,16 @@ func (s *News) Close() {
 	s.mu.Unlock()
 	s.wg.Wait()
 }
+
+// all returns the current articles without copying them. post never edits
+// s.articles in place: it builds a new slice and swaps it in, so a caller may
+// read the returned slice after the lock is released. The capacity is clipped
+// so an append by a caller cannot write into the shared array. Copying here
+// made every ARTICLE command O(n), and a full sync O(n²).
 func (s *News) all() []domain.Article {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return append([]domain.Article(nil), s.articles...)
+	return s.articles[:len(s.articles):len(s.articles)]
 }
 
 func (s *News) post(a domain.Article) error {

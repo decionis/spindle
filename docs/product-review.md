@@ -12,7 +12,7 @@ All numbers come from one run on macOS arm64 unless a source says otherwise.
 | Launch | Good | `spindle demo` is ready in 0.16 s and prints the link |
 | Terminal app | Good | The PTY journey passes at 80×24 and 120×36, including the plain fallback |
 | Clear use | Fair | Four small gaps, listed below |
-| Speed and memory | Good | 22.2 MiB idle; full archive sync grows faster than the article count |
+| Speed and memory | Good | 22.2 MiB idle; 10,000-article sync in 1.5 s after the fix below |
 | Adoption | Weak | No outside users yet |
 
 ## Install
@@ -57,10 +57,11 @@ These gaps were found in this review. Kiro is fixing them on `codex/kiro-clear-u
 | Demo ready to serve | 0.16 s | this review |
 | Idle demo peak memory | 22.2 MiB | `docs/gap-review-2.md`, `/usr/bin/time -l` |
 | Install binary to first decision | 0.5 s | `scripts/measure-install.sh` |
-| Archive first page, 10,000 articles | 42 ms | `docs/implementation-status.md` |
-| Archive full sync, 10,000 articles | 8,529 ms | `docs/implementation-status.md` |
+| Archive first page, 10,000 articles | 13 ms | `TestMeasure_ArchiveScale`, after the sync fix |
+| Archive manual sync, 10,000 articles | 1.5 s (was 5.5 s) | `docs/implementation-status.md`, "Archive sync speed" |
+| Archive background sync, 10,000 articles | 3.3 s (was 13.5 s) | same |
 
-Full sync grows faster than the article count: twice the articles costs about 2.6 to 2.9 times as long. The lead from the CPU profile is that the JSON cache is rewritten on every 64-article page. This has not been confirmed as the cause and is not fixed. It matters only for archives far larger than a demo.
+Correction: the first version of this review quoted 8,529 ms for the full sync. That figure predates the SQLite archive. The number current at v0.10.0 was 5.5 s. The sync fix after this review found the main cause: the local NNTP server copied every article on every command. Sync now grows about in step with the article count.
 
 ## Adoption
 
