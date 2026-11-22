@@ -271,7 +271,7 @@ func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
 	})
 	static, _ := fs.Sub(files, "static")
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServer(http.FS(static))))
-	for route, file := range map[string]string{"/": "index.html", "/app": "app.html", "/phone": "phone.html", "/login": "login.html"} {
+	for route, file := range map[string]string{"/": "index.html", "/app": "app.html", "/phone": "phone.html", "/watch": "watch.html", "/login": "login.html"} {
 		mux.HandleFunc("GET "+route, func(rw http.ResponseWriter, r *http.Request) {
 			if r.URL.Path != route {
 				http.NotFound(rw, r)

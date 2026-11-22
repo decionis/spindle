@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -28,6 +29,50 @@ const (
 	// OwnerStoppedReason is the stop reason sent to viewers when the owner stops.
 	ownerStoppedReason = "The owner stopped sharing."
 )
+
+// stopReasons maps the wire values of POST /api/shares/{id}/stop to the text
+// viewers read. The client picks a key and never supplies text.
+var stopReasons = map[string]string{
+	"stopped":    ownerStoppedReason,
+	"exited":     "The command exited.",
+	"time_limit": "The 5-minute limit was reached.",
+	"lost":       "The connection to the gateway was lost.",
+	"behind":     "Sharing could not keep up.",
+}
+
+// parseStopReason reads the optional {"reason": key} body. An empty body means
+// "stopped". Anything else that is not exactly one known key is refused.
+func parseStopReason(rw http.ResponseWriter, r *http.Request) (string, bool) {
+	body, err := io.ReadAll(http.MaxBytesReader(rw, r.Body, 1024))
+	if err != nil {
+		reply(rw, 400, map[string]string{"error": "the stop request is too large or unreadable"})
+		return "", false
+	}
+	bad := func() (string, bool) {
+		reply(rw, 400, map[string]string{"error": "reason must be one of: stopped, exited, time_limit, lost, behind"})
+		return "", false
+	}
+	if len(bytes.TrimSpace(body)) == 0 {
+		return stopReasons["stopped"], true
+	}
+	var in map[string]json.RawMessage
+	if json.Unmarshal(body, &in) != nil || len(in) != 1 {
+		if len(in) == 0 && in != nil { // {}
+			return stopReasons["stopped"], true
+		}
+		return bad()
+	}
+	raw, has := in["reason"]
+	var key string
+	if !has || json.Unmarshal(raw, &key) != nil {
+		return bad()
+	}
+	text, known := stopReasons[key]
+	if !known {
+		return bad()
+	}
+	return text, true
+}
 
 type liveShare struct {
 	id      string
@@ -432,7 +477,11 @@ func shareRoutes(mux *http.ServeMux, g *guard) {
 		if s == nil {
 			return
 		}
-		s.hub.Stop(ownerStoppedReason)
+		reason, ok := parseStopReason(rw, r)
+		if !ok {
+			return
+		}
+		s.hub.Stop(reason)
 		reply(rw, 200, map[string]any{"id": s.id, "ended": true, "reason": s.hub.Reason()})
 	})
 

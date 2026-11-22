@@ -240,3 +240,14 @@ Same surface and setup, on branch `codex/kiro-t14`.
 | 19 | T14 | `spindle share`: prints one-use viewer links with a warning, then shares one command live using the same terminal code as `record` (factored, with `record.Config.NoRecording`). Output goes in order through a bounded queue. A full queue or a lost connection stops the share with a reason, with no silent drop and no duplicate. 21 cmd tests failed to build before the code. An end-to-end test under a real PTY has a viewer redeem the printed link and see `share-hello`. | `-race` on `cmd/spindle` and `internal/termshare`, share tests 3 runs, `go vet ./...`, `GOOS=windows go build ./...`, `go mod tidy -diff`. | `2050e5e` |
 
 Not run: the Windows test (built and vetted only). Viewers always see "The owner stopped sharing.", because `/stop` takes no reason.
+
+## Record: T14a and T15 (22 November 2026)
+
+Same surface and setup, on branch `codex/kiro-t15`. One session, two parts.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 20 | T14a | Viewers now see the real stop reason. `/stop` takes a fixed enum; unknown values are 400, and free text never reaches viewers. The PTY test failed first, with "The owner stopped sharing." in place of "The command exited." | `-race` on `internal/web` and `cmd/spindle`. | `34b09de` |
+| 20 | T15 | Public `/watch` page. It removes the code from the address bar before using it. Frames are drawn by a renderer shared with the recording player. One polite status line covers joined, skipped, ended and each refusal. 25 Playwright tests failed first, then passed. | Full browser suite 54 of 54. Live run: the address bar showed no code, the colours rendered, and stopping with `exited` showed "The command exited. This share has ended." | `34b09de` |
+
+Limits Kiro reported: the expired and too-many-attempts page messages are tested with injected replies, because the link lifetime has no test hook; the skipped notice is tested with a canned stream.
