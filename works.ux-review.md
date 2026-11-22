@@ -27,7 +27,7 @@ On point 2: TUI behaviour can be tested at model level in `internal/tui/*_test.g
 | UX07 | Show that a kept draft exists | P2 | S | done |
 | UX08 | Opening the chat box jumps to the latest message | P2 | S | done |
 | UX09 | Make key names and the help screen match | P3 | S | done |
-| UX10 | Tidy the Sources view and use one timezone | P3 | S | todo |
+| UX10 | Tidy the Sources view and use one timezone | P3 | S | done |
 | UX11 | Small visual fixes | P3 | S | todo |
 | UX12 | Command-line help and error polish | P3 | S | done |
 | UX13 | Live pane cuts the last line while blank rows remain | P2 | S | done |
@@ -149,11 +149,13 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 
 ## UX10 — Tidy the Sources view and use one timezone
 
-**Status:** todo · **Priority:** P3 · **Files:** `internal/tui/view.go` (and the archive formatter if needed)
+**Status:** done · **Priority:** P3 · **Files:** `internal/tui/view.go` (and the archive formatter if needed)
 
-- [ ] The Sources view starts with a clean heading (e.g. `ORIGINAL CONVERSATION · #build-room`) and no leftover `#build-room ---` (`view.go:463`).
-- [ ] Source timestamps use the same local `15:04` format as the live room. The UTC form stays only in the exported Markdown and the archive.
-- [ ] Test: render `s` on a saved decision; there is no `---` delimiter and the time matches the live row.
+- [x] The Sources view starts with a clean heading (e.g. `ORIGINAL CONVERSATION · #build-room`) and no leftover `#build-room ---` (`view.go:463`).
+- [x] Source timestamps use the same local `15:04` format as the live room. The UTC form stays only in the exported Markdown and the archive.
+- [x] Test: render `s` on a saved decision; there is no `---` delimiter and the time matches the live row.
+
+**Result:** Done by Kiro as K6 (session 35 in `docs/evidence/kiro-run.md`), reviewed by Claude Code with no defects found. `sourceRows` in the new `internal/tui/sources.go` shows "ORIGINAL CONVERSATION · #build-room", then each source as `author  15:04` in local time with the text wrapped below, as the live room does. It uses the article's structured `Sources` (full timestamps). For older body-only articles it parses `[HH:MM:SS UTC] author: text` and converts using the article's date; lines that don't parse are kept. The archive format and export are unchanged, and search highlighting still works.
 
 ## UX11 — Small visual fixes
 
