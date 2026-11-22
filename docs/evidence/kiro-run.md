@@ -213,3 +213,11 @@ One confusion during the review: the reviewer expected the recorded shell lines 
 Two release defects were found and fixed along the way, and neither came from a Kiro task:
 - The v0.5.0 Homebrew cask was invalid in Homebrew 7 (PR #33, fixed in v0.5.1).
 - The media worker pool freed its worker after returning a result (PR #32).
+
+## Record: T12 (22 November 2026)
+
+Same surface and setup, on branch `codex/kiro-t12`. Stage B started after the T11 gate passed.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 16 | T12 | Live share hub: one publisher, at most 5 viewers, 32-message queues, skip to the newest frame, at most 20 frames a second. Stop ends viewers within 1 s. The share stops itself at 5 minutes, when unrendered input is over 2 s old, or past 1 MiB unrendered. Tests were written first (build failure). Kiro's first "behind" measure missed work done inside `Frame()`; the real line-feed test caught it. | `-race` twice and `go vet ./...`. Review found that a stopped share's render goroutine can outlive Stop by seconds; added as a T13 requirement. | `4196ae8` |
