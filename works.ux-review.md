@@ -21,7 +21,7 @@ On point 2: TUI behaviour can be tested at model level in `internal/tui/*_test.g
 | UX01 | Sending while offline must not lock the draft | P1 | S | done |
 | UX02 | Store drafts in one place for every way of starting the UI | P1 | M | done |
 | UX03 | Don't count your own posts as unread | P1 | S | done |
-| UX04 | Live search with match count | P2 | M | todo |
+| UX04 | Live search with match count | P2 | M | done |
 | UX05 | Add the standard terminal editing keys | P2 | S | done |
 | UX06 | Clear stale and contradictory status messages | P1 | S | done |
 | UX07 | Show that a kept draft exists | P2 | S | todo |
@@ -72,16 +72,18 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 
 ## UX04 — Live search with match count
 
-**Status:** todo · **Priority:** P2 · **Files:** `internal/tui/editor.go`, `internal/tui/view.go`, `internal/tui/tui.go`
+**Status:** done · **Priority:** P2 · **Files:** `internal/tui/editor.go`, `internal/tui/view.go`, `internal/tui/tui.go`
 
-- [ ] The decisions pane filters on every keystroke. Enter only closes the search box and keeps the filter.
-- [ ] Esc in the search box puts back the filter that was active before the box opened. Esc in the normal view clears the filter, as today.
-- [ ] Reopening `/` shows the current query selected or easy to replace: the first typed letter replaces it, or Ctrl+U clears it (see UX05).
-- [ ] The search box label drops `DRAFT`; it reads `Search decisions`.
-- [ ] While filtered, the pane header shows `Search: canary · 1 of 3`.
-- [ ] The matching text in the title and body is highlighted (skipped under `NO_COLOR`; use the ASCII fallback marker).
-- [ ] The two footer lines in search mode no longer repeat each other.
-- [ ] Tests: the filter updates on each key; Esc puts back the previous filter; the count is shown.
+- [x] The decisions pane filters on every keystroke. Enter only closes the search box and keeps the filter.
+- [x] Esc in the search box puts back the filter that was active before the box opened. Esc in the normal view clears the filter, as today.
+- [x] Reopening `/` shows the current query selected or easy to replace: the first typed letter replaces it, or Ctrl+U clears it (see UX05).
+- [x] The search box label drops `DRAFT`; it reads `Search decisions`.
+- [x] While filtered, the pane header shows `Search: canary · 1 of 3`.
+- [x] The matching text in the title and body is highlighted (skipped under `NO_COLOR`; use the ASCII fallback marker).
+- [x] The two footer lines in search mode no longer repeat each other.
+- [x] Tests: the filter updates on each key; Esc puts back the previous filter; the count is shown.
+
+**Result:** Done by Kiro as K2 (session 28 in `docs/evidence/kiro-run.md`), reviewed by Claude Code. The list filters on every key and paste. Enter keeps the filter, Esc in the box restores the previous filter, and Ctrl+U clears a reopened query. The label is `Search decisions`, the header reads `Search: <query> · n of total`, and the footer lines no longer repeat. Matches are bold in the living colour, or shown as `[match]` under `NO_COLOR` or ASCII mode. Fixed in review: colour was applied before wrapping, leaving escape residue in every decision title in colour mode; `TestColourHighlightLeavesNoEscapeResidue` guards it. Known limits: a match split across a line break is not coloured, and in the title, which is already in the living colour, a match differs only by bold.
 
 ## UX05 — Add the standard terminal editing keys
 
@@ -182,5 +184,6 @@ Once all P1 and P2 items are done, run these and tick each one:
 | --- | --- | --- | --- |
 | 2026-11-22 | all | Tracker created from brief.ux-review.md | — |
 | 2026-11-22 | all | Kiro spec `.kiro/specs/terminal-ux` added; P2/P3 queued as K1–K8 after P1 | Claude Code |
+| 2026-11-22 | UX04 | K2 by Kiro (session 28), reviewed; colour-mode escape residue fixed in review. Branch `kiro/ux-k2-live-search` | Kiro, Claude Code |
 | 2026-11-22 | UX05 | K1 by Kiro (session 27), reviewed; Alt+B/F added in review. Branch `kiro/ux-k1-editing-keys` | Kiro, Claude Code |
 | 2026-11-22 | UX01 UX02 UX03 UX06 | Done on `ux-review`. `go vet ./...`, `go test ./...`, `-race` on `internal/tui` and `cmd/spindle`, and `scripts/test-terminal.py` all pass; PTY checks are recorded under each result | Claude Code |

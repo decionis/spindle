@@ -27,7 +27,7 @@ Command to run each task: `kiro-cli chat --v3 --no-interactive --trust-tools=fs_
   - None of them change a frozen draft.
 
   Update the help screen and the README.
-- [ ] K2 U04 live search. Failing tests:
+- [x] K2 U04 live search. Done in session 28; colour-mode escape residue fixed in review. Failing tests:
   - Typing `can` after `/` filters before Enter is pressed.
   - Esc restores the filter that was active before `/`.
   - Reopening `/`, typing one letter, then Ctrl+U clears the old query (uses K1).
