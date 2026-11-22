@@ -286,3 +286,12 @@ Same surface and setup, on branch `codex/kiro-clear-use`, from `docs/product-rev
 | 23 | C2 | `spindle tui` that has never reached a gateway and has no cache says "No Spindle gateway at URL yet. Start one with `spindle demo` in another terminal. Retrying." The test failed first with the old offline text. | Ran `spindle tui --url http://127.0.0.1:7999` in a PTY: the new text showed. | `4f61347` |
 | 23 | C3 | `spindle tui` and `spindle demo --tui` without a terminal print a plain message and exit 1. The first failing run was a build failure, not a behaviour failure. | Ran both with stdin from `/dev/null`: message shown, exit 1. | `4f61347` |
 | 23 | C4 | `--help` lists `demo --open`, `version`, and also `recover`, which Kiro found missing. A new test reads the dispatcher and failed first on all three. | Fixed the help column alignment in review. `go vet ./...`, `go mod tidy -diff`, `-race` on `cmd/...` and `internal/tui/...`, `scripts/test-terminal.py` PASS. | `4f61347` |
+
+## Record: developer study samples (22 November 2026)
+
+Same surface and setup, on branch `codex/kiro-study-chats`, from the setup table of `docs/developer-study-plan.md`. Two sessions.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 24 | Study samples | `spindle demo --sample retry\|cache`. Each sample has 66 fictional messages, 5 speakers, and 4 history decisions saved through `Workspace.Resurrect` with their sources. Each sample gets its own data folder and is seeded once. The plain transcripts in `docs/study/` are generated from the same tables, and a test checks they match. There is also an observer answer key. The tests failed first to build (undefined names), which is not a behaviour failure. | `go vet ./...`, `-race` on `cmd`, `lab` and `workspace`, `go test ./...`. A 120×36 PTY capture found a defect: the decisions pane opened on the task-1 answer. | `4a86528` |
+| 25 | Order fix | Cause: all four decisions were saved in the same second, so their order came from random IDs. Each save now waits for the next second. The target is always second in the list. The new test failed in 4 of 4 runs before the fix. First-time seeding now takes about 3 s instead of 1 s. | PTY captures of both samples, retry twice: a distractor opens first each time. | `4a86528` |

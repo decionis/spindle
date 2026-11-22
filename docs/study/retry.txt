@@ -1,0 +1,66 @@
+[2026-11-16 09:05] tamsin: Two of us started a deploy to staging at the same time this morning and the second run overwrote the first.
+[2026-11-16 09:06] haze: Ouch. Also, is the kitchen coffee machine fixed yet or are we still on the tea?
+[2026-11-16 09:08] orrin: We only have one global deploy lock. It was released when the first job timed out, but that job was still running.
+[2026-11-16 09:11] quill: Proposal: one lock per environment, so staging never blocks production, and only the job that took the lock can release it.
+[2026-11-16 09:13] tamsin: Per environment works for me. A global lock would also hold a production hotfix behind a staging run.
+[2026-11-16 09:14] brindle: Agreed. If a job expires we revoke its lock on purpose and write a log line saying so.
+[2026-11-17 09:40] haze: Should a deploy job that runs over its time limit be cancelled or marked failed?
+[2026-11-17 09:42] tamsin: Cancel sounds cleaner, but cancelling mid-deploy can leave a half-applied release with no error to show for it.
+[2026-11-17 09:44] orrin: So mark it failed, let the process stop by itself, and show the partial state on the job page.
+[2026-11-17 09:45] brindle: Does anyone know why the wiki search is so slow today? It took a full minute for me.
+[2026-11-17 09:47] quill: Limit: 15 minutes. Our slowest healthy deploy takes 9, so 15 leaves room without hiding a hang.
+[2026-11-17 09:48] haze: OK. Fifteen minutes, then failed, not cancelled. I'll note the 9 minute number as the reason.
+[2026-11-18 10:20] orrin: Last night's deploy to the billing worker went out twice. The ack timed out and the job retried.
+[2026-11-18 10:22] brindle: That was my retry. It minted a new job key, so the runner treated the second run as a new deploy.
+[2026-11-18 10:24] quill: Then the key is the problem. If every retry reuses the original idempotency key, the runner can see the first deploy went out and skip it.
+[2026-11-18 10:25] haze: Lunch at 12:30? The new noodle place opened on the corner.
+[2026-11-18 10:27] tamsin: Yes to the same key. And how many retries? Unlimited retries would hide a real outage behind quiet re-deploys.
+[2026-11-18 10:29] quill: Three attempts in total, with exponential backoff, then fail and page. After three, a person should look, not another loop.
+[2026-11-18 10:30] orrin: Agreed: original key on every retry, stop at three attempts. A fourth try has never fixed anything we have seen.
+[2026-11-18 10:31] brindle: Writing it down. I'll save the reasons so the next on-call does not repeat this.
+[2026-11-19 14:02] brindle: The runner disk is at 85 percent. Deploy logs from March are still there.
+[2026-11-19 14:04] orrin: We could copy them to the long-term store, but that store is shared and logs may name environments we would rather keep local.
+[2026-11-19 14:05] tamsin: Anyone going to the meetup on Thursday? I can drive.
+[2026-11-19 14:07] haze: Keep deploy logs on the runner for 30 days and then delete them. Nobody has opened a log older than three weeks.
+[2026-11-19 14:08] quill: Agreed, 30 days, local only. If an audit needs more, the job summary stays in the archive.
+[2026-11-19 14:10] brindle: I'll set up the cleanup job tonight and write down why we are not sending them to the shared store.
+[2026-11-20 10:01] haze: Morning all. Did anyone watch the release call yesterday? I fell asleep around minute twenty.
+[2026-11-20 10:02] orrin: I watched it. Mostly slides about the quarterly roadmap. Nothing for us.
+[2026-11-20 10:03] tamsin: Good. The runner upgrade is on the board for Friday, by the way.
+[2026-11-20 10:05] quill: Friday is fine with me. I'll be on the late shift though.
+[2026-11-20 10:06] brindle: Late shift means free pastries from the bakery cart, right?
+[2026-11-20 10:07] haze: They stopped doing that in October. I'm still in mourning.
+[2026-11-20 10:09] orrin: Back to work: the billing worker deploy yesterday. The retry kept the key, and it worked, mostly.
+[2026-11-20 10:10] orrin: Except one case. The first attempt did finish, the ack got lost, and the retry found the release already in place.
+[2026-11-20 10:11] tamsin: What did the retry do?
+[2026-11-20 10:12] orrin: It said conflict and failed. So the job showed red even though the deploy was fine.
+[2026-11-20 10:13] quill: That is wrong. The job's goal is that the release is live, and it is.
+[2026-11-20 10:15] brindle: Agree. When the key matches a completed release, the retry should report success and not run again.
+[2026-11-20 10:16] haze: Success with a label though. Something like already applied, so nobody thinks the retry did the work.
+[2026-11-20 10:17] tamsin: Why not just run it again? The runner skips unchanged steps.
+[2026-11-20 10:18] quill: Because skipping steps is still touching production. A second run can restart a service for no reason, and we have seen it do that.
+[2026-11-20 10:20] orrin: And a red job pages someone for a deploy that is healthy. That is the bigger cost.
+[2026-11-20 10:21] tamsin: OK, convinced. No second run.
+[2026-11-20 10:22] haze: Do we log it somewhere? I don't want these to vanish into plain green.
+[2026-11-20 10:23] brindle: Yes, a line in the job log with the original key and the time of the first deploy.
+[2026-11-20 10:24] orrin: So: the retry finds its key already done, does not deploy, reports success marked already applied, and logs the original key and time. Anyone object?
+[2026-11-20 10:25] quill: No objection from me.
+[2026-11-20 10:26] tamsin: None here. Thanks for writing it up, orrin.
+[2026-11-20 10:28] haze: Unrelated: who owns the build badge? It still shows green on the wrong branch.
+[2026-11-20 10:29] brindle: The status page caches it for ten minutes. I'll look.
+[2026-11-20 10:31] quill: Thanks. Also the docs site is down for me, or is it just my VPN?
+[2026-11-20 10:32] orrin: Works for me.
+[2026-11-20 10:33] quill: Must be the VPN then. Restarting it.
+[2026-11-20 10:36] tamsin: Reminder that the retro is moved to 15:00 tomorrow because of the offsite.
+[2026-11-20 10:37] haze: Which offsite? I never get these invitations.
+[2026-11-20 10:38] tamsin: The one at the lake house. Check your calendar, it was sent last week.
+[2026-11-20 10:40] brindle: I'm bringing the board games. Last time we lost the dice.
+[2026-11-20 10:41] haze: Please bring spare dice.
+[2026-11-20 10:43] orrin: Does anyone have the runner upgrade checklist? I only found an old copy.
+[2026-11-20 10:44] quill: It is in the wiki under Runner, third page. The old copy has the wrong package version.
+[2026-11-20 10:46] orrin: Found it, thanks.
+[2026-11-20 10:48] brindle: Lunch plans? I'm thinking of the soup place.
+[2026-11-20 10:49] haze: The soup place has a line out the door at noon. Go at 11:45.
+[2026-11-20 10:50] tamsin: I'm in at 11:45.
+[2026-11-20 10:51] brindle: Deal. Table for three then.
+[2026-11-20 10:52] orrin: Save me a seat, I'll bring the checklist.

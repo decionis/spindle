@@ -26,14 +26,35 @@ The study does not show that Spindle is faster in general. With 3 to 5 people it
 |---|---|---|
 | Release under test: v0.10.1, or the latest release on the day | Owner | Ready |
 | A clean machine or a new user account, with no Spindle data folder | Owner | Per session |
-| **Two comparable discussions** of about 40 messages each, with a decision and its reasons buried among other talk. One reuses the deploy-retry topic; the other uses a new topic, for example cache expiry. Both must be fictional. | Agent or Kiro (code) | **To build.** The demo seeds only 5 messages, which makes the search trivial. |
-| A way to load each discussion into the demo, for example `spindle demo --sample retry` and `--sample cache` | Agent or Kiro (code) | **To build** |
+| **Two comparable discussions** of about 40 messages each, with a decision and its reasons buried among other talk. One reuses the deploy-retry topic; the other uses a new topic, for example cache expiry. Both must be fictional. | Agent or Kiro (code) | **Built.** Discussion A (`retry`) and B (`cache`), 66 messages each: 26 of history with 4 saved decisions, 40 of live chat. The plain demo still seeds only 5 messages. |
+| A way to load each discussion into the demo, for example `spindle demo --sample retry` and `--sample cache` | Agent or Kiro (code) | **Built.** `spindle demo --sample retry\|cache`; see the commands below. |
 | Each discussion as a plain transcript (`.txt`) for the transcript condition | Agent or Kiro | **To build** |
 | A Telegram test account and a phone, for the optional task | Owner | Owner has Telegram Desktop; phone not yet used |
 | A timer and this sheet, for the observer | Owner | Ready |
 | Screen recording, only if the person agrees | Owner | Optional |
 
 Do a dry run with one person who is not counted before the first real session.
+
+### Study materials and commands
+
+Both discussions are fictional and labeled as sample data in the product. Each has 5 speakers, 4 history decisions saved on earlier days (3 to 8 source messages each) and a live chat of 40 messages in which a new decision forms. The task 1 target is the third history decision in both. Decisions are saved at least one second apart so they list newest first in reverse saving order, which puts the target second in the list in both the TUI and the browser. The live decision is for tasks 2 and 3. It is not saved in advance.
+
+| Discussion | Topic wording for task 1 | Task 1 target | Task 2 and 3 decision |
+|---|---|---|---|
+| A, `retry` | "retrying failed deploy jobs" | Why retries keep the original idempotency key and stop at three attempts | What to do when a retried job finds the deploy already done |
+| B, `cache` | "how long prices stay in the cache" | Why the price cache expires after 5 minutes and is not invalidated on write | How to warm the cache after a deploy |
+
+Commands for each condition. Use a clean data folder per person. Each sample has its own default folder (`demo-sample-retry`, `demo-sample-cache`), so it never touches a normal `spindle demo` folder.
+
+| Condition | Command or file |
+|---|---|
+| Spindle with discussion A | `spindle demo --tui --sample retry` (browser: `spindle demo --open --sample retry`) |
+| Spindle with discussion B | `spindle demo --tui --sample cache` |
+| Transcript of A | Open `docs/study/retry.txt` in any text editor or pager (`less docs/study/retry.txt`) |
+| Transcript of B | Open `docs/study/cache.txt` |
+| Fresh folder for the next person | Add `--data <new empty folder>`, for example `spindle demo --tui --sample retry --data /tmp/p3-retry`. There is no reset option; starting again with the same folder reuses the saved sample and does not seed twice. |
+
+Transcripts hold every message of the discussion, history and live chat, one line each as `[YYYY-MM-DD HH:MM] nick: text` (UTC), with no marking of decisions. They are generated from the same table as the seed (`internal/lab/sample_retry.go`, `sample_cache.go`), and a test fails if they differ. The observer key is `docs/study/answer-key.md`: the task 1 wording, the correct decision and reasons, and the live decision with its source messages. **Do not show the key to participants.** In Spindle the chat also shows a "you: Saved decision: ..." line after each history day, which the transcript does not have.
 
 ## Session (about 45 minutes)
 
