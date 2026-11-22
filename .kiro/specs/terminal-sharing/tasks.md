@@ -31,9 +31,11 @@ Kiro CLI command used so far: `kiro-cli chat --v3 --no-interactive --trust-tools
 
 ## Stage B (only after T11)
 
-- [ ] T12 `hub` with a bounded queue per viewer, skip-to-latest, and Stop within 1 s (S13, S16).
+- [x] T12 `hub` with a bounded queue per viewer, skip-to-latest, and Stop within 1 s (S13, S16).
   - Acceptance: a live share whose rendering falls behind the incoming stream by more than 2 s is stopped, in a bounded worker with a deadline. The reason is shown to the owner and to the viewers. Test: a fast stream of line feeds stops the share with that reason, and a normal stream does not.
+  - Result: `internal/termshare/hub` (`New`, `Write`, `Resize`, `Join`, `Stop`, `Wait`; `Viewer` has only `Messages` and `Leave`). 15 tests under `-race` pass in 6 to 9 s: 5 viewers and a refused sixth, Stop within 1 s, stalled viewer (skipped then current frame), at most 20 frames per second, 5-minute limit, 2 s render deadline (fake clock, stuck screen and real line feeds at 300x100), 1 MiB input bound, allowlist on every frame, no goroutine leak. Known limit: a render call cannot be interrupted, so the worker exits only after the screen call in progress returns (up to seconds for line feeds); viewers are told at 2 s regardless. No routes or CLI yet (T13 to T15).
 - [ ] T13 Share routes and one-use viewer links, reusing the device-link code in `internal/access`: 5 viewers, 30-minute expiry, refusal reasons (S14, S18).
+  - Carry-over from the T12 review: a share stopped for falling behind ends its viewers at about 2 s, but its render goroutine can run on for seconds until the current emulator call returns. "One share at a time" must count a share as active until `Share.Wait()` returns, so a new share cannot start a second heavy render. Add a test.
 - [ ] T14 Publisher CLI `spindle share` with audience count, elapsed time and Stop (S13).
 - [ ] T15 Viewer page and reconnect labelled "joined at mm:ss" (S15, S17).
 - [ ] T16 Judge-stack smoke step for one share with two viewers in CI (S13-S18).
