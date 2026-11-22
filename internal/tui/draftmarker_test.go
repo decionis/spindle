@@ -94,7 +94,7 @@ func TestNarrowHeaderListsDrafts(t *testing.T) {
 	m = typeText(press(m, "r"), "t")
 	m, _ = key(m, tea.KeyEscape, "")
 	v := viewText(m)
-	if !strings.Contains(v, "View: [LIVE]  Decisions · ✎ chat, decision") || !strings.Contains(v, "Tab switches pane") {
+	if !strings.Contains(v, "View: [LIVE]  Decisions · ✎ chat, decision") || !strings.Contains(v, "Tab or d switches pane") {
 		t.Fatalf("header does not list drafts:\n%s", v)
 	}
 	if strings.Contains(v, "DRAFTS") {

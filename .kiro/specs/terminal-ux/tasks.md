@@ -42,7 +42,7 @@ Command to run each task: `kiro-cli chat --v3 --no-interactive --trust-tools=fs_
 
 ## P3
 
-- [ ] K5 U09 key names and help.
+- [x] K5 U09 key names and help. Done in session 32. Owner decisions: r is "resurrect" ("Enter saves the decision" names the last step); q stays as quit and is documented.
   - Choose "save decision" or "resurrect" and apply it everywhere. Record the choice in works.ux-review.md.
   - Decide what to do about `q` and record it.
   - Failing tests:

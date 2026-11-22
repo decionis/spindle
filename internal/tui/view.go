@@ -112,7 +112,7 @@ func (m model) headerRows() []string {
 		if m.unread > 0 {
 			switcher += fmt.Sprintf(" · %d unread", m.unread)
 		}
-		const hint = "  | Tab switches pane"
+		const hint = "  | Tab or d switches pane"
 		switcher += m.headerDrafts(max(0, width-lipgloss.Width(switcher)-len(hint)))
 		rows = append(rows, switcher+hint)
 	}
@@ -127,7 +127,7 @@ func (m model) footerRows() []string {
 	}
 	nav := fmt.Sprintf("%d selected | j/k move · Space select · Tab pane · c chat · r resurrect", selected)
 	if m.wide() {
-		nav += " · a reply · h handoff · / search"
+		nav += " · a reply · h handoff · / search · d decisions"
 	}
 	if m.mode != "" {
 		nav = "Draft on this device · PgUp/PgDn scroll context · ? help after closing"
@@ -166,11 +166,11 @@ func (m model) footerRows() []string {
 			notice += " Your draft stays visible and unchanged."
 		}
 	}
-	if notice == "Space selects context · ? all keys · Ctrl+C exits" {
+	if notice == "Space selects context · ? all keys · q or Ctrl+C exits" {
 		if m.mode != "" {
 			notice = "Typing mode · Ordinary letters enter text · Ctrl+C exits"
 		} else if !m.wide() {
-			notice = "a reply · h handoff · / search · ? all keys · Ctrl+C exits"
+			notice = "a reply · h handoff · / search · d decisions · ? all keys · q or Ctrl+C exits"
 		}
 	}
 	lines := strings.Split(wrap(notice, width), "\n")
@@ -237,7 +237,7 @@ func (m model) editorRows() []string {
 		hint = "Enter continues · Tab changes field · Esc keeps · Ctrl+X discards"
 	}
 	if m.mode == "summary" {
-		hint = "Enter saves · Tab changes field · Ctrl+J newline · Esc keeps"
+		hint = "Enter saves the decision · Tab changes field · Ctrl+J newline · Esc keeps"
 	}
 	if m.mode == "search" {
 		hint = "Enter keeps the filter · Esc restores the previous one"
@@ -597,6 +597,66 @@ func (m model) memory(width, height int) string {
 	return strings.Join(heading, "\n")
 }
 
+// helpRow is one line of the keyboard guide. A row with no keys is a heading
+// or a blank line, and prints its action as is.
+type helpRow struct{ keys, action string }
+
+var helpRows = []helpRow{
+	{"j / k, arrows", "Move between messages or decisions"},
+	{"Home / End", "First message / latest messages"},
+	{"Space", "Select up to 12 sources"},
+	{"Tab", "Switch live / decisions"},
+	{"d", "Go to the decisions pane"},
+	{"PgUp / PgDn", "Scroll the focused pane"},
+	{"c", "Write a chat message"},
+	{"r", "Resurrect selected messages into a decision"},
+	{"a", "Reply to the selected decision"},
+	{"/", "Search titles, text and replies"},
+	{"s / e", "Read sources / export Markdown"},
+	{"m", "Inspect images, play terminal recordings"},
+	{"Enter / o", "In attachments: preview or play / save original"},
+	{"h", "Review and create a phone handoff"},
+	{"p / x", "In a handoff link: simulator reply / end it"},
+	{"D", "Remove a decision from this workspace (asks first)"},
+	{"Esc", "Clear selection or keep an open draft"},
+	{"?", "Open this guide; ?, q or Esc closes it"},
+	{"q / Ctrl+C", "Exit; drafts stay on this device"},
+	{"", ""},
+	{"", "While typing:"},
+	{"Arrows, Home / End", "Edit at the cursor"},
+	{"Enter", "Submit the current field"},
+	{"Backspace / Delete", "Delete before / after the cursor"},
+	{"Ctrl+A / Ctrl+E", "Start / end of the line"},
+	{"Ctrl+Home/End", "Start / end of the draft"},
+	{"Alt+Left/Right", "Move one word (Ctrl+Left/Right, Alt+B/F too)"},
+	{"Ctrl+W", "Delete the previous word (Alt+Backspace too)"},
+	{"Ctrl+U", "Delete to the start of the line"},
+	{"Shift+Enter", "Newline (when supported)"},
+	{"Ctrl+J", "Newline in every terminal"},
+	{"Tab", "Switch decision title / body"},
+	{"Ctrl+O", "Attach an image to a decision or reply"},
+	{"Ctrl+R", "Attach a terminal recording (plays privately first)"},
+	{"Ctrl+K", "Remove the last attachment, not text"},
+	{"Ctrl+X", "Discard the current draft"},
+}
+
+// helpLines pads every key column to the widest key so descriptions line up.
+func helpLines(url string) []string {
+	widest := 0
+	for _, row := range helpRows {
+		widest = max(widest, lipgloss.Width(row.keys))
+	}
+	lines := make([]string, 0, len(helpRows)+2)
+	for _, row := range helpRows {
+		if row.keys == "" {
+			lines = append(lines, row.action)
+			continue
+		}
+		lines = append(lines, row.keys+strings.Repeat(" ", widest-lipgloss.Width(row.keys))+"  "+row.action)
+	}
+	return append(lines, "", "Browser workspace: "+url+"/app")
+}
+
 func (m model) overlayContent(width, height int) string {
 	if m.overlay == "media" {
 		return m.mediaView(width, height)
@@ -641,7 +701,7 @@ func (m model) overlayContent(width, height int) string {
 		}
 	case "help":
 		title = "KEYBOARD GUIDE"
-		lines = []string{"j/k or arrows     Move between messages or decisions", "Space             Select up to 12 sources", "Tab               Switch live / decisions", "Home / End        First message / latest messages", "PgUp / PgDn       Scroll the focused pane", "c / r / a         Chat / save decision / reply", "/                 Search titles, text and replies", "s / e             Read sources / export Markdown", "m                 Inspect images, play terminal recordings", "h                 Review and create a phone handoff", "D                 Remove a decision from this workspace", "Esc               Clear selection or keep an open draft", "Ctrl+C            Exit; drafts stay on this device", "", "While typing:", "Arrows/Home/End    Edit at the cursor", "Ctrl+A / Ctrl+E   Start / end of the line", "Alt+Left/Right    Move one word (also Ctrl+Left/Right, Alt+B/F)", "Ctrl+W            Delete the previous word (Alt+Backspace too)", "Ctrl+U            Delete to the start of the line", "Shift+Enter       Newline (when supported)", "Ctrl+J            Newline in every terminal", "Tab               Switch decision title / body", "Ctrl+O            Attach an image to a decision or reply", "Ctrl+R            Attach a terminal recording (plays privately first)", "Ctrl+K            Remove the last attachment, not text", "Ctrl+X            Discard the current draft", "", "Browser workspace: " + m.url + "/app"}
+		lines = helpLines(m.url)
 	}
 	flat := strings.Split(wrap(strings.Join(lines, "\n"), inner), "\n")
 	return strings.Join(append([]string{tone(title, living), ""}, pageRows(flat, m.overlayOffset, height-6)...), "\n")
