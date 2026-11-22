@@ -95,6 +95,77 @@ func runRemote(t *testing.T, operation string) (string, error) {
 	return string(out), err
 }
 
+func TestFirstSetupPublicIPAndCertificate(t *testing.T) {
+	for _, tc := range []struct {
+		name, publicIP, metadataIP, dnsIP, email, failure string
+		success                                           bool
+	}{
+		{"control plane IP without email", "203.0.113.10", "", "203.0.113.10", "", "", true},
+		{"metadata IP with email", "", "203.0.113.10", "203.0.113.10", "owner@example.test", "", true},
+		{"missing public IP", "", "", "203.0.113.10", "", "", false},
+		{"DNS mismatch", "203.0.113.10", "", "203.0.113.11", "", "", false},
+		{"certificate failure", "203.0.113.10", "", "203.0.113.10", "", "certbot", false},
+		{"secret setup failure", "203.0.113.10", "", "203.0.113.10", "", "setup", false},
+		{"renewal timer failure", "203.0.113.10", "", "203.0.113.10", "", "systemctl", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := shellFixture(t)
+			t.Setenv("SPINDLE_REPO_DIR", root)
+			t.Setenv("SPINDLE_PROVISIONED_FILE", filepath.Join(root, "provisioned"))
+			t.Setenv("SPINDLE_PUBLIC_IP", tc.publicIP)
+			t.Setenv("MOCK_METADATA_IP", tc.metadataIP)
+			t.Setenv("MOCK_DNS_IP", tc.dnsIP)
+			t.Setenv("MOCK_SETUP_LOG", filepath.Join(root, "setup.log"))
+			t.Setenv("MOCK_FAIL", tc.failure)
+			writeFile(t, filepath.Join(root, "provisioned"), "", 0600)
+			writeFile(t, filepath.Join(root, "setup.log"), "", 0600)
+			writeFile(t, filepath.Join(root, "bin/curl"), "#!/bin/sh\nprintf '%s' \"$MOCK_METADATA_IP\"\n", 0755)
+			writeFile(t, filepath.Join(root, "bin/getent"), "#!/bin/sh\nprintf '%s STREAM example.test\\n' \"$MOCK_DNS_IP\"\n", 0755)
+			for _, operation := range []string{"certbot", "systemctl", "setup"} {
+				name := filepath.Join(root, "bin", operation)
+				if operation == "setup" {
+					name = filepath.Join(root, "deploy/judge/setup.sh")
+				}
+				writeFile(t, name, "#!/bin/sh\noperation="+operation+`
+printf '%s %s\n' "$operation" "$*" >> "$MOCK_SETUP_LOG"
+if [ "$operation" = "$MOCK_FAIL" ]; then
+  echo 'private-command-output-must-not-leak'
+  exit 23
+fi
+`, 0755)
+			}
+			args := []string{"remote.sh", "first-setup", "example.test"}
+			if tc.email != "" {
+				args = append(args, tc.email)
+			}
+			out, err := exec.Command("sh", args...).CombinedOutput()
+			if (err == nil) != tc.success || strings.Contains(string(out), "FIRST_SETUP_OK") != tc.success {
+				t.Fatalf("first setup success should be %v: %v\n%s", tc.success, err, out)
+			}
+			if strings.Contains(string(out), "private-command-output-must-not-leak") {
+				t.Fatalf("private setup output leaked: %s", out)
+			}
+			calls := readFile(t, filepath.Join(root, "setup.log"))
+			if tc.name == "missing public IP" || tc.name == "DNS mismatch" {
+				if calls != "" {
+					t.Fatalf("issued a certificate before validating the public IP: %s", calls)
+				}
+			}
+			if tc.success {
+				contact := "--register-unsafely-without-email"
+				if tc.email != "" {
+					contact = "--email " + tc.email
+				}
+				for _, want := range []string{contact, "--no-directory-hooks", "setup example.test /etc/letsencrypt/live/example.test", "systemctl enable --now certbot.timer"} {
+					if !strings.Contains(calls, want) {
+						t.Fatalf("missing %q in successful setup: %s", want, calls)
+					}
+				}
+			}
+		})
+	}
+}
+
 func TestFirstMigrationWithoutSavedImageTag(t *testing.T) {
 	root := vmFixture(t)
 	envFile := filepath.Join(root, "deploy/judge/.env")

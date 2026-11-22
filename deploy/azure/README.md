@@ -72,15 +72,16 @@ You need: `az` logged in (`az login`) with rights to create app registrations an
    - If `decionis.com` is an Azure DNS zone in `decionis-rg`, set `AZURE_DNS_ZONE_NAME=decionis.com` and re-run `infra`. It creates the A record `spindle`.
    - Otherwise add an **A** record at your DNS provider: `spindle` → `<public IP>`, TTL 300. Check with `dig +short spindle.decionis.com`.
 
-6. **Certificate and secrets on the VM.** cloud-init takes a few minutes after the first boot (progress: `/var/log/spindle-provision.log`). Once DNS points at the IP, run this from your own `az` session. Use a real address for Let's Encrypt expiry notices.
+6. **Certificate and secrets on the VM.** cloud-init takes a few minutes after the first boot (progress: `/var/log/spindle-provision.log`). Once DNS points at the IP, run this from your own `az` session. Read the expected public IP from Azure's public-IP resource: guest metadata can return an empty public IP even when the NIC has one.
 
    ```sh
+   public_ip=$(az network public-ip show -g decionis-rg -n spindle-ip --query ipAddress -o tsv)
    az vm run-command invoke -g decionis-rg -n spindle-vm --command-id RunShellScript \
-     --scripts "cd /opt/spindle && sh deploy/azure/remote.sh first-setup spindle.decionis.com you@example.com" \
+     --scripts "cd /opt/spindle && SPINDLE_PUBLIC_IP=$public_ip sh deploy/azure/remote.sh first-setup spindle.decionis.com" \
      --query 'value[0].message' -o tsv
    ```
 
-   `first-setup` checks that DNS matches the VM, runs `certbot certonly --standalone`, then runs `deploy/judge/setup.sh spindle.decionis.com /etc/letsencrypt/live/spindle.decionis.com`. That creates `.env` (owner token and NNTP password, generated on the VM) and the internal CA. It prints `FIRST_SETUP_OK`.
+   `first-setup` checks that DNS matches the VM, runs `certbot certonly --standalone`, then runs `deploy/judge/setup.sh spindle.decionis.com /etc/letsencrypt/live/spindle.decionis.com`. That creates `.env` (owner token and NNTP password, generated on the VM) and the internal CA. It enables `certbot.timer` and prints `FIRST_SETUP_OK`. Email is optional; append one after the hostname to pass it to Certbot. Let's Encrypt [no longer retains account email addresses or sends expiry notices](https://letsencrypt.org/2025/06/26/expiration-notification-service-has-ended/). Initial issuance skips the renewal hook until the certificate copies and `.env` exist; scheduled renewals use the installed hook normally.
 
 7. **Deploy.** Re-run the failed `Deploy` workflow or use **Run workflow** from `master`. `run-migrations` then `deploy-cloud` run. `smoke.sh` must exit successfully and print `PASS`, and the VM must report `DEPLOY_OK` for the requested commit.
 
