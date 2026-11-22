@@ -35,7 +35,7 @@ func TestHelpListsEveryCommand(t *testing.T) {
 	}
 	// Commands are the quoted names in `case` lines of run's dispatcher.
 	start := strings.Index(string(src), "switch args[0] {")
-	end := strings.Index(string(src), "\nfunc usage()")
+	end := strings.Index(string(src), "\nfunc usage(")
 	if start < 0 || end < start {
 		t.Fatal("cannot find the dispatcher")
 	}
@@ -69,17 +69,9 @@ func TestHelpListsEveryCommand(t *testing.T) {
 
 func captureUsage(t *testing.T) string {
 	t.Helper()
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	old := os.Stdout
-	os.Stdout = w
-	usage()
-	os.Stdout = old
-	w.Close()
-	b, _ := io.ReadAll(r)
-	return string(b)
+	var b strings.Builder
+	usage(&b)
+	return b.String()
 }
 
 func TestMigrateCommandUpgradesLegacyDatabaseAndExits(t *testing.T) {
@@ -126,5 +118,127 @@ func TestMigrateCommandWithoutDatabaseCreatesNothing(t *testing.T) {
 	}
 	if err := run([]string{"migrate"}); err == nil {
 		t.Fatal("--data is required")
+	}
+}
+
+// runCLI runs exitCode and returns what it wrote. The flag package writes its
+// own messages to os.Stderr, so that is captured too and returned as flagOut.
+func runCLI(t *testing.T, args ...string) (code int, stdout, stderr, flagOut string) {
+	t.Helper()
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := os.Stderr
+	os.Stderr = w
+	var out, errb strings.Builder
+	func() {
+		defer func() { os.Stderr = old }()
+		code = exitCode(args, &out, &errb)
+	}()
+	w.Close()
+	b, _ := io.ReadAll(r)
+	return code, out.String(), errb.String(), string(b)
+}
+
+func TestSubcommandHelpExitsZeroWithoutErrorLine(t *testing.T) {
+	for _, args := range [][]string{
+		{"demo", "--help"}, {"demo", "-h"}, {"tui", "--help"}, {"recover", "--help"},
+		{"serve", "--help"}, {"snapshot", "--help"}, {"ascii", "--help"}, {"migrate", "--help"},
+		{"play", "--help"}, {"record", "--help"}, {"share", "--help"},
+	} {
+		code, stdout, stderr, flagOut := runCLI(t, args...)
+		if code != 0 {
+			t.Errorf("%v: exit %d, want 0", args, code)
+		}
+		all := stdout + stderr + flagOut
+		if strings.Contains(all, "help requested") {
+			t.Errorf("%v: prints the flag package's error line:\n%s", args, all)
+		}
+		if strings.Contains(stderr, "spindle:") {
+			t.Errorf("%v: prints an error line: %q", args, stderr)
+		}
+		if !strings.Contains(all, "Usage") || !strings.Contains(all, "-") {
+			t.Errorf("%v: options not printed:\n%s", args, all)
+		}
+	}
+}
+
+func TestUnknownCommandPrintsOnlyTheErrorAndHint(t *testing.T) {
+	code, stdout, stderr, flagOut := runCLI(t, "bogus")
+	if code != 2 {
+		t.Errorf("exit %d, want 2", code)
+	}
+	if stdout != "" || flagOut != "" {
+		t.Errorf("stdout must be empty, got %q (%q)", stdout, flagOut)
+	}
+	if !strings.HasPrefix(stderr, "spindle: unknown command \"bogus\"") || !strings.Contains(stderr, "Run spindle --help for commands.") {
+		t.Errorf("stderr = %q", stderr)
+	}
+	if strings.Contains(stderr, "spindle demo") {
+		t.Errorf("stderr contains the full usage: %q", stderr)
+	}
+}
+
+func TestBadFlagExitsTwoAndPrintsOnce(t *testing.T) {
+	code, stdout, stderr, flagOut := runCLI(t, "demo", "--nope")
+	if code != 2 {
+		t.Errorf("exit %d, want 2", code)
+	}
+	if stdout != "" {
+		t.Errorf("stdout = %q", stdout)
+	}
+	if n := strings.Count(stderr+flagOut, "flag provided but not defined: -nope"); n != 1 {
+		t.Errorf("flag message printed %d times:\n%s%s", n, stderr, flagOut)
+	}
+}
+
+func TestOtherErrorsExitOne(t *testing.T) {
+	code, _, stderr, _ := runCLI(t, "migrate")
+	if code != 1 || !strings.HasPrefix(stderr, "spindle: migrate requires --data DIR") {
+		t.Errorf("exit %d, stderr %q", code, stderr)
+	}
+}
+
+func TestHelpEntryPointsPrintUsageOnStdout(t *testing.T) {
+	for _, args := range [][]string{nil, {"--help"}, {"-h"}, {"help"}} {
+		code, stdout, stderr, flagOut := runCLI(t, args...)
+		if code != 0 {
+			t.Errorf("%v: exit %d, want 0", args, code)
+		}
+		if !strings.Contains(stdout, "spindle demo") || !strings.Contains(stdout, "spindle version") {
+			t.Errorf("%v: usage not on stdout: %q", args, stdout)
+		}
+		if stderr != "" || flagOut != "" {
+			t.Errorf("%v: stderr = %q %q", args, stderr, flagOut)
+		}
+	}
+}
+
+func TestUsageDescriptionsShareOneColumn(t *testing.T) {
+	_, stdout, _, _ := runCLI(t, "--help")
+	column := -1
+	for _, line := range strings.Split(stdout, "\n") {
+		if !strings.HasPrefix(line, "  spindle ") {
+			continue
+		}
+		// The description follows the first run of two or more spaces.
+		i2 := strings.Index(line[2:], "  ")
+		if i2 < 0 {
+			t.Errorf("no description column in %q", line)
+			continue
+		}
+		start := 2 + i2
+		for start < len(line) && line[start] == ' ' {
+			start++
+		}
+		if column < 0 {
+			column = start
+		} else if start != column {
+			t.Errorf("description starts at column %d, want %d: %q", start, column, line)
+		}
+	}
+	if column < 0 {
+		t.Fatal("no command lines found")
 	}
 }

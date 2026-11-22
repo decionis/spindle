@@ -29,7 +29,7 @@ On point 2: TUI behaviour can be tested at model level in `internal/tui/*_test.g
 | UX09 | Make key names and the help screen match | P3 | S | done |
 | UX10 | Tidy the Sources view and use one timezone | P3 | S | todo |
 | UX11 | Small visual fixes | P3 | S | todo |
-| UX12 | Command-line help and error polish | P3 | S | todo |
+| UX12 | Command-line help and error polish | P3 | S | done |
 | UX13 | Live pane cuts the last line while blank rows remain | P2 | S | done |
 
 **Priority:** P1 = do first (stuck states, noise in every session) · P2 = expected by terminal users · P3 = polish. **Size:** S ≤ half a day · M ≤ 1.5 days.
@@ -169,12 +169,14 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 
 ## UX12 — Command-line help and error polish
 
-**Status:** todo · **Priority:** P3 · **Files:** `cmd/spindle/main.go`
+**Status:** done · **Priority:** P3 · **Files:** `cmd/spindle/main.go`
 
-- [ ] `spindle <cmd> --help` exits 0 and doesn't print `flag: help requested` (handle `flag.ErrHelp`).
-- [ ] An unknown command prints `spindle: unknown command "x"` first, then a short hint (`Run spindle --help for commands.`), and exits 2.
-- [ ] Line up the usage columns (`main.go:182`); build them with `text/tabwriter`.
-- [ ] Tests in `cmd/spindle/main_test.go` for the exit codes and output.
+- [x] `spindle <cmd> --help` exits 0 and doesn't print `flag: help requested` (handle `flag.ErrHelp`).
+- [x] An unknown command prints `spindle: unknown command "x"` first, then a short hint (`Run spindle --help for commands.`), and exits 2.
+- [x] Line up the usage columns (`main.go:182`); build them with `text/tabwriter`.
+- [x] Tests in `cmd/spindle/main_test.go` for the exit codes and output.
+
+**Result:** Done by Kiro as K8 (session 34 in `docs/evidence/kiro-run.md`), reviewed by Claude Code with no defects found. `main` calls `exitCode`, which returns 0 for success and `flag.ErrHelp`, 2 for usage errors and 1 otherwise. `parseFlags` replaces all 9 `FlagSet.Parse` calls, so a bad flag's message prints once. An unknown command prints only `spindle: unknown command "x"` and `Run spindle --help for commands.`. The usage text is built with `text/tabwriter`. Known limit: a subcommand's `--help` options still go to stderr, where the flag package writes them.
 
 ## UX13 — Live pane cuts the last line while blank rows remain
 
@@ -206,6 +208,7 @@ Once all P1 and P2 items are done, run these and tick each one:
 | --- | --- | --- | --- |
 | 2026-11-22 | all | Tracker created from brief.ux-review.md | — |
 | 2026-11-22 | all | Kiro spec `.kiro/specs/terminal-ux` added; P2/P3 queued as K1–K8 after P1 | Claude Code |
+| 2026-11-22 | UX12 | K8 by Kiro (session 34), reviewed with no defects found. Branch `kiro/ux-k8-cli-help` | Kiro, Claude Code |
 | 2026-11-22 | UX09 | Owner follow-up: `d` goes to the Decisions pane (session 33), reviewed with no defects found | Kiro, Claude Code |
 | 2026-11-22 | UX09 | K5 by Kiro (session 32), reviewed with no defects found. Owner decisions: r = resurrect, q documented as quit. Branch `kiro/ux-k5-keys-help` | Kiro, Claude Code |
 | 2026-11-22 | UX13 | K9 by Kiro (session 31), reviewed with no defects found; PgUp/PgDn page skip also fixed. Branch `kiro/ux-k9-live-rows` | Kiro, Claude Code |
