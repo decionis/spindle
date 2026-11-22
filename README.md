@@ -48,7 +48,7 @@ Use a 120×36 terminal for rooms, live chat and decisions together. At 80×24, T
 2. **Resurrect the decision.** Select 1–12 messages with Space, then press r. Write a title and what was decided and why. The source conversation stays visible while you write and is attached when the decision is saved.
 3. **Continue the thread.** Press a to reply, s to inspect sources, or e to save Markdown. Press h to review a phone handoff, then Enter to create it. The local demo labels its phone simulator; real Telegram pairing is available through the browser.
 
-Esc keeps a terminal draft; Ctrl+X discards it. Terminal drafts survive process restart, and browser drafts survive reloads in the same tab. Pending archive writes retain their original identities so an unchanged retry checks the same operation.
+Esc keeps a terminal draft; Ctrl+X discards it. Terminal drafts survive process restart and are shared by `spindle demo --tui` and `spindle tui` for the same gateway. While the workspace is offline, Enter keeps the draft editable instead of sending it. Browser drafts survive reloads in the same tab. Pending archive writes retain their original identities so an unchanged retry checks the same operation.
 
 [Full terminal walkthrough](docs/terminal-verification.md) · [Telegram pairing and live-test evidence](docs/telegram.md)
 

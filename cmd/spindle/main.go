@@ -432,7 +432,9 @@ func serve(mode string, args []string) error {
 		}
 	}
 	if *terminal {
-		return tui.RunWithDrafts(base, filepath.Join(*data, "tui-drafts.json"))
+		// Share drafts with `spindle tui --url` for the same gateway; move
+		// drafts an older release kept in the data folder.
+		return tui.RunWithLegacyDrafts(base, filepath.Join(*data, "tui-drafts.json"))
 	}
 	select {
 	case <-ctx.Done():
