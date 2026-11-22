@@ -1024,7 +1024,7 @@ func registeredRoutes(t *testing.T) []string {
 		})
 	}
 	// server.go registers its pages from a map: "GET "+route.
-	for _, p := range []string{"/", "/app", "/phone", "/login"} {
+	for _, p := range []string{"/", "/app", "/phone", "/watch", "/login"} {
 		found["GET "+p] = true
 	}
 	var out []string
@@ -1039,7 +1039,7 @@ func registeredRoutes(t *testing.T) []string {
 // (static pages, health, login attempt). A viewer gets the same and no more.
 func publicToViewers(method, path string) bool {
 	switch {
-	case path == "/" || path == "/login" || path == "/phone" || path == "/api/health":
+	case path == "/" || path == "/login" || path == "/phone" || path == "/watch" || path == "/api/health":
 		return true
 	case strings.HasPrefix(path, "/static/"):
 		return true
@@ -1458,5 +1458,142 @@ func TestShareSessionIsRateLimitedPerClient(t *testing.T) {
 	// Sign-in attempts have their own budget.
 	if resp, _ := e.json(actor{}, "POST", "/api/login", map[string]string{"token": "x"}); resp.StatusCode == 429 {
 		t.Fatal("share-session attempts used up the sign-in budget")
+	}
+}
+
+// T14a: the owner may say why the share ended, from a fixed set. The gateway
+// sends its own text for each value and never the client's.
+func TestStopReasonIsMappedToFixedViewerText(t *testing.T) {
+	for _, tc := range []struct {
+		body any
+		want string
+	}{
+		{nil, "The owner stopped sharing."},
+		{map[string]string{}, "The owner stopped sharing."},
+		{map[string]string{"reason": "stopped"}, "The owner stopped sharing."},
+		{map[string]string{"reason": "exited"}, "The command exited."},
+		{map[string]string{"reason": "time_limit"}, "The 5-minute limit was reached."},
+		{map[string]string{"reason": "lost"}, "The connection to the gateway was lost."},
+		{map[string]string{"reason": "behind"}, "Sharing could not keep up."},
+	} {
+		t.Run(tc.want+fmt.Sprint(tc.body), func(t *testing.T) {
+			e := newShareEnv(t, shareOpts{})
+			id := e.create()
+			s := e.watch(e.viewer(id), id)
+			if _, ok := s.next(t, 2*time.Second); !ok {
+				t.Fatal("no first frame")
+			}
+			resp, out := e.post(id, "stop", tc.body)
+			if resp.StatusCode != 200 || out["reason"] != tc.want {
+				t.Fatalf("stop: %d %v", resp.StatusCode, out)
+			}
+			ev := s.until(t, time.Second, func(ev watchEvent) bool { return ev.Kind == "ended" })
+			if ev.Reason != tc.want {
+				t.Fatalf("viewer reason = %q, want %q", ev.Reason, tc.want)
+			}
+		})
+	}
+}
+
+func TestStopWithAnUnknownReasonIs400AndNothingIsEchoed(t *testing.T) {
+	e := newShareEnv(t, shareOpts{})
+	id := e.create()
+	s := e.watch(e.viewer(id), id)
+	if _, ok := s.next(t, 2*time.Second); !ok {
+		t.Fatal("no first frame")
+	}
+	for _, body := range []string{
+		`{"reason":"<img src=x onerror=alert(1)>Free text"}`,
+		`{"reason":"The command exited."}`, // display text is not the wire value
+		`{"reason":"EXITED"}`,
+		`{"reason":""}`,
+		`{"reason":5}`,
+		`{"reason":null}`,
+		`{"reason":"exited","text":"free text"}`,
+		`[]`,
+		`not json`,
+	} {
+		resp, data := e.do(e.owner, "POST", "/api/shares/"+id+"/stop", []byte(body), "application/json")
+		if resp.StatusCode != 400 {
+			t.Errorf("%s: status %d, want 400", body, resp.StatusCode)
+		}
+		if strings.Contains(string(data), "Free text") || strings.Contains(string(data), "onerror") {
+			t.Errorf("%s: the reply echoes client text: %s", body, data)
+		}
+	}
+	if st := e.status(id); st["ended"] != false {
+		t.Fatalf("a refused stop ended the share: %v", st)
+	}
+	// Nothing the client sent reached the viewer; the share is still live.
+	for {
+		ev, ok := s.next(t, 200*time.Millisecond)
+		if !ok {
+			break
+		}
+		if ev.Kind == "ended" || strings.Contains(string(ev.Raw["ended"]), "Free text") {
+			t.Fatalf("viewer got %s", ev.Raw)
+		}
+	}
+	// And the default still works afterwards.
+	e.post(id, "stop", map[string]string{"reason": "behind"})
+	ev := s.until(t, time.Second, func(ev watchEvent) bool { return ev.Kind == "ended" })
+	if ev.Reason != "Sharing could not keep up." {
+		t.Fatalf("reason = %q", ev.Reason)
+	}
+}
+
+func TestStopReasonDoesNotOverrideAnEarlierGatewayReason(t *testing.T) {
+	e := newShareEnv(t, shareOpts{})
+	id := e.create()
+	e.post(id, "stop", map[string]string{"reason": "exited"})
+	_, out := e.post(id, "stop", map[string]string{"reason": "lost"})
+	if out["reason"] != "The command exited." {
+		t.Fatalf("the first reason must win: %v", out)
+	}
+}
+
+func TestViewerAndDeviceSessionsCannotStopAShareWithAReason(t *testing.T) {
+	e := newShareEnv(t, shareOpts{hosted: true})
+	id := e.create()
+	viewer := e.viewer(id)
+	viewer.headers = map[string]string{"X-Spindle-CSRF": "x"}
+	for name, a := range map[string]actor{"viewer": viewer, "anonymous": {}} {
+		resp, _ := e.json(a, "POST", "/api/shares/"+id+"/stop", map[string]string{"reason": "exited"})
+		if resp.StatusCode != 401 && resp.StatusCode != 403 {
+			t.Errorf("%s: stop answered %d", name, resp.StatusCode)
+		}
+	}
+	if st := e.status(id); st["ended"] != false {
+		t.Fatalf("a non-owner ended the share: %v", st)
+	}
+}
+
+// T15: the viewer page is public like /phone, answers only GET, and carries
+// no code or inline script.
+func TestWatchPageIsPublicAndStatic(t *testing.T) {
+	for _, hosted := range []bool{false, true} {
+		e := newShareEnv(t, shareOpts{hosted: hosted})
+		resp, body := e.do(actor{}, "GET", "/watch", nil, "")
+		if resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/html") {
+			t.Fatalf("hosted=%v: %d %s", hosted, resp.StatusCode, resp.Header.Get("Content-Type"))
+		}
+		page := string(body)
+		if !strings.Contains(page, "/static/watch.js") || !strings.Contains(page, "/static/frame.js") {
+			t.Errorf("the page does not load the viewer scripts:\n%s", page)
+		}
+		if strings.Contains(page, "<input") || strings.Contains(page, "<textarea") || strings.Contains(page, "<form") || strings.Contains(page, "app.js") {
+			t.Errorf("the viewer page must have no input and must not load the workspace script:\n%s", page)
+		}
+		if resp, _ := e.do(actor{}, "POST", "/watch", nil, ""); resp.StatusCode == 200 {
+			t.Errorf("POST /watch answered 200")
+		}
+		if resp, _ := e.do(actor{}, "GET", "/watch/x", nil, ""); resp.StatusCode != 404 && resp.StatusCode != 401 && resp.StatusCode != 403 {
+			t.Errorf("GET /watch/x answered %d", resp.StatusCode)
+		}
+		for _, f := range []string{"/static/watch.js", "/static/frame.js"} {
+			if resp, _ := e.do(actor{}, "GET", f, nil, ""); resp.StatusCode != 200 {
+				t.Errorf("%s: %d", f, resp.StatusCode)
+			}
+		}
 	}
 }

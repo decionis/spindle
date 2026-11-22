@@ -179,6 +179,7 @@ type shareRun struct {
 
 	mu     sync.Mutex
 	reason string // first reason wins
+	code   string // viewer-facing stop reason sent to the gateway; first wins
 
 	audience atomic.Int64
 	stopOnce sync.Once
@@ -186,15 +187,26 @@ type shareRun struct {
 
 // end records why the share is ending (the first reason wins), stops the
 // command, and tells the gateway so viewers are not kept waiting for the child.
-func (s *shareRun) end(reason string) {
+func (s *shareRun) end(reason, code string) {
 	s.mu.Lock()
 	if s.reason == "" {
 		s.reason = reason
 	}
 	s.mu.Unlock()
+	s.setCode(code)
 	s.q.discard()
 	s.cancel()
 	go s.stop()
+}
+
+// setCode picks what viewers are told; the first call wins. The gateway maps
+// it to fixed text: exited, stopped, time_limit, lost or behind.
+func (s *shareRun) setCode(code string) {
+	s.mu.Lock()
+	if s.code == "" {
+		s.code = code
+	}
+	s.mu.Unlock()
 }
 
 func (s *shareRun) why() string {
@@ -209,7 +221,11 @@ func (s *shareRun) stop() {
 	s.stopOnce.Do(func() {
 		ctx, cancel := context.WithTimeout(context.Background(), shareRequestTimeout)
 		defer cancel()
-		_, _, _ = s.call(ctx, http.MethodPost, "/stop", "", nil)
+		s.mu.Lock()
+		code := orDefault(s.code, "stopped")
+		s.mu.Unlock()
+		payload, _ := json.Marshal(map[string]string{"reason": code})
+		_, _, _ = s.call(ctx, http.MethodPost, "/stop", "application/json", payload)
 	})
 }
 
@@ -269,17 +285,17 @@ func (s *shareRun) sender(ctx context.Context, done chan<- struct{}) {
 		case ctx.Err() != nil:
 			return
 		case err != nil:
-			s.end("lost the connection to the gateway")
+			s.end("lost the connection to the gateway", "lost")
 			return
 		case status == http.StatusNoContent || status == http.StatusOK:
 		case status == http.StatusGone:
-			s.end(orDefault(gatewayReason(body), "the gateway ended the share"))
+			s.end(orDefault(gatewayReason(body), "the gateway ended the share"), "stopped")
 			return
 		case status == http.StatusNotFound:
-			s.end("the gateway no longer has this share; it may have restarted")
+			s.end("the gateway no longer has this share; it may have restarted", "lost")
 			return
 		default:
-			s.end(fmt.Sprintf("the gateway refused the output (%d)", status))
+			s.end(fmt.Sprintf("the gateway refused the output (%d)", status), "lost")
 			return
 		}
 	}
@@ -310,14 +326,14 @@ func (s *shareRun) poll(ctx context.Context) {
 		}
 		if err != nil {
 			if lost++; lost >= maxLostPolls {
-				s.end("lost the connection to the gateway")
+				s.end("lost the connection to the gateway", "lost")
 				return
 			}
 			continue
 		}
 		lost = 0
 		if ended {
-			s.end(orDefault(reason, "the gateway ended the share"))
+			s.end(orDefault(reason, "the gateway ended the share"), "stopped")
 			return
 		}
 		s.audience.Store(int64(aud))
@@ -364,7 +380,7 @@ func (d shareDisplay) Write(p []byte) (int, error) {
 		_, _ = d.local.Write(p) // best effort, as in record
 	}
 	if !d.s.q.add(p) && d.s.q.overflowed() {
-		d.s.end(queueFullReason)
+		d.s.end(queueFullReason, "behind")
 	}
 	return len(p), nil
 }
@@ -432,7 +448,7 @@ func runShare(env stdio, args []string) error {
 		env.Ready()
 	}
 
-	filter := &stopFilter{what: "share", r: env.In, stop: func() { s.end("you stopped it") }}
+	filter := &stopFilter{what: "share", r: env.In, stop: func() { s.end("you stopped it", "stopped") }}
 	cfg := record.Config{NoRecording: true, Display: shareDisplay{local: env.Out, s: s}, Input: filter, Status: status, Cols: cols, Rows: rows}
 	if env.In == nil {
 		cfg.Input = nil
@@ -466,6 +482,14 @@ func runShare(env stdio, args []string) error {
 		if aud, ended, _, err := s.status(context.Background()); err == nil && !ended {
 			s.audience.Store(int64(aud))
 		}
+	}
+	switch {
+	case runErr != nil:
+		s.setCode("stopped")
+	case res.Reason == record.StopExited:
+		s.setCode("exited")
+	case res.Reason == record.StopTimeLimit:
+		s.setCode("time_limit")
 	}
 	s.stop()
 	s.q.discard()
@@ -512,7 +536,7 @@ func teeResize(ctx context.Context, s *shareRun, src <-chan record.Size) <-chan 
 					return
 				}
 				if !s.q.addResize(sz) && s.q.overflowed() {
-					s.end(queueFullReason)
+					s.end(queueFullReason, "behind")
 					return
 				}
 				select {

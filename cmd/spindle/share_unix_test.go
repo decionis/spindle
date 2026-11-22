@@ -34,6 +34,7 @@ type fakeGateway struct {
 	outputs  [][]byte
 	resizes  []string
 	stops    int
+	stopBody []string // body of each stop request
 	linkReqs int
 
 	createStatus int                                     // 0 means 201
@@ -90,8 +91,10 @@ func newFakeGateway(t *testing.T) *fakeGateway {
 		_ = json.NewEncoder(w).Encode(map[string]any{"id": "s1", "audience": aud, "elapsed_ms": 1000, "ended": ended != "", "reason": ended})
 	})
 	mux.HandleFunc("POST /api/shares/s1/stop", func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
 		g.mu.Lock()
 		g.stops++
+		g.stopBody = append(g.stopBody, string(body))
 		g.events = append(g.events, "stop")
 		g.mu.Unlock()
 		_, _ = io.WriteString(w, `{"id":"s1","ended":true,"reason":"The owner stopped sharing."}`)
@@ -117,6 +120,29 @@ func (g *fakeGateway) stopCount() int {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	return g.stops
+}
+
+// stopReasons returns the "reason" of each stop request ("" when none was sent).
+func (g *fakeGateway) stopReasons() []string {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	out := []string{}
+	for _, b := range g.stopBody {
+		var v struct {
+			Reason string `json:"reason"`
+		}
+		_ = json.Unmarshal([]byte(b), &v)
+		out = append(out, v.Reason)
+	}
+	return out
+}
+
+func (g *fakeGateway) wantStopReason(t *testing.T, want string) {
+	t.Helper()
+	got := g.stopReasons()
+	if len(got) != 1 || got[0] != want {
+		t.Fatalf("stop reasons = %q, want [%q]", got, want)
+	}
 }
 
 func (g *fakeGateway) index(ev string) int {
@@ -547,4 +573,76 @@ func TestShareNeedsACommandAfterTheDashes(t *testing.T) {
 	if err := runShareWithin(t, 5*time.Second, e, "--url", g.URL, "make", "test"); err == nil || g.index("create") >= 0 {
 		t.Fatalf("err=%v events=%v", err, g.events)
 	}
+}
+
+// T14a: each way the share ends tells the gateway why, so viewers read the
+// real reason.
+func TestStopPathsSendTheMatchingReasonToTheGateway(t *testing.T) {
+	t.Run("command exited", func(t *testing.T) {
+		g := newFakeGateway(t)
+		e := newRecEnv(t, strings.NewReader(""))
+		if err := runShareWithin(t, 20*time.Second, e, "--url", g.URL, "--", "printf", "x"); err != nil {
+			t.Fatal(err)
+		}
+		g.wantStopReason(t, "exited")
+	})
+	t.Run("ctrl+] stopped", func(t *testing.T) {
+		g := newFakeGateway(t)
+		pr, pw := io.Pipe()
+		e := newRecEnv(t, pr)
+		go func() {
+			time.Sleep(300 * time.Millisecond)
+			_, _ = pw.Write([]byte("\x1d"))
+		}()
+		if err := runShareWithin(t, 20*time.Second, e, "--url", g.URL, "--", "cat"); err != nil {
+			t.Fatal(err)
+		}
+		g.wantStopReason(t, "stopped")
+	})
+	t.Run("five-minute limit", func(t *testing.T) {
+		g := newFakeGateway(t)
+		e := newRecEnv(t, strings.NewReader(""))
+		e.Record = func(context.Context, record.Config) (record.Result, error) {
+			return record.Result{Reason: record.StopTimeLimit}, nil
+		}
+		if err := runShareWithin(t, 20*time.Second, e, "--url", g.URL); err != nil {
+			t.Fatal(err)
+		}
+		g.wantStopReason(t, "time_limit")
+	})
+	t.Run("connection lost", func(t *testing.T) {
+		g := newFakeGateway(t)
+		g.output = func(w http.ResponseWriter, n int) bool {
+			if n < 2 {
+				return false
+			}
+			c, _, err := w.(http.Hijacker).Hijack()
+			if err == nil {
+				c.Close()
+			}
+			return true
+		}
+		e := newRecEnv(t, strings.NewReader(""))
+		script := `while :; do echo tick; sleep 0.05; done`
+		if err := runShareWithin(t, 20*time.Second, e, "--url", g.URL, "--", "sh", "-c", script); err != nil {
+			t.Fatal(err)
+		}
+		g.wantStopReason(t, "lost")
+	})
+	t.Run("gateway could not keep up", func(t *testing.T) {
+		g := newFakeGateway(t)
+		g.output = func(w http.ResponseWriter, n int) bool {
+			select {
+			case <-g.release:
+			case <-time.After(30 * time.Second):
+			}
+			return true
+		}
+		e := newRecEnv(t, strings.NewReader(""))
+		script := `i=0; while [ $i -lt 2000 ]; do head -c 4096 /dev/zero | tr '\0' b; i=$((i+1)); done`
+		if err := runShareWithin(t, 20*time.Second, e, "--url", g.URL, "--", "sh", "-c", script); err != nil {
+			t.Fatal(err)
+		}
+		g.wantStopReason(t, "behind")
+	})
 }

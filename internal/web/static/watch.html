@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Watching a shared terminal — Spindle</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/frame.js" defer></script>
+<script src="/static/watch.js" defer></script>
+</head>
+<body data-page="watch">
+<main class="watch-view">
+<p class="eyebrow">SPINDLE · LIVE SHARE</p>
+<h1>Watching a shared terminal</h1>
+<p class="form-hint">You can watch but not type. Nothing is recorded.</p>
+<div id="watch-live" class="watch-live" role="status" aria-live="polite" aria-atomic="false">
+<p id="watch-status" class="watch-status">Connecting…</p>
+<p id="watch-notice" class="watch-notice" hidden></p>
+</div>
+<pre id="watch-screen" class="rec-screen" tabindex="0" role="group" aria-label="Shared terminal screen, read only"></pre>
+<div class="rec-controls">
+<button id="watch-text" class="button secondary rec-button" type="button" aria-pressed="false">Text only</button>
+</div>
+</main>
+</body>
+</html>

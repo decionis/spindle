@@ -144,8 +144,8 @@ func TestShareEndToEnd(t *testing.T) {
 		if !r.sawText {
 			t.Fatal("the viewer never saw a frame containing share-hello")
 		}
-		if r.ended == "" {
-			t.Fatal("the viewer did not get ended")
+		if r.ended != "The command exited." {
+			t.Fatalf("the viewer's ended reason = %q, want %q", r.ended, "The command exited.")
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("the viewer's stream did not end")

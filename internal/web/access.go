@@ -135,7 +135,7 @@ func (g *guard) authorize(rw http.ResponseWriter, r *http.Request) bool {
 		return false
 	}
 	path := r.URL.Path
-	public := path == "/" || path == "/login" || path == "/phone" || strings.HasPrefix(path, "/static/") || path == "/api/health" || path == "/api/login" || (path == "/api/device-session" && unsafe)
+	public := path == "/" || path == "/login" || path == "/phone" || path == "/watch" || strings.HasPrefix(path, "/static/") || path == "/api/health" || path == "/api/login" || (path == "/api/device-session" && unsafe)
 	if g.access == nil {
 		// Loopback demo has no sign-in, so a request without a viewer session
 		// is the owner's. A request that carries a viewer session is not.
