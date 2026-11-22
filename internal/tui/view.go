@@ -112,7 +112,7 @@ func (m model) headerRows() []string {
 		if m.unread > 0 {
 			switcher += fmt.Sprintf(" · %d unread", m.unread)
 		}
-		const hint = "  | Tab switches pane"
+		const hint = "  | Tab or d switches pane"
 		switcher += m.headerDrafts(max(0, width-lipgloss.Width(switcher)-len(hint)))
 		rows = append(rows, switcher+hint)
 	}
@@ -127,7 +127,7 @@ func (m model) footerRows() []string {
 	}
 	nav := fmt.Sprintf("%d selected | j/k move · Space select · Tab pane · c chat · r resurrect", selected)
 	if m.wide() {
-		nav += " · a reply · h handoff · / search"
+		nav += " · a reply · h handoff · / search · d decisions"
 	}
 	if m.mode != "" {
 		nav = "Draft on this device · PgUp/PgDn scroll context · ? help after closing"
@@ -170,7 +170,7 @@ func (m model) footerRows() []string {
 		if m.mode != "" {
 			notice = "Typing mode · Ordinary letters enter text · Ctrl+C exits"
 		} else if !m.wide() {
-			notice = "a reply · h handoff · / search · ? all keys · q or Ctrl+C exits"
+			notice = "a reply · h handoff · / search · d decisions · ? all keys · q or Ctrl+C exits"
 		}
 	}
 	lines := strings.Split(wrap(notice, width), "\n")
@@ -606,6 +606,7 @@ var helpRows = []helpRow{
 	{"Home / End", "First message / latest messages"},
 	{"Space", "Select up to 12 sources"},
 	{"Tab", "Switch live / decisions"},
+	{"d", "Go to the decisions pane"},
 	{"PgUp / PgDn", "Scroll the focused pane"},
 	{"c", "Write a chat message"},
 	{"r", "Resurrect selected messages into a decision"},
@@ -616,7 +617,7 @@ var helpRows = []helpRow{
 	{"Enter / o", "In attachments: preview or play / save original"},
 	{"h", "Review and create a phone handoff"},
 	{"p / x", "In a handoff link: simulator reply / end it"},
-	{"D", "Remove a decision from this workspace"},
+	{"D", "Remove a decision from this workspace (asks first)"},
 	{"Esc", "Clear selection or keep an open draft"},
 	{"?", "Open this guide; ?, q or Esc closes it"},
 	{"q / Ctrl+C", "Exit; drafts stay on this device"},

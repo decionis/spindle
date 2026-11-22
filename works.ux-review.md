@@ -143,7 +143,7 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 - [x] `?` and `q` close the help screen as well as Esc.
 - [x] Fix the one-column misalignment of the "Arrows/Home/End" help row (`view.go:542`). Build the help rows from a two-column table so they can't drift again.
 
-**Decisions (owner):** `r` is "resurrect" in the footer, help and README; "save decision" names only the final step (the decision body hint reads "Enter saves the decision"). `q` stays as quit from the normal view and is documented ("q or Ctrl+C exits" in the footer, "q / Ctrl+C" in help); in the help screen `q` and `?` close it.
+**Decisions (owner):** `r` is "resurrect" in the footer, help and README; "save decision" names only the final step (the decision body hint reads "Enter saves the decision"). `q` stays as quit from the normal view and is documented ("q or Ctrl+C exits" in the footer, "q / Ctrl+C" in help); in the help screen `q` and `?` close it. `s` stays as sources; `d` goes to the Decisions pane (not a toggle; `D` still removes a decision, after asking).
 
 **Result:** Done by Kiro as K5 (session 32 in `docs/evidence/kiro-run.md`), reviewed by Claude Code with no defects found. Help rows come from one `helpRows` table padded to the widest key, and list every handled key (a go/parser test checks the switch cases). `?` and `q` close help. The footer reads "q or Ctrl+C exits". `r` is "resurrect" everywhere, and the decision body hint reads "Enter saves the decision".
 
@@ -206,6 +206,7 @@ Once all P1 and P2 items are done, run these and tick each one:
 | --- | --- | --- | --- |
 | 2026-11-22 | all | Tracker created from brief.ux-review.md | — |
 | 2026-11-22 | all | Kiro spec `.kiro/specs/terminal-ux` added; P2/P3 queued as K1–K8 after P1 | Claude Code |
+| 2026-11-22 | UX09 | Owner follow-up: `d` goes to the Decisions pane (session 33), reviewed with no defects found | Kiro, Claude Code |
 | 2026-11-22 | UX09 | K5 by Kiro (session 32), reviewed with no defects found. Owner decisions: r = resurrect, q documented as quit. Branch `kiro/ux-k5-keys-help` | Kiro, Claude Code |
 | 2026-11-22 | UX13 | K9 by Kiro (session 31), reviewed with no defects found; PgUp/PgDn page skip also fixed. Branch `kiro/ux-k9-live-rows` | Kiro, Claude Code |
 | 2026-11-22 | UX08 | K4 by Kiro (session 30), reviewed; colour-test assertion added in review. UX13 opened from the review. Branch `kiro/ux-k4-compose-jump` | Kiro, Claude Code |

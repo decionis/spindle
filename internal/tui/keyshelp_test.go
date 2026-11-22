@@ -11,6 +11,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+	"spindle.local/spindle/internal/domain"
 )
 
 // helpText renders the whole help overlay, unwrapped and unscrolled.
@@ -289,6 +290,138 @@ func TestResurrectNameIsUsedEverywhere(t *testing.T) {
 	for name, text := range map[string]string{"help": help, "footer": viewText(baseModel()), "editor": viewText(m)} {
 		if strings.Contains(strings.ToLower(text), "save decision") {
 			t.Errorf("%s still says \"save decision\"", name)
+		}
+	}
+}
+
+// dModel is a Live-focused model with state that d must not disturb.
+func dModel(width, height int) model {
+	m := baseModel()
+	m.width, m.height = width, height
+	m.state.IRCOnline, m.state.NNTPOnline = true, true
+	m.state.Messages = append(m.state.Messages, domain.Message{ID: "source-two", Author: "dev", Text: "Second."})
+	m.cursor, m.liveFollow = 0, false
+	m.selected = map[string]bool{m.state.Messages[0].Key(): true}
+	m.selectedContext = []domain.Message{m.state.Messages[0]}
+	m.filter = "needle"
+	m.threadCursor = 0
+	m.unread, m.unreadItems = 2, map[string]bool{m.state.Messages[1].Key(): true}
+	return m
+}
+
+func TestDGoesToDecisionsAndChangesNothingElse(t *testing.T) {
+	for _, size := range [][2]int{{80, 24}, {120, 36}} {
+		m := dModel(size[0], size[1])
+		before := m
+		m = press(m, "d")
+		if m.pane != 1 {
+			t.Errorf("%dx%d: d left pane = %d, want 1 (Decisions)", size[0], size[1], m.pane)
+		}
+		if m.cursor != before.cursor || m.threadCursor != before.threadCursor || m.filter != before.filter ||
+			m.liveFollow != before.liveFollow || m.unread != before.unread ||
+			len(m.unreadItems) != len(before.unreadItems) || len(m.selected) != len(before.selected) ||
+			len(m.selectedContext) != len(before.selectedContext) || m.mode != "" || m.overlay != "" {
+			t.Errorf("%dx%d: d changed more than the pane:\nbefore %+v\nafter  %+v", size[0], size[1], before, m)
+		}
+		// Same effect as Tab from Live.
+		tabbed, _ := key(before, tea.KeyTab, "")
+		if tabbed.pane != m.pane || tabbed.unread != m.unread || tabbed.liveFollow != m.liveFollow || tabbed.cursor != m.cursor {
+			t.Errorf("%dx%d: d and Tab from Live differ", size[0], size[1])
+		}
+	}
+	t.Setenv("NO_COLOR", "1")
+	if v := viewText(press(dModel(80, 24), "d")); !strings.Contains(v, "[DECISIONS]") {
+		t.Errorf("80x24: d did not switch the view to Decisions:\n%s", v)
+	}
+}
+
+func TestDOnDecisionsDoesNothing(t *testing.T) {
+	m := dModel(80, 24)
+	m.pane = 1
+	m.threadCursor = 1
+	after := press(m, "d")
+	if after.pane != 1 || after.threadCursor != 1 || after.filter != m.filter || after.unread != m.unread {
+		t.Errorf("d on Decisions changed state: pane %d cursor %d", after.pane, after.threadCursor)
+	}
+}
+
+func TestDIsTextInAnEditorAndNothingInOverlays(t *testing.T) {
+	m := press(dModel(80, 24), "c")
+	if m.mode != "chat" {
+		t.Fatalf("setup: mode = %q", m.mode)
+	}
+	m = press(m, "d")
+	if m.buffer != "d" || m.pane != 0 {
+		t.Errorf("d in the chat editor: buffer %q pane %d, want \"d\" and 0", m.buffer, m.pane)
+	}
+	o := dModel(80, 24)
+	o.overlay = "help"
+	o = press(o, "d")
+	if o.overlay != "help" || o.pane != 0 {
+		t.Errorf("d with an overlay open: overlay %q pane %d, want help and 0", o.overlay, o.pane)
+	}
+}
+
+func TestHelpKeepsLowerAndUpperDApart(t *testing.T) {
+	help := helpText(t, baseModel())
+	var lower, upper string
+	for _, line := range strings.Split(help, "\n") {
+		switch {
+		case strings.HasPrefix(line, "d "):
+			lower = line
+		case strings.HasPrefix(line, "D "):
+			upper = line
+		}
+	}
+	lower, upper = strings.TrimRight(lower, " "), strings.TrimRight(upper, " ")
+	if !strings.HasSuffix(lower, "  Go to the decisions pane") {
+		t.Errorf("help row for d = %q", lower)
+	}
+	if !strings.HasSuffix(upper, "  Remove a decision from this workspace (asks first)") {
+		t.Errorf("help row for D = %q", upper)
+	}
+}
+
+func TestDInFooterAndHeaderFitsInBothColourModes(t *testing.T) {
+	for _, colour := range []bool{false, true} {
+		for _, size := range [][2]int{{80, 24}, {120, 36}} {
+			if colour {
+				t.Setenv("NO_COLOR", "")
+			} else {
+				t.Setenv("NO_COLOR", "1")
+			}
+			// Footer: no notice, so the key list is on screen. Header: the
+			// worst case, an unread count plus kept drafts.
+			footer := dModel(size[0], size[1])
+			footer.unread, footer.unreadItems = 0, nil
+			m := typeText(press(dModel(size[0], size[1]), "c"), "hi")
+			m, _ = key(m, tea.KeyEscape, "")
+			m.unread = 12
+			raw := m.View().Content
+			if colour && !strings.Contains(raw, "\x1b[") {
+				t.Fatalf("colour mode is not on; this test would prove nothing")
+			}
+			plain := ansi.Strip(raw)
+			if strings.Contains(plain, "\x1b") || strings.Contains(plain, "38;2") || strings.Contains(plain, "[1;") {
+				t.Errorf("escape residue after ansi.Strip at %dx%d", size[0], size[1])
+			}
+			if foot := ansi.Strip(footer.View().Content); !strings.Contains(foot, "d decisions") {
+				t.Errorf("colour=%v %dx%d: footer does not list \"d decisions\":\n%s", colour, size[0], size[1], foot)
+			}
+			if size[0] == 80 && !strings.Contains(plain, "Tab or d") {
+				t.Errorf("colour=%v 80x24: header does not mention d:\n%s", colour, plain)
+			}
+			for _, view := range []string{plain, ansi.Strip(footer.View().Content)} {
+				rows := strings.Split(view, "\n")
+				if len(rows) > size[1] {
+					t.Errorf("colour=%v %dx%d: view is %d rows", colour, size[0], size[1], len(rows))
+				}
+				for _, row := range rows {
+					if w := ansi.StringWidth(row); w > size[0] {
+						t.Errorf("colour=%v %dx%d: row is %d cells wide: %q", colour, size[0], size[1], w, row)
+					}
+				}
+			}
 		}
 	}
 }

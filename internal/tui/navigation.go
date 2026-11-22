@@ -16,6 +16,10 @@ func (m *model) navigate(key string) {
 			m.unread = 0
 			m.unreadItems = nil
 		}
+	case "d":
+		// Focus Decisions. Unlike Tab this never goes back, and it changes
+		// nothing else: selection, filter, live-follow and unread stay.
+		m.pane = 1
 	case "down", "j", "up", "k", "home", "end":
 		delta := 1
 		if key == "up" || key == "k" {
