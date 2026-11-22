@@ -66,7 +66,9 @@ Ordinary letters type while an editor is open. Navigation shortcuts apply when t
 | Arrows, Home, End, Backspace, Delete | Edit at the cursor while composing |
 | PageUp / PageDown | Scroll the focused conversation, thread or selected context |
 | /; s; e | Search decisions and replies; show sources; export Markdown |
-| Ctrl+O; Ctrl+K | Attach an image while writing a decision/reply; remove its last image |
+| Ctrl+A / Ctrl+E; Alt+Left / Alt+Right (or Ctrl+Left / Ctrl+Right, Alt+B / Alt+F) | Start / end of the current line; move one word |
+| Ctrl+W (or Alt+Backspace); Ctrl+U | Delete the previous word; delete to the start of the line |
+| Ctrl+O; Ctrl+K | Attach an image while writing a decision/reply; remove its last attachment (Ctrl+K does not delete text) |
 | m; Enter; o | Inspect thread images; preview the selected image; save its verified original |
 | h; x | Review a handoff; end it from its link view |
 | Esc; Ctrl+X; Ctrl+C | Keep/close a draft; discard the current draft; exit |
