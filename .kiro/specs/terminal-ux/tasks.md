@@ -34,7 +34,7 @@ Command to run each task: `kiro-cli chat --v3 --no-interactive --trust-tools=fs_
   - The pane header reads `Search: canary · 1 of N`.
   - The editor label doesn't contain `DRAFT`.
   - With `NO_COLOR=1`, a match is marked `[canary]`.
-- [ ] K3 U07 draft marker. Failing tests:
+- [x] K3 U07 draft marker. Done in session 29; no defects found in review. Failing tests:
   - After Esc from the chat box, `View()` contains the chat draft marker and the notice names `c`.
   - After Ctrl+X, the marker is gone.
   - A kept reply draft shows the decision's title.

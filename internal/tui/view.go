@@ -35,7 +35,7 @@ func asciiText(text string) string {
 	if !asciiMode() {
 		return text
 	}
-	return strings.NewReplacer("·", "|", "×", "x", "…", "...", "↗", "^", "→", ">", "↵", "<", "–", "-", "“", "\"", "”", "\"").Replace(text)
+	return strings.NewReplacer("·", "|", "×", "x", "…", "...", "↗", "^", "→", ">", "↵", "<", "–", "-", "“", "\"", "”", "\"", "✎", "*").Replace(text)
 }
 func wrap(text string, width int) string {
 	return lipgloss.NewStyle().Width(max(1, width)).Render(asciiText(strings.ReplaceAll(domain.Clean(text), "\t", "  ")))
@@ -112,7 +112,9 @@ func (m model) headerRows() []string {
 		if m.unread > 0 {
 			switcher += fmt.Sprintf(" · %d unread", m.unread)
 		}
-		rows = append(rows, switcher+"  | Tab switches pane")
+		const hint = "  | Tab switches pane"
+		switcher += m.headerDrafts(max(0, width-lipgloss.Width(switcher)-len(hint)))
+		rows = append(rows, switcher+hint)
 	}
 	return append(rows, "")
 }
@@ -542,7 +544,11 @@ func (m model) memory(width, height int) string {
 	if m.filter != "" {
 		meta = fmt.Sprintf("Search: %s · %d of %d", m.filter, m.threadCursor+1, len(threads))
 	}
-	rows := []string{m.highlight(thread.Root.Subject, inner, living), ""}
+	rows := []string{m.highlight(thread.Root.Subject, inner, living)}
+	if m.hasReplyDraft(thread.Root.ID) {
+		rows = append(rows, tone(plainClip("✎ Reply draft kept · a continues", inner), amber))
+	}
+	rows = append(rows, "")
 	if m.showSources {
 		rows = append(rows, tone("ORIGINAL CONVERSATION", memoryColor))
 		_, context, ok := strings.Cut(thread.Root.Body, "\n\n--- Context from ")
@@ -648,6 +654,9 @@ func (m model) View() tea.View {
 			liveMark, archiveMark = "  ", "> "
 		}
 		navigation := tone("ROOMS", mutedColor) + "\n\n" + tone(liveMark+"#build-room", living) + "\n\n\n" + tone("MEMORY", mutedColor) + "\n\n" + tone(archiveMark+"decisions", memoryColor) + "\n" + tone(fmt.Sprintf("  %d saved", len(m.state.Threads)), mutedColor)
+		if drafts := m.railRows(rail - 4); len(drafts) > 0 {
+			navigation += "\n\n" + strings.Join(drafts, "\n")
+		}
 		if m.unread > 0 {
 			navigation += "\n\n" + tone(fmt.Sprintf("%d unread", m.unread), amber)
 		}
