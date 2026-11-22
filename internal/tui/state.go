@@ -30,7 +30,10 @@ func (m *model) applyState(msg stateMsg) {
 	}
 	if len(known) > 0 && (m.pane != 0 || !m.liveFollow || m.decisionInput() || m.overlay != "") {
 		for _, item := range msg.state.Messages {
-			if !known[item.Key()] {
+			// Your own messages, including the gateway's echoes of decisions
+			// and replies saved here, are never unread.
+			own := msg.state.Nick != "" && strings.EqualFold(item.Author, msg.state.Nick)
+			if !known[item.Key()] && !own {
 				m.unread++
 				if m.unreadItems == nil {
 					m.unreadItems = map[string]bool{}
@@ -66,9 +69,9 @@ func (m *model) applyState(msg stateMsg) {
 	m.confirmedReplies = replies
 	if m.queuedID != "" && snapshotHasArticle(msg.state.Threads, m.queuedID) {
 		if strings.HasPrefix(m.notice, "Queued for this workspace.") {
-			m.notice = "Reply saved on the original decision."
+			m.flash("Reply saved on the original decision.")
 			if m.queuedMode == "resurrect" {
-				m.notice = "Decision saved. Original context attached."
+				m.flash("Decision saved. Original context attached.")
 			}
 		}
 		m.queuedID, m.queuedMode = "", ""
@@ -97,7 +100,7 @@ func (m *model) applyState(msg stateMsg) {
 	for _, handoff := range m.state.Handoffs {
 		if handoff.ID == m.ticket && (handoff.Status == "revoked" || (!handoff.Time.IsZero() && time.Since(handoff.Time) >= 24*time.Hour)) {
 			m.ticket, m.linkURL = "", ""
-			m.notice = "This handoff has ended. The saved decision is unchanged."
+			m.flash("This handoff has ended. The saved decision is unchanged.")
 			if m.overlay == "handoff-link" {
 				m.overlay, m.overlayOffset = "handoff-ended", 0
 			}
@@ -137,6 +140,10 @@ func (m *model) applyState(msg stateMsg) {
 
 func (m model) applyAction(msg actionMsg) (tea.Model, tea.Cmd) {
 	m.busy, m.busyMode = false, ""
+	// A draft that was already unconfirmed may have been saved by an earlier
+	// attempt, so it stays frozen whatever this attempt reports.
+	retrying := m.retrying
+	m.retrying = false
 	if msg.err == nil && (msg.mode == "resurrect" || msg.mode == "reply" || msg.mode == "phone") {
 		var article domain.Article
 		if err := json.Unmarshal(msg.body, &article); err != nil || !domain.ValidMessageID(article.ID) {
@@ -162,11 +169,11 @@ func (m model) applyAction(msg actionMsg) (tea.Model, tea.Cmd) {
 	}
 	if msg.err != nil {
 		if msg.mode == "chat" || msg.mode == "resurrect" || msg.mode == "reply" || msg.mode == "phone" || m.mode != "" {
-			m.frozen = msg.ambiguous
+			m.frozen = msg.ambiguous || retrying
 			m.keepDraft()
 			if m.mode == "" {
 				if draft, ok := m.drafts[m.draftKey]; ok {
-					draft.frozen = msg.ambiguous
+					draft.frozen = msg.ambiguous || retrying
 					m.drafts[m.draftKey] = draft
 				}
 			}
@@ -184,7 +191,8 @@ func (m model) applyAction(msg actionMsg) (tea.Model, tea.Cmd) {
 			return m, m.post("/api/device-links", map[string]string{"ticket_id": h.ID}, "device-link")
 		}
 		m.linkURL = m.url + "/phone?ticket=" + url.QueryEscape(h.ID)
-		m.overlay, m.overlayOffset, m.notice = "handoff-link", 0, "Phone simulator ready. Only this decision is shared."
+		m.overlay, m.overlayOffset = "handoff-link", 0
+		m.flash("Phone simulator ready. Only this decision is shared.")
 		return m, nil
 	case "device-link":
 		var link struct {
@@ -205,7 +213,8 @@ func (m model) applyAction(msg actionMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case "revoke":
 		m.ticket, m.linkURL = "", ""
-		m.overlay, m.overlayOffset, m.notice = "handoff-ended", 0, "This handoff has ended. The saved decision is unchanged."
+		m.overlay, m.overlayOffset = "handoff-ended", 0
+		m.flash("This handoff has ended. The saved decision is unchanged.")
 		return m, nil
 	case "export":
 		var result struct {
@@ -213,7 +222,8 @@ func (m model) applyAction(msg actionMsg) (tea.Model, tea.Cmd) {
 		}
 		_ = json.Unmarshal(msg.body, &result)
 		m.exportPath = result.Path
-		m.overlay, m.overlayOffset, m.notice = "export", 0, "Exported Markdown on this device."
+		m.overlay, m.overlayOffset = "export", 0
+		m.flash("Exported Markdown on this device.")
 		return m, nil
 	}
 	delete(m.drafts, m.draftKey)
@@ -252,9 +262,9 @@ func (m model) applyAction(msg actionMsg) (tea.Model, tea.Cmd) {
 		}
 		m.cursor, m.liveFollow, m.liveOffset, m.pane, m.unread = max(0, len(m.state.Messages)-1), true, 0, 0, 0
 		m.unreadItems = nil
-		m.notice = "Message delivered to the live room."
+		m.flash("Message delivered to the live room.")
 		if len(batch.Messages) > 1 {
-			m.notice = fmt.Sprintf("%d message lines delivered to the live room.", len(batch.Messages))
+			m.flash(fmt.Sprintf("%d message lines delivered to the live room.", len(batch.Messages)))
 		}
 	case "resurrect":
 		m.selected, m.selectedContext = map[string]bool{}, nil
@@ -271,7 +281,7 @@ func (m model) applyAction(msg actionMsg) (tea.Model, tea.Cmd) {
 			}
 			m.state.Threads = threads
 		}
-		m.notice = "Decision saved. Original context attached."
+		m.flash("Decision saved. Original context attached.")
 	case "reply", "phone":
 		var reply domain.Article
 		_ = json.Unmarshal(msg.body, &reply)
@@ -284,9 +294,9 @@ func (m model) applyAction(msg actionMsg) (tea.Model, tea.Cmd) {
 				}
 			}
 		}
-		m.notice = "Reply saved on the original decision."
+		m.flash("Reply saved on the original decision.")
 	default:
-		m.notice = "Saved."
+		m.flash("Saved.")
 	}
 	return m, nil
 }
@@ -325,8 +335,12 @@ func (m model) statusNotice() string {
 	if m.gatewayOffline {
 		return "Workspace offline. Reconnecting; cached messages and your draft are kept."
 	}
-	if m.notice != "" && !strings.HasPrefix(m.notice, "Decision saved.") && !strings.HasPrefix(m.notice, "Reply saved") && !strings.HasPrefix(m.notice, "Queued for this workspace.") {
-		return m.notice
+	notice := m.notice
+	if m.flashExpired() {
+		notice = ""
+	}
+	if notice != "" && !strings.HasPrefix(notice, "Decision saved.") && !strings.HasPrefix(notice, "Reply saved") && !strings.HasPrefix(notice, "Queued for this workspace.") {
+		return notice
 	}
 	if len(m.state.Pending) > 0 {
 		queued, checking, failed, original := 0, 0, 0, 0
@@ -355,8 +369,8 @@ func (m model) statusNotice() string {
 	if m.state.PendingDeliveries > 0 {
 		return fmt.Sprintf("Saved; room update pending (%d). The archive has your decision.", m.state.PendingDeliveries)
 	}
-	if m.notice != "" {
-		return m.notice
+	if notice != "" {
+		return notice
 	}
 	if !m.state.IRCOnline {
 		return "Live room offline; reconnecting. You can keep writing a draft."

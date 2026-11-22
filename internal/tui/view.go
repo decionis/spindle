@@ -95,7 +95,9 @@ func (m model) headerRows() []string {
 		news = "connected"
 	}
 	line := label + "  |  IRC " + live + "  |  NNTP " + news
-	if m.gatewayOffline {
+	if m.gatewayOffline && !m.reached && m.state.WorkspaceID == "" && len(m.state.Messages) == 0 && len(m.state.Threads) == 0 {
+		line = "CONNECTING  |  No workspace yet; retrying every second"
+	} else if m.gatewayOffline {
 		line = "WORKSPACE OFFLINE  |  Showing the last confirmed conversation"
 	} else if m.state.WorkspaceID == "" && len(m.state.Messages) == 0 && len(m.state.Threads) == 0 {
 		line = "Connecting to the workspace… Your local drafts are kept."
@@ -186,7 +188,7 @@ func (m model) editorRows() []string {
 	if m.busy {
 		state = m.busyLabel()
 	} else if m.frozen {
-		state = "UNCONFIRMED · unchanged retry"
+		state = "UNCONFIRMED · Ctrl+X discards"
 	}
 	rows := []string{tone(plainClip(label+"  /  "+state, width), living)}
 	if m.decisionInput() {
@@ -237,7 +239,13 @@ func (m model) editorRows() []string {
 		hint = "Enter sends each non-empty line · Ctrl+J newline · Esc keeps"
 	}
 	if m.frozen {
-		hint = "Enter checks the original receipt · Esc keeps · Ctrl+X discards"
+		hint = "Spindle isn't sure this was saved · Enter checks, never resends · Esc keeps"
+	}
+	if m.gatewayOffline && m.mode != "search" {
+		hint = "Offline · Enter sends once the workspace reconnects · Esc keeps"
+		if m.frozen {
+			hint = "Offline · Enter checks once the workspace reconnects · Esc keeps"
+		}
 	}
 	if m.busy {
 		hint = "Sending once. Esc keeps the draft; view navigation stays available."
@@ -425,6 +433,12 @@ func (m model) live(width, height int) string {
 	}
 	head := tone(mark+"#build-room", living) + tone(" / LIVE", mutedColor)
 	if len(m.state.Messages) == 0 {
+		switch {
+		case m.gatewayOffline && !m.reached:
+			return head + "\n\nWaiting for the workspace.\nYou can write a draft now; Enter sends it once connected."
+		case m.gatewayOffline:
+			return head + "\n\nThe room is offline.\nYou can write a draft; Enter sends it once the workspace reconnects."
+		}
 		return head + "\n\nThe room is ready.\nPress c to start the conversation."
 	}
 	meta := plural(len(m.state.Messages), "message") + " · End latest"
