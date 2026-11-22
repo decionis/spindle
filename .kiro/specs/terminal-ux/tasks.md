@@ -15,7 +15,7 @@ Command to run each task: `kiro-cli chat --v3 --no-interactive --trust-tools=fs_
 
 ## P1 (Claude Code, not for Kiro)
 
-- [ ] K0 U01, U02, U03, U06. Done by Claude Code on `ux-review`. This box is ticked when that commit lands. When it does, Kiro starts with K1.
+- [x] K0 U01, U02, U03, U06. Done by Claude Code on `ux-review`. See the results in works.ux-review.md. Kiro starts with K1 on a branch from `ux-review`.
 
 ## P2
 

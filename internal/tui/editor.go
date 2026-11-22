@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -104,10 +105,10 @@ func (m model) editKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case "esc":
 		if m.mode == "search" {
 			m.filter = ""
-			m.notice = "Search cleared."
+			m.flash("Search cleared.")
 		} else {
 			m.keepDraft()
-			m.notice = "Draft kept. Open the same composer to continue."
+			m.flash("Draft kept. Open the same composer to continue.")
 		}
 		m.mode, m.buffer, m.pane = "", "", m.returnPane
 	case "ctrl+o":
@@ -134,15 +135,15 @@ func (m model) editKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		if len(m.attachments) > 0 {
 			last := m.attachments[len(m.attachments)-1]
 			m.attachments = m.attachments[:len(m.attachments)-1]
-			m.notice = "Last image removed from this draft."
+			m.flash("Last image removed from this draft.")
 			if last.IsRecording() {
-				m.notice = "Last recording removed from this draft."
+				m.flash("Last recording removed from this draft.")
 			}
 		}
 	case "ctrl+x":
 		delete(m.drafts, m.draftKey)
 		m.mode, m.buffer, m.pane = "", "", m.returnPane
-		m.notice = "Draft discarded."
+		m.flash("Draft discarded.")
 	case "left":
 		m.moveInput(-1)
 	case "right":
@@ -197,6 +198,12 @@ func (m model) submitInput() (tea.Model, tea.Cmd) {
 		m.filter = strings.TrimSpace(m.buffer)
 		m.threadCursor, m.pane, m.mode, m.buffer = 0, 1, "", ""
 		m.detailOffset = 0
+		return m, nil
+	}
+	if m.gatewayOffline {
+		// Nothing can reach the gateway; keep the draft editable instead of
+		// sending a request that would freeze it as unconfirmed.
+		m.notice = "Offline. Your draft is kept; Enter sends it once the workspace reconnects."
 		return m, nil
 	}
 	limit := 4000
@@ -255,6 +262,7 @@ func (m model) submitInput() (tea.Model, tea.Cmd) {
 		}
 		command = m.post("/api/handoff/reply", map[string]string{"ticket_id": m.replyTarget, "text": m.buffer, "request_id": m.requestID}, "phone")
 	}
+	m.retrying = m.frozen
 	m.busy, m.frozen, m.busyMode = true, true, m.mode
 	m.notice = ""
 	return m, command
@@ -295,6 +303,9 @@ func (m model) sendChat(lines []string) tea.Cmd {
 		messages := []domain.Message{}
 		for i, line := range lines {
 			result := m.post("/api/messages", map[string]string{"text": line, "request_id": chatLineID(m.requestID, i)}, "chat")().(actionMsg)
+			if i == 0 && errors.Is(result.err, errNotSent) {
+				return result
+			}
 			if result.err != nil {
 				result.ambiguous = result.ambiguous || i > 0
 				result.err = fmt.Errorf("Line %d was not confirmed: %w. Your full draft is kept.", i+1, result.err)

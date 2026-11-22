@@ -18,12 +18,12 @@ On point 2: TUI behaviour can be tested at model level in `internal/tui/*_test.g
 
 | ID | Item | Priority | Size | Status |
 | --- | --- | --- | --- | --- |
-| UX01 | Sending while offline must not lock the draft | P1 | S | todo |
-| UX02 | Store drafts in one place for every way of starting the UI | P1 | M | todo |
-| UX03 | Don't count your own posts as unread | P1 | S | todo |
+| UX01 | Sending while offline must not lock the draft | P1 | S | done |
+| UX02 | Store drafts in one place for every way of starting the UI | P1 | M | done |
+| UX03 | Don't count your own posts as unread | P1 | S | done |
 | UX04 | Live search with match count | P2 | M | todo |
 | UX05 | Add the standard terminal editing keys | P2 | S | todo |
-| UX06 | Clear stale and contradictory status messages | P1 | S | todo |
+| UX06 | Clear stale and contradictory status messages | P1 | S | done |
 | UX07 | Show that a kept draft exists | P2 | S | todo |
 | UX08 | Opening the chat box jumps to the latest message | P2 | S | todo |
 | UX09 | Make key names and the help screen match | P3 | S | todo |
@@ -37,32 +37,38 @@ On point 2: TUI behaviour can be tested at model level in `internal/tui/*_test.g
 
 ## UX01 — Sending while offline must not lock the draft
 
-**Status:** todo · **Priority:** P1 · **Files:** `internal/tui/tui.go`, `internal/tui/editor.go`, `internal/tui/state.go`
+**Status:** done · **Priority:** P1 · **Files:** `internal/tui/tui.go`, `internal/tui/editor.go`, `internal/tui/state.go`
 
 Today any network error marks the send as "maybe delivered" (`tui.go:134`), which freezes the draft as `UNCONFIRMED`. That happens even when the app already knows it's offline, or when the connection was refused before anything was sent.
 
-- [ ] If `gatewayOffline` is true, pressing Enter doesn't send. It shows "Offline — your draft is kept. Enter sends once the workspace reconnects." and the draft stays editable.
-- [ ] Connection refused, and other errors where the request never reached the gateway, count as "not sent": `ambiguous: false`, and the draft is not frozen.
-- [ ] Timeouts and connection resets after the request was written still freeze the draft, as today. Retrying the unchanged draft must still be safe.
-- [ ] The frozen-draft hint is rewritten in plain language, e.g. "Spindle isn't sure this was saved. Enter checks without sending twice · Ctrl+X discards".
-- [ ] Tests: sending with no gateway leaves `frozen == false` and the text editable. A timeout after the request was sent still sets `frozen == true`.
+- [x] If `gatewayOffline` is true, pressing Enter doesn't send. It shows "Offline — your draft is kept. Enter sends once the workspace reconnects." and the draft stays editable.
+- [x] Connection refused, and other errors where the request never reached the gateway, count as "not sent": `ambiguous: false`, and the draft is not frozen.
+- [x] Timeouts and connection resets after the request was written still freeze the draft, as today. Retrying the unchanged draft must still be safe.
+- [x] The frozen-draft hint is rewritten in plain language, e.g. "Spindle isn't sure this was saved. Enter checks without sending twice · Ctrl+X discards".
+- [x] Tests: sending with no gateway leaves `frozen == false` and the text editable. A timeout after the request was sent still sets `frozen == true`.
+
+**Result:** `post` sorts failures by whether the request can have reached the gateway (`neverSent` in `tui.go`): a dial error or a name that didn't resolve means it didn't, so the draft stays editable and the notice says "nothing was sent". Every other error still freezes the draft. While the workspace is known to be offline, `submitInput` doesn't send, and the editor hint reads "Offline · Enter sends once the workspace reconnects · Esc keeps". A draft that was already unconfirmed stays frozen even when its check is refused (`retrying`). The frozen hint now reads "Spindle isn't sure this was saved · Enter checks, never resends · Esc keeps"; the label reads `UNCONFIRMED · Ctrl+X discards`. Tests: `TestOfflineEnterKeepsDraftEditable`, `TestRefusedConnectionLeavesDraftEditable`, `TestUnconfirmedDraftStaysFrozenWhenItsCheckIsRefused`, `TestLostConnectionAfterSendStaysFrozen`. Checked in a PTY with no gateway, and with the gateway killed while a draft was open: the draft stayed editable, and it sent once the gateway was back.
 
 ## UX02 — Store drafts in one place for every way of starting the UI
 
-**Status:** todo · **Priority:** P1 · **Files:** `cmd/spindle/main.go`, `internal/tui/drafts.go`, `README.md`
+**Status:** done · **Priority:** P1 · **Files:** `cmd/spindle/main.go`, `internal/tui/drafts.go`, `README.md`
 
-- [ ] `spindle demo --tui` and `spindle tui --url <same gateway>` read and write the same draft file.
-- [ ] The draft file is named after the workspace ID and a normalised origin, so `127.0.0.1` and `localhost` on the same port give the same file. Alternatively, use the workspace ID alone if the gateway's workspace ID is reliably unique.
-- [ ] Drafts already saved in `<data>/tui-drafts.json` are loaded once and moved to the shared location, with no data loss.
-- [ ] Test: keep a draft in a session started with `demo --tui`, quit, attach with `spindle tui`, and the draft is restored.
+- [x] `spindle demo --tui` and `spindle tui --url <same gateway>` read and write the same draft file.
+- [x] The draft file is named after the workspace ID and a normalised origin, so `127.0.0.1` and `localhost` on the same port give the same file. Alternatively, use the workspace ID alone if the gateway's workspace ID is reliably unique.
+- [x] Drafts already saved in `<data>/tui-drafts.json` are loaded once and moved to the shared location, with no data loss.
+- [x] Test: keep a draft in a session started with `demo --tui`, quit, attach with `spindle tui`, and the draft is restored.
+
+**Result:** The draft file is named after `canonicalOrigin(url)` and the workspace ID. The canonical origin uses a lower-case scheme and host, an explicit port, and one name for `localhost`, `127.0.0.1` and `::1`. `demo --tui` now calls `tui.RunWithLegacyDrafts`, so it uses the shared file. On first load, drafts from the old URL-keyed cache file or the demo `tui-drafts.json` are moved, and the old file is removed only once the move is written. Tests: `TestDemoAndAttachShareDrafts`, `TestOlderDraftFilesAreMovedOnce`, `TestCanonicalOriginTreatsLoopbackNamesAlike`. Checked in a PTY: a draft kept in `demo --tui` on `127.0.0.1:7442` came back in `spindle tui --url http://localhost:7442`. **Known limits:** different ports are different gateways, so a demo on `--addr 127.0.0.1:0` starts a new draft file on each run. Before this change its data-folder file carried drafts over. If both a shared file and an old file exist, the old one is ignored; they are not merged.
 
 ## UX03 — Don't count your own posts as unread
 
-**Status:** todo · **Priority:** P1 · **Files:** `internal/tui/state.go`
+**Status:** done · **Priority:** P1 · **Files:** `internal/tui/state.go`
 
-- [ ] Messages written by the local nick, and the gateway's "Saved decision:" / "[terminal]" echoes of this client's posts, are not added to `unread` / `unreadItems` (`state.go:31`).
-- [ ] After saving a decision or a reply, the live pane and the left sidebar show no "unread" count.
-- [ ] Test: apply a state that only adds your own echo while `pane == 1`, and `unread == 0`.
+- [x] Messages written by the local nick, and the gateway's "Saved decision:" / "[terminal]" echoes of this client's posts, are not added to `unread` / `unreadItems` (`state.go:31`).
+- [x] After saving a decision or a reply, the live pane and the left sidebar show no "unread" count.
+- [x] Test: apply a state that only adds your own echo while `pane == 1`, and `unread == 0`.
+
+**Result:** In `applyState`, messages whose author matches the snapshot's `Nick` (compared case-insensitively, as IRC nicks are) are not counted as unread. Test: `TestOwnMessagesAreNotUnread`. Checked in a PTY: after a decision was saved, the live pane and the left sidebar showed no unread count.
 
 ## UX04 — Live search with match count
 
@@ -91,13 +97,15 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 
 ## UX06 — Clear stale and contradictory status messages
 
-**Status:** todo · **Priority:** P1 · **Files:** `internal/tui/navigation.go`, `internal/tui/state.go`, `internal/tui/view.go`
+**Status:** done · **Priority:** P1 · **Files:** `internal/tui/navigation.go`, `internal/tui/state.go`, `internal/tui/view.go`
 
-- [ ] A one-off status message (export, handoff, delete, "cleared") goes away on the next unrelated action, or after a short timeout, so it never shows over an unrelated screen.
-- [ ] Esc with no selection and no filter shows nothing (`navigation.go:148`).
-- [ ] With a gateway that was never reached, the header reads `CONNECTING  |  No workspace yet` instead of "Showing the last confirmed conversation" (`view.go:99`).
-- [ ] With a gateway that was never reached, the empty room tells the user to start a gateway instead of "Press c to start the conversation" (`view.go:428`).
-- [ ] Tests: the export message is gone after opening `m`; Esc on a clean view leaves the status empty; the header text is right before the first connection.
+- [x] A one-off status message (export, handoff, delete, "cleared") goes away on the next unrelated action, or after a short timeout, so it never shows over an unrelated screen.
+- [x] Esc with no selection and no filter shows nothing (`navigation.go:148`).
+- [x] With a gateway that was never reached, the header reads `CONNECTING  |  No workspace yet` instead of "Showing the last confirmed conversation" (`view.go:99`).
+- [x] With a gateway that was never reached, the empty room tells the user to start a gateway instead of "Press c to start the conversation" (`view.go:428`).
+- [x] Tests: the export message is gone after opening `m`; Esc on a clean view leaves the status empty; the header text is right before the first connection.
+
+**Result:** Confirmations use `m.flash`. A flash expires after 8 s and is cleared by the next navigation key. Errors still go straight to `m.notice` and stay until resolved. Esc says "Selection cleared." or "Search cleared." only when there was something to clear. Before any gateway has answered, the header reads `CONNECTING | No workspace yet; retrying every second`, and the empty room reads "Waiting for the workspace. You can write a draft now; Enter sends it once connected." Tests: `TestSuccessNoticeDoesNotGoStale`, `TestEscReportsOnlyWhatItCleared`, `TestNeverReachedGatewayDoesNotClaimHistory`. Checked in a PTY: "Exported Markdown" no longer showed in the attachments view.
 
 ## UX07 — Show that a kept draft exists
 
@@ -171,3 +179,5 @@ Once all P1 and P2 items are done, run these and tick each one:
 | Date | ID | Change | By |
 | --- | --- | --- | --- |
 | 2026-11-22 | all | Tracker created from brief.ux-review.md | — |
+| 2026-11-22 | all | Kiro spec `.kiro/specs/terminal-ux` added; P2/P3 queued as K1–K8 after P1 | Claude Code |
+| 2026-11-22 | UX01 UX02 UX03 UX06 | Done on `ux-review`. `go vet ./...`, `go test ./...`, `-race` on `internal/tui` and `cmd/spindle`, and `scripts/test-terminal.py` all pass; PTY checks are recorded under each result | Claude Code |
