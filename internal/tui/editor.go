@@ -150,8 +150,8 @@ func (m model) editKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch key {
 	case "esc":
 		if m.mode == "search" {
-			m.filter = ""
-			m.flash("Search cleared.")
+			m.filter, m.notice = m.prevFilter, ""
+			m.threadCursor, m.detailOffset = 0, 0
 		} else {
 			m.keepDraft()
 			m.flash("Draft kept. Open the same composer to continue.")
@@ -256,6 +256,7 @@ func (m model) editKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.insertText(text)
 		}
 	}
+	m.liveFilter()
 	return m, nil
 }
 
