@@ -1,6 +1,6 @@
 # Implementation status
 
-## Current summary (21 November 2026)
+## Current summary (22 November 2026, v0.9.0)
 
 This table is the current state. Sections below the "Historical phase records" banner were written during the first phase pass on 12 November and are superseded where they disagree with the sections above that banner. The full phase review is in [P0-P7 review](p0-p7-review.md).
 
@@ -11,9 +11,9 @@ This table is the current state. Sections below the "Historical phase records" b
 | P2 Resurrection and replies | Met: operation IDs, payload hash, lost-ACK verification, restart recovery, export | Kiro correctness session on P2 with a finding and fix: not yet. Kiro's P2 review found no defect |
 | P3 Terminal and browser | Met: 80x24 and 120x36 PTY, 17 browser journeys, axe audits, 44 px targets | Walkthrough by another person; manual screen-reader review |
 | P4 Mobile handoff | Met on Telegram Desktop with pairing, dedup and revocation | Physical phone; sanitized provider receipts |
-| P5 Media and sharing | Media met, including the stalled-upload test (R14). Sharing (D11) cut on purpose | None required |
-| P6 Validation | Interoperability, independent reader, loopback latency and archive-scale heap met | Developer study; install time and keyboard completion unmeasured |
-| P7 Judge-ready | README, demo script, 2:27 recording, release packaging, judge deploy kit | Public repo, YouTube upload, a deployed judge host, first tagged release, entrant declarations |
+| P5 Media and sharing | Media met, including the stalled-upload test (R14). Terminal sharing (D11) built in tasks T1-T16 by Kiro CLI: `spindle record`, `spindle play`, attach in TUI and browser, `spindle share` with a `/watch` viewer page; the T11 human review passed | Physical-phone playback of a recording (the phone page shows a card only) |
+| P6 Validation | Interoperability, independent reader, loopback latency, archive scale, and idle demo peak memory of 22.2 MiB (one run, macOS arm64) | Developer study; install time for a person and keyboard completion unmeasured |
+| P7 Judge-ready | Public repo, Apache 2.0, releases through v0.9.0 (Homebrew, Scoop, deb, rpm, apk, install scripts), judge deploy kit with share smoke test | New demo video for v0.9.0 and its YouTube upload, a deployed judge host, entrant declarations |
 
 ## First run, deletion, retention and archive storage (21 November 2026)
 
