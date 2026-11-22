@@ -61,7 +61,7 @@ Ordinary letters type while an editor is open. Navigation shortcuts apply when t
 | j / k or arrows; Home / End | Move between messages or decisions; jump to the first or latest item |
 | Space | Select or deselect a source; selected, unread and saved sources have text cues |
 | Tab | Switch live/decisions; switch title/body inside a decision editor |
-| c / r / a | Write a chat message / resurrect selected sources / reply to the current decision |
+| c / r / a | Write a chat message / resurrect selected messages into a decision (Enter saves it) / reply to the current decision |
 | Enter; Ctrl+J | Submit the current field; insert a newline. Shift+Enter also works in terminals that support it |
 | Arrows, Home, End, Backspace, Delete | Edit at the cursor while composing |
 | PageUp / PageDown | Scroll the focused conversation, thread or selected context |
@@ -70,9 +70,10 @@ Ordinary letters type while an editor is open. Navigation shortcuts apply when t
 | Ctrl+W (or Alt+Backspace); Ctrl+U | Delete the previous word; delete to the start of the line |
 | Ctrl+O; Ctrl+K | Attach an image while writing a decision/reply; remove its last attachment (Ctrl+K does not delete text) |
 | m; Enter; o | Inspect thread images; preview the selected image; save its verified original |
-| h; x | Review a handoff; end it from its link view |
-| Esc; Ctrl+X; Ctrl+C | Keep/close a draft; discard the current draft; exit |
-| ? | Show the complete keyboard guide |
+| h; p; x | Review a handoff; reply in the phone simulator and end the handoff, both from its link view |
+| Esc; Ctrl+X | Keep/close a draft; discard the current draft |
+| q or Ctrl+C | Exit; drafts stay on this device (in the keyboard guide, q closes it instead) |
+| ? | Show the complete keyboard guide; ?, q or Esc closes it |
 
 ## How it works
 

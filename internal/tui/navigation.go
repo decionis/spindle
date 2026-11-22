@@ -189,7 +189,7 @@ func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
 }
 
 func (m model) overlayKey(key string) (tea.Model, tea.Cmd) {
-	if key == "esc" {
+	if key == "esc" || (m.overlay == "help" && (key == "?" || key == "q")) {
 		m.cancelMedia()
 		m.overlay = ""
 		return m, nil
