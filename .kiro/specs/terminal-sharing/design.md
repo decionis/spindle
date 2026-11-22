@@ -69,9 +69,10 @@ These are design defaults. Measure them before claiming them.
 | Frame rate to viewers | at most 20 per second, coalesced |
 | Viewers per share | 5 |
 | Viewer link lifetime | 30 minutes, one use |
-| Viewer queue | 32 frames |
+| Viewer queue | 32 messages |
+| Publisher input queue | 1 MiB of accepted but unrendered bytes (`hub.MaxInputBytes`); a write that would pass it stops the share |
 | CSI numeric parameter | 30,000 (`MaxCols*MaxRows`), clamped before the emulator |
-| Render deadline | 10 s for a recording at upload (T7); a live share is stopped when rendering is more than 2 s behind (T12) |
+| Render deadline | 10 s for a recording at upload (T7); a live share is stopped when the oldest input that no published frame shows yet is more than 2 s old (T12) |
 
 ### Escape-sequence cost limits (T3b)
 
@@ -107,6 +108,17 @@ Strings and plain text are cheap; repeated scrolls, resets and erases are not. A
 
 Not changed by T3b/T3c: scrollback size (setting it to 1 line made no measurable difference), DCS and OSC payload handling inside `x/vt`, and any cost that scales with the screen size you configure. The costs above are for the maximum 300x100 screen; smaller screens are cheaper per operation.
 
+### Live hub (T12)
+
+`internal/termshare/hub`. One goroutine per share owns the screen (`Write`, `Resize`, `Frame`, `Close`); a second goroutine only watches the clock. Both use an injected `Clock`.
+
+- **Publisher input.** `Share.Write` and `Share.Resize` copy the input into a queue and return at once. The queue is bounded by bytes (1 MiB, counting the batch being rendered; a resize counts 16). A write that would pass the bound stops the share with the "rendering could not keep up" reason and returns `*StoppedError`. Nothing is dropped silently. The publisher side should write in pieces of at most 64 KiB; a single larger write is refused only if it does not fit.
+- **Frames.** The render goroutine publishes `screen.Frame` on a 50 ms tick, only when input arrived since the last frame (at most 20 per second). Frames are shared between viewers and read-only. Every message carries the elapsed time since the share started, for "joined at mm:ss".
+- **Viewers.** `Join` returns a `Viewer` with `Messages()` and `Leave()` only, so a viewer cannot reach the publisher. The first message is the newest frame. The queue holds 32 messages; when it is full it is emptied and the viewer gets one `skipped` message followed by the newest frame. A sixth `Join` returns `*FullError`. `Stop(reason)` makes room if needed, sends `ended` with the reason and closes every viewer channel without waiting for any reader; it does not wait for the render goroutine.
+- **Render deadline.** "Behind" is the age of the oldest input that is not yet in a published frame (queued, being written to the screen, or written but waiting for `Frame`). The adapter does part of its work inside `Frame`, so that counts too. The watchdog checks on every 50 ms tick; if the age is over 2 s it stops the share with "rendering could not keep up with the terminal output". The same watchdog stops the share at 5 minutes with "time limit".
+- **Bounded worker.** There is one render goroutine per share and S14 allows one share at a time, so the number of workers is bounded by that rule. Like the media pool, a stuck worker is abandoned: the screen cannot be interrupted inside one `Write` or `Frame` call, so the goroutine exits after the call in progress returns. The emulator adapter flushes in blocks of up to 32 KiB, so that call can take seconds for line feeds at 300x100 (measured: 1 KiB of line feeds 0.12 s, 16 KiB 2.2 s; with `-race` 1.25 s and 23 s). Viewers and the owner are told at 2 s regardless, and the worker is fed in 1 KiB writes so it notices Stop between them.
+- Measured on darwin/arm64, go1.26.4: hub tests take 6 to 9 s under `-race`.
+
 ## Workspace storage notes (T6)
 
 - `MediaRef.Kind` is empty for images, so image JSON and payload hashes are unchanged. Recordings use `Kind: "terminal-recording"`, MIME `application/x-asciicast`, and the alt text field as the required one-line caption.
@@ -140,3 +152,4 @@ Not changed by T3b/T3c: scrollback size (setting it to 1 line made no measurable
 | Stop ends viewers within 1 s | S13 | hub test with 5 viewers |
 | Sixth viewer, reused link and expired link refused | S14 | web test |
 | Slow viewer does not block others | S16 | hub test: one stalled viewer, publisher and other viewers keep up |
+| A share that cannot keep up is stopped, not silently lossy | S13, S16 | hub tests: 2 s render deadline with a fake clock (stuck screen and 1 KiB of line feeds at 300x100), 1 MiB input bound, all bytes reach the screen otherwise |
