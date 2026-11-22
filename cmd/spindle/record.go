@@ -96,7 +96,7 @@ func runRecord(env stdio, args []string) error {
 		fmt.Fprint(env.Err, "Usage: spindle record [--url URL] [--caption TEXT] [--keep FILE] [-- command args]\n       spindle record --upload FILE [--caption TEXT] [--url URL]\n\nRecords one command (default: your shell) and uploads it to the running gateway.\nCtrl+] stops the recording. Nothing is attached or published automatically.\n\n")
 		f.PrintDefaults()
 	}
-	if err := f.Parse(args); err != nil {
+	if err := parseFlags(f, args); err != nil {
 		return err
 	}
 	urlGiven := false
