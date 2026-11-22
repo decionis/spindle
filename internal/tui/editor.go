@@ -154,7 +154,7 @@ func (m model) editKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.threadCursor, m.detailOffset = 0, 0
 		} else {
 			m.keepDraft()
-			m.flash("Draft kept. Open the same composer to continue.")
+			m.flash(draftKeptNotice(m.draftKey))
 		}
 		m.mode, m.buffer, m.pane = "", "", m.returnPane
 	case "ctrl+o":

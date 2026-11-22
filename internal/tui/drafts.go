@@ -119,8 +119,8 @@ func (m *model) loadDraftFile() (err error) {
 			_ = os.Remove(moveFrom)
 		}
 	}
-	if len(m.drafts) > 0 {
-		m.flash("Drafts restored from this device. Open the same composer to continue.")
+	if notice := m.restoredNotice(); notice != "" {
+		m.flash(notice)
 	}
 	return nil
 }
