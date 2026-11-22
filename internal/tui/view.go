@@ -31,6 +31,15 @@ func tone(text, color string) string {
 	}
 	return lipgloss.NewStyle().Foreground(lipgloss.Color(color)).Render(text)
 }
+
+// dot is the separator inside a header label. ASCII mode uses "-" because the
+// global "·" to "|" mapping would make it look like a column separator.
+func dot() string {
+	if asciiMode() {
+		return "-"
+	}
+	return "·"
+}
 func asciiText(text string) string {
 	if !asciiMode() {
 		return text
@@ -82,11 +91,15 @@ func (m model) paneWidths() (rail, live, archive int) {
 func (m model) headerRows() []string {
 	width := m.width - 2
 	left := tone("spindle", living) + "  " + tone("A room with a memory.", mutedColor)
-	size := fmt.Sprintf("%d × %d", m.width, m.height)
-	rows := []string{left + strings.Repeat(" ", max(1, width-lipgloss.Width(left)-len([]rune(size)))) + tone(size, mutedColor)}
+	first := left + strings.Repeat(" ", max(0, width-lipgloss.Width(left)))
+	if os.Getenv("SPINDLE_DEBUG") != "" {
+		size := fmt.Sprintf("%d × %d", m.width, m.height)
+		first = left + strings.Repeat(" ", max(1, width-lipgloss.Width(left)-len([]rune(size)))) + tone(size, mutedColor)
+	}
+	rows := []string{first}
 	label := "WORKSPACE"
 	if m.state.Lab {
-		label = "SYSTEMS LAB · demo"
+		label = "SYSTEMS LAB " + dot() + " demo"
 	}
 	live, news := "offline; retrying", "offline; retrying"
 	if m.state.IRCOnline {
@@ -110,7 +123,7 @@ func (m model) headerRows() []string {
 			switcher = "View: Live  [DECISIONS]"
 		}
 		if m.unread > 0 {
-			switcher += fmt.Sprintf(" · %d unread", m.unread)
+			switcher += fmt.Sprintf(" %s %d unread", dot(), m.unread)
 		}
 		const hint = "  | Tab or d switches pane"
 		switcher += m.headerDrafts(max(0, width-lipgloss.Width(switcher)-len(hint)))
@@ -119,7 +132,31 @@ func (m model) headerRows() []string {
 	return append(rows, "")
 }
 
-func (m model) footerRows() []string {
+// textOverlay reports whether the open overlay is one of the text overlays
+// whose lines scroll with PgUp/PgDn.
+func (m model) textOverlay() bool {
+	switch m.overlay {
+	case "help", "handoff", "handoff-link", "forget", "handoff-ended", "export":
+		return true
+	}
+	return false
+}
+
+// overlayFits reports whether a text overlay's wrapped lines fit its pane
+// without scrolling. It sizes the pane with the shorter footer, which is the
+// one shown when the overlay fits.
+func (m model) overlayFits() bool {
+	if !m.textOverlay() {
+		return false
+	}
+	height := max(6, m.height-len(m.headerRows())-len(m.footerRowsWith(false)))
+	_, lines := m.overlayLines(m.width - 6)
+	return len(lines) <= max(1, height-6)
+}
+
+func (m model) footerRows() []string { return m.footerRowsWith(!m.overlayFits()) }
+
+func (m model) footerRowsWith(scroll bool) []string {
 	width := m.width - 2
 	selected := len(m.selected)
 	if m.decisionInput() {
@@ -139,23 +176,28 @@ func (m model) footerRows() []string {
 		nav = "Search saved titles, decisions and replies · Ctrl+U clears the query"
 	}
 	if m.overlay != "" {
+		more := " · PgUp/PgDn scroll"
+		if !scroll {
+			more = ""
+		}
 		switch m.overlay {
 		case "handoff":
-			nav = "Enter creates this handoff · Esc cancels · PgUp/PgDn scroll"
+			nav = "Enter creates this handoff · Esc cancels" + more
 		case "handoff-link":
-			nav = "x ends this handoff · Esc returns · PgUp/PgDn scroll"
+			nav = "x ends this handoff · Esc returns" + more
 			if !m.state.Hosted {
 				nav = "p replies in simulator · " + nav
 			}
 		case "export":
-			nav = "Esc returns to the thread · PgUp/PgDn scroll"
+			nav = "Esc returns to the thread" + more
 			if m.exportPath == "" {
 				nav = "Enter retries export · " + nav
 			}
 		case "recording":
 			nav = "Playback is private; nothing attaches without your confirmation"
 		default:
-			nav = "Esc returns to the conversation · PgUp/PgDn scroll"
+			// Non-text overlays never "fit", so more always names PgUp/PgDn once.
+			nav = "Esc returns to the conversation" + more
 		}
 	}
 	rows := strings.Split(wrap(nav, width), "\n")
@@ -356,9 +398,13 @@ func (m model) messageRows(width int, messages []domain.Message, pinned bool) ([
 	saved := m.remembered()
 	for i, item := range messages {
 		offsets = append(offsets, len(rows))
-		prefix := "  [ ] "
-		if pinned || m.selected[item.Key()] {
-			prefix = "  [x] "
+		boxes := pinned || len(m.selected) > 0
+		prefix := "  "
+		if boxes {
+			prefix = "  [ ] "
+			if pinned || m.selected[item.Key()] {
+				prefix = "  [x] "
+			}
 		}
 		if !pinned && i == m.cursor && m.pane == 0 && m.mode == "" {
 			prefix = "> " + prefix[2:]
@@ -580,7 +626,11 @@ func (m model) memory(width, height int) string {
 	flat := strings.Split(strings.Join(rows, "\n"), "\n")
 	heading := []string{ansi.Truncate(head, inner, asciiText("…")), tone(plainClip(meta, inner), mutedColor), ""}
 	capacity := max(1, height-8)
-	heading = append(heading, pageRows(flat, m.detailOffset, capacity)...)
+	body := pageRows(flat, m.detailOffset, capacity)
+	heading = append(heading, body...)
+	for i := len(body); i < capacity; i++ {
+		heading = append(heading, "")
+	}
 	hint := "a reply · h handoff · s sources · e export"
 	if m.showSources {
 		hint = "s returns · PgUp/PgDn reads sources"
@@ -662,7 +712,12 @@ func (m model) overlayContent(width, height int) string {
 	if m.overlay == "recording" {
 		return m.recordingView(width, height)
 	}
-	inner := width - 4
+	title, flat := m.overlayLines(width - 4)
+	return strings.Join(append([]string{tone(title, living), ""}, pageRows(flat, m.overlayOffset, height-6)...), "\n")
+}
+
+// overlayLines is the title and the wrapped lines of a text overlay.
+func (m model) overlayLines(inner int) (string, []string) {
 	title := ""
 	lines := []string{}
 	switch m.overlay {
@@ -698,8 +753,7 @@ func (m model) overlayContent(width, height int) string {
 		title = "KEYBOARD GUIDE"
 		lines = helpLines(m.url)
 	}
-	flat := strings.Split(wrap(strings.Join(lines, "\n"), inner), "\n")
-	return strings.Join(append([]string{tone(title, living), ""}, pageRows(flat, m.overlayOffset, height-6)...), "\n")
+	return title, strings.Split(wrap(strings.Join(lines, "\n"), inner), "\n")
 }
 
 func (m model) View() tea.View {
