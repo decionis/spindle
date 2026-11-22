@@ -295,3 +295,13 @@ Same surface and setup, on branch `codex/kiro-study-chats`, from the setup table
 |---|---|---|---|---|
 | 24 | Study samples | `spindle demo --sample retry\|cache`. Each sample has 66 fictional messages, 5 speakers, and 4 history decisions saved through `Workspace.Resurrect` with their sources. Each sample gets its own data folder and is seeded once. The plain transcripts in `docs/study/` are generated from the same tables, and a test checks they match. There is also an observer answer key. The tests failed first to build (undefined names), which is not a behaviour failure. | `go vet ./...`, `-race` on `cmd`, `lab` and `workspace`, `go test ./...`. A 120×36 PTY capture found a defect: the decisions pane opened on the task-1 answer. | `4a86528` |
 | 25 | Order fix | Cause: all four decisions were saved in the same second, so their order came from random IDs. Each save now waits for the next second. The target is always second in the list. The new test failed in 4 of 4 runs before the fix. First-time seeding now takes about 3 s instead of 1 s. | PTY captures of both samples, retry twice: a distractor opens first each time. | `4a86528` |
+
+## Record: Azure hosting (22 November 2026)
+
+Same surface and setup, on branch `codex/kiro-azure-hosting`. Kiro had no Azure or GitHub access in this session, so everything was checked offline.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 26 | Hosting CI | `deploy.yml` adds the jobs `infra` (Bicep lint and build on every run, deploy on master), `build-image` (GHCR), `run-migrations` (backup, then the new `spindle migrate --data`) and `deploy-cloud` (compose up, then `smoke.sh` must print PASS). It uses GitHub OIDC and `az vm run-command`, so there is no client secret and no SSH. It also adds `bootstrap.sh` for the owner and the README. Both new Go tests failed first (undefined function, unknown command). | `actionlint` re-run. Read the NSG rules (443 and 80 only), the SHA check and the role scope. Added in review: `build-image` waits for Tests on the same commit. | `efda24d` |
+
+Not run: anything against Azure, GitHub or a live VM, or a real Docker daemon.

@@ -7,7 +7,7 @@ This runs one Spindle gateway on a public HTTPS name, backed by independent Ergo
 - A Linux host with Docker Compose v2, ports 80 and 443 open, and a DNS name pointing at it, for example `judge.example.com`.
 - A certificate for that name. With certbot: `sudo certbot certonly --standalone -d judge.example.com`.
 
-Hosting costs money and runs on an account you control. Choose the provider yourself. These steps assume nothing provider-specific.
+Hosting costs money and runs on an account you control. Choose the provider yourself. These steps assume nothing provider-specific. For an Azure VM deployed from GitHub Actions (Bicep, images from ghcr.io, backups, migrations), see [deploy/azure/README.md](../azure/README.md).
 
 ## Steps
 

@@ -22,6 +22,7 @@ import (
 	"spindle.local/spindle/internal/client"
 	"spindle.local/spindle/internal/lab"
 	"spindle.local/spindle/internal/media"
+	"spindle.local/spindle/internal/store"
 	"spindle.local/spindle/internal/telegram"
 	"spindle.local/spindle/internal/tui"
 	"spindle.local/spindle/internal/web"
@@ -164,6 +165,8 @@ func run(args []string) error {
 		}
 		_, err = io.Copy(os.Stdout, r.Body)
 		return err
+	case "migrate":
+		return migrate(args[1:])
 	case "version":
 		fmt.Printf("Spindle %s (%s, %s)\n", version, commit, date)
 		return nil
@@ -176,7 +179,45 @@ func run(args []string) error {
 	}
 }
 func usage() {
-	fmt.Print("Spindle — a second life for developer conversations.\n\n  spindle demo [--tui]   Run a self-contained local IRC + NNTP workspace\n  spindle demo --open    Run the demo and open the browser workspace\n  spindle demo --sample retry|cache  Run the demo with a longer fictional discussion (developer study)\n  spindle tui            Open the terminal UI for a running workspace\n  spindle serve          Connect the gateway to supplied IRC + NNTP endpoints\n  spindle snapshot       Print the current workspace as JSON\n  spindle export --id ID Export a decision thread as Markdown\n  spindle recover        Re-send an unsure decision with --id and --file\n  spindle ascii IMAGE    Render a local PNG, JPEG, or first GIF frame\n  spindle record -- CMD  Record a terminal command (Ctrl+] stops) and upload it privately\n  spindle share -- CMD   Share a terminal command live and read-only (Ctrl+] stops); not recorded\n  spindle play ID|--file Play a terminal recording; --text for plain text\n  spindle version        Print the version\n\nUse a command's --help flag for its options.\n")
+	fmt.Print("Spindle — a second life for developer conversations.\n\n  spindle demo [--tui]   Run a self-contained local IRC + NNTP workspace\n  spindle demo --open    Run the demo and open the browser workspace\n  spindle demo --sample retry|cache  Run the demo with a longer fictional discussion (developer study)\n  spindle tui            Open the terminal UI for a running workspace\n  spindle serve          Connect the gateway to supplied IRC + NNTP endpoints\n  spindle snapshot       Print the current workspace as JSON\n  spindle export --id ID Export a decision thread as Markdown\n  spindle recover        Re-send an unsure decision with --id and --file\n  spindle ascii IMAGE    Render a local PNG, JPEG, or first GIF frame\n  spindle record -- CMD  Record a terminal command (Ctrl+] stops) and upload it privately\n  spindle share -- CMD   Share a terminal command live and read-only (Ctrl+] stops); not recorded\n  spindle play ID|--file Play a terminal recording; --text for plain text\n  spindle migrate --data DIR  Upgrade the SQLite outbox in DIR, report the schema, and exit\n  spindle version        Print the version\n\nUse a command's --help flag for its options.\n")
+}
+
+// migrate opens the outbox in --data, which applies any pending schema
+// upgrades, checks the result and exits. It starts no servers. It refuses to
+// run while a gateway holds the data directory, and it creates nothing when
+// there is no database yet (the first deploy).
+func migrate(args []string) error {
+	f := flag.NewFlagSet("migrate", flag.ContinueOnError)
+	data := f.String("data", "", "data directory holding outbox.db (required)")
+	if err := f.Parse(args); err != nil {
+		return err
+	}
+	if *data == "" {
+		return errors.New("migrate requires --data DIR")
+	}
+	path := filepath.Join(*data, "outbox.db")
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+		fmt.Println("migrate: no database yet; nothing to migrate")
+		return nil
+	} else if err != nil {
+		return err
+	}
+	unlock, err := lockDirectory(*data)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	s, err := store.Open(path)
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+	report, err := s.SchemaCheck()
+	if err != nil {
+		return err
+	}
+	fmt.Printf("migrate: schema ok, %d tables, integrity %s\n", report.Tables, report.Integrity)
+	return nil
 }
 
 func serve(mode string, args []string) error {

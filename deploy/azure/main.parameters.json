@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "namePrefix": { "value": "spindle" },
+    "vmSize": { "value": "Standard_B2s" },
+    "dataDiskSizeGB": { "value": 32 },
+    "repoUrl": { "value": "https://github.com/decionis/spindle" },
+    "dnsZoneName": { "value": "" },
+    "dnsRecordName": { "value": "spindle" }
+  }
+}

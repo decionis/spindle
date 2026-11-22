@@ -12,7 +12,7 @@ Spindle is one static binary, `spindle`, for macOS, Linux and Windows on amd64 a
 | Windows, Scoop | `scoop bucket add decionis https://github.com/decionis/packages` then `scoop install decionis/spindle` |
 | Windows, PowerShell | `irm https://raw.githubusercontent.com/decionis/spindle/master/scripts/install.ps1 \| iex` |
 | Any, from source (Go 1.26) | clone the repository, then `go build -o bin/spindle ./cmd/spindle`. `go install …@latest` is not available because the module path is `spindle.local/spindle` |
-| Container | `docker build -t spindle .` from the repository root |
+| Container | `docker build -t spindle .` from the repository root. To host a gateway on a public name, see [deploy/judge](../deploy/judge/README.md), or [deploy/azure](../deploy/azure/README.md) for an Azure VM with CI deployment |
 
 Then try it with `spindle demo --tui`. The demo workspace is kept in your user config folder (on macOS `~/Library/Application Support/spindle/demo`), so it is the same from any directory. Add `--open` to open the browser workspace too.
 

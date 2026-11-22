@@ -1,0 +1,25 @@
+# Azure override for deploy/judge/compose.yml. Uses the images that CI pushed
+# to ghcr.io instead of building on the VM, and keeps the gateway's SQLite
+# data on the separate data disk mounted at /data.
+#
+#   SPINDLE_IMAGE_TAG=<commit sha> docker compose \
+#     -f compose.yml -f ../azure/compose.azure.yml up -d
+#
+# deploy/azure/remote.sh writes SPINDLE_IMAGE_TAG into deploy/judge/.env.
+# Needs Docker Compose 2.24 or newer (for !reset).
+services:
+  inn:
+    build: !reset null
+    image: ghcr.io/decionis/spindle-inn:${SPINDLE_IMAGE_TAG:?set SPINDLE_IMAGE_TAG to a commit SHA}
+  spindle:
+    build: !reset null
+    image: ghcr.io/decionis/spindle:${SPINDLE_IMAGE_TAG:?set SPINDLE_IMAGE_TAG to a commit SHA}
+
+volumes:
+  spindle-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      # Created and owned by uid 65532 by cloud-init.yaml.
+      device: /data/spindle
