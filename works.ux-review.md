@@ -26,7 +26,7 @@ On point 2: TUI behaviour can be tested at model level in `internal/tui/*_test.g
 | UX06 | Clear stale and contradictory status messages | P1 | S | done |
 | UX07 | Show that a kept draft exists | P2 | S | done |
 | UX08 | Opening the chat box jumps to the latest message | P2 | S | done |
-| UX09 | Make key names and the help screen match | P3 | S | todo |
+| UX09 | Make key names and the help screen match | P3 | S | done |
 | UX10 | Tidy the Sources view and use one timezone | P3 | S | todo |
 | UX11 | Small visual fixes | P3 | S | todo |
 | UX12 | Command-line help and error polish | P3 | S | todo |
@@ -135,13 +135,17 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 
 ## UX09 — Make key names and the help screen match
 
-**Status:** todo · **Priority:** P3 · **Files:** `internal/tui/view.go`, `internal/tui/navigation.go`, `README.md`
+**Status:** done · **Priority:** P3 · **Files:** `internal/tui/view.go`, `internal/tui/navigation.go`, `README.md`
 
-- [ ] Pick one name for `r` ("save decision" or "resurrect") and use it in the footer, help, editor label and README.
-- [ ] `q`: either list it in help and the footer, or require confirmation when messages are selected, or remove it. Record the choice in the log.
-- [ ] The help screen lists `p` (reply in the simulator), `x` (end a handoff), and `Enter` / `o` in the attachments screen.
-- [ ] `?` and `q` close the help screen as well as Esc.
-- [ ] Fix the one-column misalignment of the "Arrows/Home/End" help row (`view.go:542`). Build the help rows from a two-column table so they can't drift again.
+- [x] Pick one name for `r` ("save decision" or "resurrect") and use it in the footer, help, editor label and README.
+- [x] `q`: either list it in help and the footer, or require confirmation when messages are selected, or remove it. Record the choice in the log.
+- [x] The help screen lists `p` (reply in the simulator), `x` (end a handoff), and `Enter` / `o` in the attachments screen.
+- [x] `?` and `q` close the help screen as well as Esc.
+- [x] Fix the one-column misalignment of the "Arrows/Home/End" help row (`view.go:542`). Build the help rows from a two-column table so they can't drift again.
+
+**Decisions (owner):** `r` is "resurrect" in the footer, help and README; "save decision" names only the final step (the decision body hint reads "Enter saves the decision"). `q` stays as quit from the normal view and is documented ("q or Ctrl+C exits" in the footer, "q / Ctrl+C" in help); in the help screen `q` and `?` close it.
+
+**Result:** Done by Kiro as K5 (session 32 in `docs/evidence/kiro-run.md`), reviewed by Claude Code with no defects found. Help rows come from one `helpRows` table padded to the widest key, and list every handled key (a go/parser test checks the switch cases). `?` and `q` close help. The footer reads "q or Ctrl+C exits". `r` is "resurrect" everywhere, and the decision body hint reads "Enter saves the decision".
 
 ## UX10 — Tidy the Sources view and use one timezone
 
@@ -202,6 +206,7 @@ Once all P1 and P2 items are done, run these and tick each one:
 | --- | --- | --- | --- |
 | 2026-11-22 | all | Tracker created from brief.ux-review.md | — |
 | 2026-11-22 | all | Kiro spec `.kiro/specs/terminal-ux` added; P2/P3 queued as K1–K8 after P1 | Claude Code |
+| 2026-11-22 | UX09 | K5 by Kiro (session 32), reviewed with no defects found. Owner decisions: r = resurrect, q documented as quit. Branch `kiro/ux-k5-keys-help` | Kiro, Claude Code |
 | 2026-11-22 | UX13 | K9 by Kiro (session 31), reviewed with no defects found; PgUp/PgDn page skip also fixed. Branch `kiro/ux-k9-live-rows` | Kiro, Claude Code |
 | 2026-11-22 | UX08 | K4 by Kiro (session 30), reviewed; colour-test assertion added in review. UX13 opened from the review. Branch `kiro/ux-k4-compose-jump` | Kiro, Claude Code |
 | 2026-11-22 | UX07 | K3 by Kiro (session 29), reviewed with no defects found. Branch `kiro/ux-k3-draft-marker` | Kiro, Claude Code |
