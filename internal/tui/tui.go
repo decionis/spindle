@@ -50,6 +50,7 @@ type model struct {
 	detailOffset                                   int
 	liveOffset, contextOffset, inputCursor         int
 	liveFollow, gatewayOffline                     bool
+	reached                                        bool // the gateway answered at least once in this run
 	returnPane                                     int
 	summary, busyMode                              string
 	selectedContext, sourceContext                 []domain.Message

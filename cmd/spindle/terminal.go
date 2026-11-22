@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
 	"time"
@@ -71,3 +72,14 @@ func (t fdTerm) MakeRaw() (func() error, error) {
 }
 
 func (t fdTerm) Size() (int, int, error) { return term.GetSize(t.fd) }
+
+// stdioFunc returns the process streams; tests replace it.
+var stdioFunc = osStdio
+
+// requireTerminal fails unless stdin and stdout are both terminals.
+func requireTerminal(s stdio) error {
+	if s.InTerm == nil || s.OutTerm == nil {
+		return errors.New("spindle tui needs a terminal. Run it in a terminal window, or use `spindle demo --open` for the browser.")
+	}
+	return nil
+}

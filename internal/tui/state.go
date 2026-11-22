@@ -19,6 +19,7 @@ func (m *model) applyState(msg stateMsg) {
 		return
 	}
 	m.gatewayOffline = false
+	m.reached = true
 	focused := ""
 	if m.cursor >= 0 && m.cursor < len(m.state.Messages) {
 		focused = m.state.Messages[m.cursor].Key()
@@ -318,6 +319,9 @@ func (m model) selectionContext() []domain.Message {
 }
 
 func (m model) statusNotice() string {
+	if m.gatewayOffline && !m.reached && m.state.WorkspaceID == "" && len(m.state.Messages) == 0 && len(m.state.Threads) == 0 {
+		return "No Spindle gateway at " + m.url + " yet. Start one with `spindle demo` in another terminal. Retrying."
+	}
 	if m.gatewayOffline {
 		return "Workspace offline. Reconnecting; cached messages and your draft are kept."
 	}
