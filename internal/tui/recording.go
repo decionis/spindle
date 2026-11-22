@@ -565,6 +565,14 @@ func (m model) recordingListRows(inner, capacity int) []string {
 	case len(m.rec.items) == 0:
 		return strings.Split(wrap("No terminal recordings to attach. Record one in another terminal with: spindle record --caption TEXT", inner), "\n")
 	}
+	// One line explains what attaching does: the T11 review showed people
+	// expect recorded shell lines to appear in the chat.
+	note := plainClip("Attaches to this draft; it adds no chat messages.", inner)
+	if capacity > 3 {
+		capacity -= 2
+	} else {
+		note = ""
+	}
 	capacity = max(1, capacity)
 	start := max(0, min(m.rec.index-capacity/2, len(m.rec.items)-capacity))
 	var rows []string
@@ -579,6 +587,9 @@ func (m model) recordingListRows(inner, capacity int) []string {
 			row = tone(row, living)
 		}
 		rows = append(rows, row)
+	}
+	if note != "" {
+		rows = append(rows, "", tone(note, mutedColor))
 	}
 	return rows
 }

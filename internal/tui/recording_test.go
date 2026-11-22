@@ -238,7 +238,7 @@ func TestCtrlRListsRecordingsWithoutBlocking(t *testing.T) {
 	}
 	m = settle(m, cmd)
 	view := m.View().Content
-	for _, want := range []string{"Attach terminal recording", "Deploy retry demo", "0:12", "80x24", "Second take", "1:05", "1 possible secret"} {
+	for _, want := range []string{"Attach terminal recording", "Deploy retry demo", "0:12", "80x24", "Second take", "1:05", "1 possible secret", "it adds no chat messages"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("list lacks %q:\n%s", want, view)
 		}
