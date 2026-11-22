@@ -12,6 +12,8 @@ import (
 
 	"spindle.local/spindle/internal/access"
 	"spindle.local/spindle/internal/telegram"
+	"spindle.local/spindle/internal/termshare/hub"
+	"spindle.local/spindle/internal/termshare/screen"
 	"spindle.local/spindle/internal/workspace"
 )
 
@@ -22,18 +24,29 @@ type Config struct {
 	OwnerToken        string
 	SessionsPath      string
 	Telegram          *telegram.Bridge
+	// Test hooks for live sharing (T13). Zero values mean the real clock, the
+	// real emulator and a 15 s heartbeat.
+	Now            func() time.Time
+	ShareClock     hub.Clock
+	ShareScreen    func(cols, rows int) screen.Screen
+	ShareHeartbeat time.Duration
 }
+
+// DefaultShareHeartbeat is the SSE comment interval of GET /api/shares/{id}/watch.
+const DefaultShareHeartbeat = 15 * time.Second
 
 type guard struct {
 	config   Config
 	access   *access.Manager
 	w        *workspace.Workspace
+	shares   *shareManager
 	mu       sync.Mutex
 	attempts map[string][]time.Time
+	redeems  map[string][]time.Time // separate budget for POST /api/share-session
 }
 
 func newGuard(w *workspace.Workspace, config Config) (*guard, error) {
-	g := &guard{config: config, w: w, attempts: map[string][]time.Time{}}
+	g := &guard{config: config, w: w, attempts: map[string][]time.Time{}, redeems: map[string][]time.Time{}}
 	if config.PublicURL == "" {
 		return g, nil
 	}
@@ -121,15 +134,31 @@ func (g *guard) authorize(rw http.ResponseWriter, r *http.Request) bool {
 		reply(rw, 403, map[string]string{"error": "missing same-origin client header"})
 		return false
 	}
+	path := r.URL.Path
+	public := path == "/" || path == "/login" || path == "/phone" || strings.HasPrefix(path, "/static/") || path == "/api/health" || path == "/api/login" || (path == "/api/device-session" && unsafe)
 	if g.access == nil {
+		// Loopback demo has no sign-in, so a request without a viewer session
+		// is the owner's. A request that carries a viewer session is not.
+		if id, ok := g.viewerOf(r); ok && !public && !viewerMay(r.Method, path, id) {
+			reply(rw, 403, map[string]string{"error": "a viewing link can only watch its own share"})
+			return false
+		}
 		return true
 	}
-	path := r.URL.Path
-	if path == "/" || path == "/login" || path == "/phone" || strings.HasPrefix(path, "/static/") || path == "/api/health" || path == "/api/login" || (path == "/api/device-session" && unsafe) {
+	if public || (path == "/api/share-session" && unsafe) {
 		return true
 	}
 	session, raw := g.credentials(r)
 	if session.Kind == "" {
+		if id, ok := g.viewerOf(r); ok {
+			// A viewer has no owner or device sign-in; only the watch stream
+			// of its own share is open to it.
+			if !viewerMay(r.Method, path, id) {
+				reply(rw, 403, map[string]string{"error": "a viewing link can only watch its own share"})
+				return false
+			}
+			return true
+		}
 		if path == "/app" {
 			http.Redirect(rw, r, "/login", http.StatusSeeOther)
 		} else {
@@ -156,11 +185,16 @@ func sessionCookie(rw http.ResponseWriter, raw string, session access.Session) {
 	http.SetCookie(rw, &http.Cookie{Name: name, Value: raw, Path: "/", Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode, Expires: session.Expires, MaxAge: max(1, int(time.Until(session.Expires).Seconds()))})
 }
 
-func (g *guard) allowLogin(r *http.Request) bool {
+func (g *guard) allowLogin(r *http.Request) bool { return g.allow(g.attempts, r) }
+
+// allowRedeem is the same per-client limit, counted apart from sign-in.
+func (g *guard) allowRedeem(r *http.Request) bool { return g.allow(g.redeems, r) }
+
+func (g *guard) allow(book map[string][]time.Time, r *http.Request) bool {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	now := time.Now()
-	for ip, attempts := range g.attempts {
+	for ip, attempts := range book {
 		kept := attempts[:0]
 		for _, at := range attempts {
 			if now.Sub(at) < time.Minute {
@@ -168,16 +202,16 @@ func (g *guard) allowLogin(r *http.Request) bool {
 			}
 		}
 		if len(kept) == 0 {
-			delete(g.attempts, ip)
+			delete(book, ip)
 		} else {
-			g.attempts[ip] = kept
+			book[ip] = kept
 		}
 	}
 	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
-	if len(g.attempts[ip]) >= 10 || len(g.attempts) >= 256 {
+	if len(book[ip]) >= 10 || len(book) >= 256 {
 		return false
 	}
-	g.attempts[ip] = append(g.attempts[ip], now)
+	book[ip] = append(book[ip], now)
 	return true
 }
 

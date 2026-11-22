@@ -32,7 +32,9 @@ func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
 		return nil, err
 	}
 	mux := http.NewServeMux()
+	guard.shares = newShareManager(config, guard.access != nil)
 	guard.routes(mux)
+	shareRoutes(mux, guard)
 	mediaRoutes(mux, w, guard)
 	recordingRoutes(mux, w, guard)
 	dataRoutes(mux, w)
