@@ -404,7 +404,7 @@ func runShare(env stdio, args []string) error {
 	if !recordSupported {
 		return errors.New(shareUnsupportedMessage)
 	}
-	if err := f.Parse(args); err != nil {
+	if err := parseFlags(f, args); err != nil {
 		return err
 	}
 	command := f.Args()
