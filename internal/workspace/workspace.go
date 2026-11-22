@@ -172,10 +172,13 @@ func Open(parent context.Context, cfg Config) (*Workspace, error) {
 // archive cursor is behind the server, so a large group finishes loading in
 // seconds instead of one 64-article page every refreshInterval. Each Refresh
 // stays bounded to one page and releases the operation lock between pages,
-// so user actions are not starved during catch-up.
+// so user actions are not starved during catch-up. The pause only has to let
+// a waiting user action take the lock; at 50 ms it was most of a 10,000-article
+// catch-up (157 pages, about 7.8 s of sleep). Over a real network each page
+// is paced by its own round trips as well.
 const (
 	refreshInterval = 3 * time.Second
-	catchUpDelay    = 50 * time.Millisecond
+	catchUpDelay    = 10 * time.Millisecond
 )
 
 func (w *Workspace) nextRefresh() time.Duration {
