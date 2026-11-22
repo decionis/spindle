@@ -1,0 +1,65 @@
+#cloud-config
+# First-boot provisioning for the Spindle gateway VM. Installs Docker with the
+# compose plugin, mounts the data disk at /data, clones the repository to
+# /opt/spindle and installs certbot with a renewal hook. It holds no secrets.
+# The certificate and .env are created later; see deploy/azure/README.md.
+package_update: false
+write_files:
+  - path: /usr/local/sbin/spindle-provision.sh
+    permissions: '0755'
+    content: |
+      #!/bin/sh
+      set -eu
+      exec >> /var/log/spindle-provision.log 2>&1
+      echo "provision start $(date -u +%FT%TZ)"
+
+      # Data disk (LUN 0): format only if it has no filesystem, mount by label.
+      dev=/dev/disk/azure/scsi1/lun0
+      i=0
+      while [ ! -e "$dev" ] && [ $i -lt 60 ]; do i=$((i + 1)); sleep 2; done
+      [ -e "$dev" ] || { echo "data disk $dev did not appear"; exit 1; }
+      if ! blkid "$dev" >/dev/null 2>&1; then
+        mkfs.ext4 -q -L spindledata "$dev"
+      fi
+      grep -q '^LABEL=spindledata ' /etc/fstab || echo 'LABEL=spindledata /data ext4 defaults,nofail 0 2' >> /etc/fstab
+      mkdir -p /data
+      mountpoint -q /data || mount /data
+      # 65532 is the gateway's user (distroless nonroot).
+      mkdir -p /data/spindle /data/backups
+      chown 65532:65532 /data/spindle
+      chmod 700 /data/spindle /data/backups
+
+      # Docker Engine and the compose plugin from Docker's apt repository.
+      export DEBIAN_FRONTEND=noninteractive
+      apt-get update -qq
+      apt-get install -y -qq ca-certificates curl git openssl python3 certbot
+      install -m 0755 -d /etc/apt/keyrings
+      curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+      chmod a+r /etc/apt/keyrings/docker.asc
+      codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
+      echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $codename stable" > /etc/apt/sources.list.d/docker.list
+      apt-get update -qq
+      apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-compose-plugin
+      systemctl enable --now docker
+
+      [ -d /opt/spindle/.git ] || git clone --quiet __REPO_URL__ /opt/spindle
+      touch /var/lib/spindle-provisioned
+      echo "provision done $(date -u +%FT%TZ)"
+  - path: /etc/letsencrypt/renewal-hooks/deploy/spindle.sh
+    permissions: '0755'
+    content: |
+      #!/bin/sh
+      # certbot runs this after each successful renewal. It copies the new
+      # certificate into the compose stack and restarts the gateway.
+      set -eu
+      dir=/opt/spindle/deploy/judge
+      src="${RENEWED_LINEAGE:?}"
+      cp "$src/fullchain.pem" "$dir/certs/public/fullchain.pem"
+      cp "$src/privkey.pem" "$dir/certs/public/privkey.pem"
+      chown 65532:65532 "$dir/certs/public/fullchain.pem" "$dir/certs/public/privkey.pem"
+      chmod 644 "$dir/certs/public/fullchain.pem"
+      chmod 600 "$dir/certs/public/privkey.pem"
+      cd "$dir"
+      docker compose -f compose.yml -f ../azure/compose.azure.yml restart spindle
+runcmd:
+  - [ /usr/local/sbin/spindle-provision.sh ]

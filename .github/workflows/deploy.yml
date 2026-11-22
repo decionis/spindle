@@ -1,0 +1,247 @@
+name: Deploy
+# Hosts the Spindle gateway on one Azure VM (deploy/azure/README.md).
+#
+# Pull requests: the Bicep template is compiled and linted offline. There is no
+# Azure login and nothing is deployed.
+# Pushes to master: infra -> build-image -> run-migrations -> deploy-cloud.
+#
+# This workflow is separate from Tests so that a deploy problem can never block
+# a release. Azure jobs skip with a notice until the repository variable
+# AZURE_CLIENT_ID exists (see deploy/azure/bootstrap.sh). No secret is used:
+# Azure access is GitHub OIDC; images are pushed with GITHUB_TOKEN. The owner
+# token and NNTP password live only on the VM, and only fixed status lines from
+# the VM reach this log.
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+# One deployment at a time. A newer push waits for the running one, and only
+# the newest waiting run is kept. Pull request runs never wait or deploy.
+concurrency:
+  group: ${{ github.event_name == 'push' && 'deploy-production' || format('deploy-check-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  AZURE_RESOURCE_GROUP: decionis-rg
+  AZURE_VM_NAME: spindle-vm
+  SPINDLE_HOSTNAME: spindle.decionis.com
+  BICEP_VERSION: v0.49.2
+  # SHA-256 of bicep-linux-x64 for that version. Update both together.
+  BICEP_SHA256: 0ab9de90c2493f206f8281bae74f9ee2d5ed3605548dab1adf41fef185e1f7c5
+
+jobs:
+  infra:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC login; used only on master pushes
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Bicep (checksum verified)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/bicep" "https://github.com/Azure/bicep/releases/download/${BICEP_VERSION}/bicep-linux-x64"
+          echo "${BICEP_SHA256}  $RUNNER_TEMP/bicep" | sha256sum --check --strict -
+          chmod +x "$RUNNER_TEMP/bicep"
+          "$RUNNER_TEMP/bicep" --version
+      - name: Build and lint the template (offline)
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/bicep" lint deploy/azure/main.bicep
+          "$RUNNER_TEMP/bicep" build deploy/azure/main.bicep --outfile "$RUNNER_TEMP/main.json"
+          python3 -m json.tool deploy/azure/main.parameters.json > /dev/null
+      - name: Check for Azure setup
+        id: gate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        env:
+          CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          SSH_KEY: ${{ vars.AZURE_ADMIN_SSH_PUBLIC_KEY }}
+        run: |
+          if [ -z "$CLIENT_ID" ]; then
+            echo "::notice title=Azure deploy skipped::AZURE_CLIENT_ID is not set. Run deploy/azure/bootstrap.sh to enable deployment."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$SSH_KEY" ]; then
+            echo "::error::AZURE_ADMIN_SSH_PUBLIC_KEY is not set. See deploy/azure/README.md, step 2."
+            exit 1
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: azure/login@v2
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: What-if, then deploy
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          SSH_KEY: ${{ vars.AZURE_ADMIN_SSH_PUBLIC_KEY }}
+          DNS_ZONE: ${{ vars.AZURE_DNS_ZONE_NAME }}
+        run: |
+          set -euo pipefail
+          args=(--resource-group "$AZURE_RESOURCE_GROUP" --template-file "$RUNNER_TEMP/main.json"
+            --parameters @deploy/azure/main.parameters.json --parameters "adminSshPublicKey=$SSH_KEY")
+          if [ -n "$DNS_ZONE" ]; then args+=(--parameters "dnsZoneName=$DNS_ZONE"); fi
+          az deployment group what-if "${args[@]}" --name spindle-infra
+          az deployment group create "${args[@]}" --name spindle-infra --query 'properties.outputs.{publicIp:publicIp.value,dns:dnsRecord.value}' -o yaml
+
+  build-image:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: infra
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      actions: read # read the Tests result for this commit
+    steps:
+      - name: Check for Azure setup
+        id: gate
+        env:
+          CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+        run: |
+          if [ -z "$CLIENT_ID" ]; then
+            echo "::notice title=Image build skipped::AZURE_CLIENT_ID is not set, so there is nothing to deploy yet."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Same rule as release.yml: only a commit whose Tests passed on master
+      # is deployed. Tests run in parallel with this workflow, so wait for them.
+      - name: Wait for Tests on this commit
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -eu
+          for _ in $(seq 1 60); do
+            state=$(gh run list --workflow Tests --commit "$SHA" --event push --limit 1 --json status,conclusion -q '.[0] | "\(.status) \(.conclusion)"' || true)
+            case "$state" in
+              "completed success") echo "Tests passed for $SHA"; exit 0 ;;
+              completed*) echo "::error::Tests on $SHA ended '$state'. Not deploying."; exit 1 ;;
+            esac
+            sleep 30
+          done
+          echo "::error::Tests on $SHA did not finish within 30 minutes. Not deploying."; exit 1
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.enabled == 'true'
+      - uses: docker/setup-buildx-action@v3
+        if: steps.gate.outputs.enabled == 'true'
+      - uses: docker/login-action@v3
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Gateway image
+        if: steps.gate.outputs.enabled == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          build-args: VERSION=${{ github.sha }}
+          tags: |
+            ghcr.io/decionis/spindle:${{ github.sha }}
+            ghcr.io/decionis/spindle:master
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=spindle
+          cache-to: type=gha,scope=spindle,mode=max
+      - name: INN image
+        if: steps.gate.outputs.enabled == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: integration_tests/interop/inn
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/decionis/spindle-inn:${{ github.sha }}
+            ghcr.io/decionis/spindle-inn:master
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=spindle-inn
+          cache-to: type=gha,scope=spindle-inn,mode=max
+
+  run-migrations:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: build-image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check for Azure setup
+        id: gate
+        env:
+          CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+        run: |
+          if [ -z "$CLIENT_ID" ]; then
+            echo "::notice title=Migrations skipped::AZURE_CLIENT_ID is not set."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: azure/login@v2
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Back up /data and migrate the database on the VM
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          script="set -eu; cd /opt/spindle; git fetch --quiet origin; git checkout --quiet --detach $SHA; sh deploy/azure/remote.sh migrate $SHA"
+          msg=$(az vm run-command invoke --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_VM_NAME" \
+            --command-id RunShellScript --scripts "$script" --query 'value[0].message' -o tsv)
+          # Only fixed status lines are shown. Nothing else from the VM is printed.
+          printf '%s\n' "$msg" | grep -E '^(ok   |backup: |migrate: |MIGRATE_|FAIL)' || true
+          printf '%s\n' "$msg" | grep -q '^MIGRATE_OK$' || { echo "::error::The migration did not report MIGRATE_OK. The old gateway was restarted. Check the VM run-command output in the Azure portal."; exit 1; }
+
+  deploy-cloud:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: run-migrations
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://spindle.decionis.com
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check for Azure setup
+        id: gate
+        env:
+          CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+        run: |
+          if [ -z "$CLIENT_ID" ]; then
+            echo "::notice title=Deploy skipped::AZURE_CLIENT_ID is not set."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: azure/login@v2
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Start the new images and run smoke.sh on the VM
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          script="set -eu; cd /opt/spindle; git fetch --quiet origin; git checkout --quiet --detach $SHA; sh deploy/azure/remote.sh deploy $SHA"
+          msg=$(az vm run-command invoke --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_VM_NAME" \
+            --command-id RunShellScript --scripts "$script" --query 'value[0].message' -o tsv)
+          # Only fixed status lines are shown. smoke.sh's own output is filtered on the VM.
+          printf '%s\n' "$msg" | grep -E '^(ok   |PASS$|FAIL|DEPLOY_)' || true
+          printf '%s\n' "$msg" | grep -qx 'PASS' || { echo "::error::smoke.sh did not print PASS on the VM."; exit 1; }
+          echo "Deployed $SHA to https://$SPINDLE_HOSTNAME"

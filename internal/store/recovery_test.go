@@ -109,3 +109,37 @@ func TestCompletionIsAtomicAndWorkspaceScoped(t *testing.T) {
 		t.Fatal("completed receipt was queued again")
 	}
 }
+
+func TestSchemaCheckAfterLegacyMigration(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "legacy.db")
+	db, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec(`CREATE TABLE operations (id TEXT NOT NULL, workspace_id TEXT NOT NULL, payload_hash TEXT NOT NULL, message_id TEXT NOT NULL, source_ids TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT 'queued', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(workspace_id,id));
+CREATE TABLE deliveries (id INTEGER PRIMARY KEY AUTOINCREMENT, operation_id TEXT NOT NULL, text TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'queued', created_at INTEGER NOT NULL);`); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	report, err := s.SchemaCheck()
+	if err != nil {
+		t.Fatalf("schema check failed after migration: %v", err)
+	}
+	if report.Integrity != "ok" || report.Tables < 6 {
+		t.Fatalf("unexpected report: %+v", report)
+	}
+	// A column the code relies on goes missing: the check must say so.
+	if _, err = s.db.Exec("ALTER TABLE operations DROP COLUMN payload"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.SchemaCheck(); err == nil {
+		t.Fatal("missing column not reported")
+	}
+}
