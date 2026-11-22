@@ -139,16 +139,15 @@ To remove the trust: `az ad app delete --id <AZURE_CLIENT_ID>`, then delete the 
 
 ## Validation
 
-The GitHub OIDC login succeeded in the master Deploy run on 22 November 2026. Azure's full-template what-if passed for `Standard_B2als_v2` in West US 2 with the configured SSH public key and Azure DNS zone; no Spindle resources existed before the check. This is a preflight validation, not an actual VM allocation.
+The [master Deploy run on 22 November 2026](https://github.com/decionis/spindle/actions/runs/45053111509) completed all four jobs after first-time setup: infrastructure, image builds, migration and rollout. The VM runs `Standard_B2als_v2` in West US 2, and `spindle.decionis.com` resolves to its static public IP. GitHub OIDC worked for both the master branch and the production environment.
 
-`go test ./deploy/azure` exercises the shell scripts with stub Docker and Azure commands: first migration without a tag, failed pulls/stops/migrations, restarting the previous gateway, retaining the saved tag on failed rollout, smoke-test exit status, and success-marker checks without leaking private output. Workflow and shell lint checks cover the workflow and scripts.
+Both Spindle images and the Ergo image were pulled on the VM with an empty Docker configuration, confirming anonymous registry access. The deployed smoke test passed owner login, IRC/NNTP connectivity, saving a decision and logout. External HTTPS checks returned a healthy `/api/health` and HTTP 401 for unauthenticated `/api/state`.
 
-These still require verification on the deployed VM:
+The Let's Encrypt certificate, private `.env` and certificate copies are installed. `certbot.timer` is enabled and active. `certbot renew --dry-run --run-deploy-hooks --no-random-sleep-on-renew` passed, and the gateway's start time changed, confirming the renewal hook actually restarted it. The deployed private key and `.env` have mode 600. The requested contact is saved in the VM's Certbot configuration; Let's Encrypt no longer retains ACME account contacts.
 
-- `az deployment group create`, including the VM accepting cloud-init `customData` and allocating successfully at deploy time.
-- cloud-init: the `/dev/disk/azure/scsi1/lun0` path, Docker's apt repository on Ubuntu 24.04, and certbot's renewal hook and timer.
-- `bootstrap.sh` against Entra ID, and the `gh api` environment calls.
-- The `production` environment's OIDC login and `az vm run-command invoke` from the runner (including its output size limit).
-- The deploy and migrate flow on a real VM, including real Docker pulls and container startup.
-- Hairpin access: `smoke.sh` on the VM calls the public name, which resolves to the VM's own public IP.
-- ghcr package visibility, and the multi-hour behaviour of certificate renewal.
+`go test ./deploy/azure` exercises the shell scripts with stub Docker and Azure commands: first setup with empty guest metadata, DNS mismatch and certificate/setup/timer failures; first migration without a tag; failed pulls/stops/migrations; restarting the previous gateway; retaining the saved tag on failed rollout; smoke-test exit status; and success-marker checks without leaking private output. Workflow and shell lint checks cover the workflow and scripts.
+
+These still require longer-term or recovery testing:
+
+- Scheduled renewal after the real certificate enters its renewal window.
+- Restoring a backup, rebuilding the VM while retaining the data disk, and rotating the internal CA on the live stack.
