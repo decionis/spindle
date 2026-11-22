@@ -8,7 +8,7 @@ Phase gates close only when both the code exit and the required evidence are obs
   - [x] Evidence: a Kiro session on a protocol boundary. Kiro CLI found and fixed the R10 transport-error gap, with tests that fail first (`ba69a96`).
 - P2: Resurrection, reply identity, retry recovery and export.
   - [x] Code exit: five retries give one article, conflicts fail, lost ACK is verified, restart recovers.
-  - [ ] Evidence: a Kiro correctness session with a concrete finding and fix. Kiro's finding and fix so far is in transport errors (R10, commit `ba69a96`), which is a P1 boundary. Its P2 review found no defect.
+  - [ ] Evidence: a Kiro correctness session with a concrete finding and fix *in resurrection code*. Not met. Kiro's P2 review of the lost-acknowledgement path found no defect. Kiro's real findings and fixes are elsewhere: transport errors (R10, P1) and four defects in terminal sharing (see docs/evidence/kiro-run.md). Do not count those toward this line.
 - P3: TUI, browser and phone UX against D07-D14.
   - [x] Code exit: 80x24 and 120x36 PTY, browser journeys at four widths, 44 px targets, status beyond color.
   - [ ] Evidence: a walkthrough by another person and a manual screen-reader review.

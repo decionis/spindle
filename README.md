@@ -179,6 +179,6 @@ The code starts in [`cmd/spindle/`](cmd/spindle/). Protocol adapters live in [`i
 
 ## Current boundaries
 
-The live Telegram observation used Desktop; a physical-phone run, manual screen-reader assessment and developer usability study remain to be completed. Native Kitty/Sixel output stays disabled without verified terminal support; built-in ASCII/TrueColor and optional Chafa cover the preview path. Images and the source journal have no automatic retention controls, and the offline cache retains the full known archive. Terminal recording/sharing remains outside the implemented core.
+The live Telegram observation used Desktop; a physical-phone run, manual screen-reader assessment and developer usability study remain to be completed. Native Kitty/Sixel output stays disabled without verified terminal support; built-in ASCII/TrueColor and optional Chafa cover the preview path. Received chat messages can be kept for a set number of days; images stay until their decision is removed. Terminal recording and live sharing need a pseudo-terminal, so `spindle record` and `spindle share` are not available on Windows in this release; playback works there. A live share does not survive a gateway restart.
 
 Spindle is released under the [Apache License 2.0](LICENSE). [Submission readiness](docs/submission-readiness.md) tracks repository visibility and the public demo video.

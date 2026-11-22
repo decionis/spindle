@@ -18,7 +18,7 @@ Source file SHA-256: `c5529cbdc07247dddaecb4222af5cab260580d30c3eb3e85a057a826f8
 | D08A: first 30 seconds | Verified | Existing guide and working CTA preserved; keyboard and first-use journeys pass |
 | D09: take only the thread | Implemented; physical-phone evidence pending | Waiting, confirmation and expired pairing states with server-derived countdown; scoped image access and revocation. Random one-use codes and server expiry checks already existed |
 | D10: media/terminal | Implemented with safe fallback | Durable envelope, private asset storage, bounded HTTPS/image jobs, browser and terminal cards/previews, cancellation, downloads and export. Optional Chafa CLI path; native Kitty/Sixel output stays disabled without verified support |
-| D11: terminal sharing | Deliberately cut | The revision explicitly permits this cut. No live recording/playback/streaming capability is claimed |
+| D11: terminal sharing | Cut in revision 1; built later | Cut here as the revision allowed. Built afterwards in terminal-sharing tasks T1-T16 (see `.kiro/specs/terminal-sharing/` and `docs/evidence/kiro-run.md`) |
 | D12: brand | Preserved | Existing palette, terminal framing and shared browser tokens |
 | D13: predictable controls | Verified and clarified | Reply search already existed in all three clients/APIs. Regression coverage exercises it; failed Telegram delivery now explicitly says “Delivery failed” |
 | D14: failure states | Extended and verified | Invalid/unavailable media leaves text intact; upload and preview errors, timeout, cancel, reconnect, missing originals and revoked access stay explicit |

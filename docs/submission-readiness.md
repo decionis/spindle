@@ -1,6 +1,20 @@
 # Devpost submission readiness
 
-Checked **12 November 2026**. This is the owner’s preparation record; the public project story is in [brief.submission.md](../brief.submission.md).
+Checked **12 November 2026**, with an update on **22 November** below. This is the owner’s preparation record; the public project story is in [brief.submission.md](../brief.submission.md).
+
+## Update, 22 November 2026
+
+| Item | State now |
+| --- | --- |
+| Repository | **Public**. `.kiro/` (hooks, specs, steering) is at the root |
+| License | GitHub's license API reports `Apache-2.0` |
+| Install | Releases through v0.9.0: Homebrew cask and Scoop manifest in `decionis/packages`, deb, rpm, apk, archives and checked install scripts. See [Installing Spindle](install.md) |
+| Kiro evidence | 23 recorded Kiro CLI 3.5.0 sessions, each reviewed and committed by a person, and one observed `Stop` hook run that changed Kiro's work. See [Kiro evidence](evidence/kiro-run.md). Kiro built the whole terminal-sharing feature (tasks T1-T16) |
+| Judge access | Deploy kit and CI smoke tests are ready (`deploy/judge/`). **No host deployed yet** |
+| Demo video | The 2:27 recording is from 12 November and shows none of recording, sharing or the installers. **A new recording and the YouTube upload are still open** |
+| Human evidence | Physical phone, developer study and screen-reader pass **still open**. The terminal-sharing review (T11) was done by a person and passed |
+
+The sections below are the 12 November record and are kept as written. Where they disagree with this update (private repository, no Kiro session, hook disabled), this update is current.
 
 ## Entry and current fields
 
