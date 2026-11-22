@@ -17,6 +17,8 @@ Report fields: `date`, `revision`, `operator alias`, `device/OS/app`, `root Mess
 
 ## Developer study
 
+The full session plan, tasks and setup are in [Developer study plan](../developer-study-plan.md).
+
 Recruit three to five consenting developers. Compare finding the rationale for a decision in a plain transcript and in Spindle using two comparable fictional discussions. Counterbalance order: alternate which condition participants see first, and use a different discussion in the second condition to reduce memorization. Use the same task wording and stop conditions. Do not treat the automated latency measurement as a usability study.
 
 Ask each participant to find the decision, cite the messages explaining why, and add an edge-case reply to the correct thread. Record completion, elapsed time, hesitation, assistance, source confidence and willingness to use it again. Keep incomplete tasks in the report. Report individual observations and the small sample size; do not generalize a speedup from a handful of participants.
