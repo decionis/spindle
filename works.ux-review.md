@@ -25,11 +25,12 @@ On point 2: TUI behaviour can be tested at model level in `internal/tui/*_test.g
 | UX05 | Add the standard terminal editing keys | P2 | S | done |
 | UX06 | Clear stale and contradictory status messages | P1 | S | done |
 | UX07 | Show that a kept draft exists | P2 | S | done |
-| UX08 | Opening the chat box jumps to the latest message | P2 | S | todo |
+| UX08 | Opening the chat box jumps to the latest message | P2 | S | done |
 | UX09 | Make key names and the help screen match | P3 | S | todo |
 | UX10 | Tidy the Sources view and use one timezone | P3 | S | todo |
 | UX11 | Small visual fixes | P3 | S | todo |
 | UX12 | Command-line help and error polish | P3 | S | todo |
+| UX13 | Live pane cuts the last line while blank rows remain | P2 | S | todo |
 
 **Priority:** P1 = do first (stuck states, noise in every session) · P2 = expected by terminal users · P3 = polish. **Size:** S ≤ half a day · M ≤ 1.5 days.
 
@@ -124,11 +125,13 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 
 ## UX08 — Opening the chat box jumps to the latest message
 
-**Status:** todo · **Priority:** P2 · **Files:** `internal/tui/navigation.go`, `internal/tui/view.go`
+**Status:** done · **Priority:** P2 · **Files:** `internal/tui/navigation.go`, `internal/tui/view.go`
 
-- [ ] Pressing `c` turns live-follow back on and scrolls to the latest message, without clearing the current selection.
-- [ ] At 80×24, with the chat box open, the latest message is fully visible above it.
-- [ ] Test: scroll up, press `c`, and the visible rows include the last message.
+- [x] Pressing `c` turns live-follow back on and scrolls to the latest message, without clearing the current selection.
+- [x] At 80×24, with the chat box open, the latest message is fully visible above it.
+- [x] Test: scroll up, press `c`, and the visible rows include the last message.
+
+**Result:** Done by Kiro as K4 (session 30 in `docs/evidence/kiro-run.md`), reviewed by Claude Code. `c` calls `followLatest` (live-follow on, cursor on the newest message, unread cleared, selection kept) before opening the chat box; restoring a kept chat draft does the same. Added in review: the colour test now asserts colour is actually on. Known limit: at 80×24 with the editor open about 5 message rows fit, so only the newest message is guaranteed to be fully visible.
 
 ## UX09 — Make key names and the help screen match
 
@@ -169,6 +172,17 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 - [ ] Line up the usage columns (`main.go:182`); build them with `text/tabwriter`.
 - [ ] Tests in `cmd/spindle/main_test.go` for the exit codes and output.
 
+## UX13 — Live pane cuts the last line while blank rows remain
+
+**Status:** todo · **Priority:** P2 · **Files:** `internal/tui/view.go` (`liveViewport`, `live`, `frame`, `panelHeight`) · Found in the K4 review (22 November 2026), not caused by K4.
+
+At 120×36, when the live pane was scrolled to the top, the last visible message lost its last wrapped line ("…healthy for" without "an hour"), while 2 blank rows stayed empty below it. The same blank rows appear in the original review screenshots. The row budget `capacity = panelHeight() - 7` in `liveViewport` doesn't match the rows the framed pane really has (border, padding, the heading and meta rows).
+
+- [ ] Work out the real content rows of the framed live pane from `frame` (border + vertical padding) and the two heading rows; use the same number in `liveViewport`, `scrollLive`, `positionLive` and PgUp/PgDn.
+- [ ] Check whether the decisions pane (`memory`, `height-8`) and overlays (`height-6`) have the same mismatch.
+- [ ] Test: at 80×24 and 120×36, the rows rendered inside the live pane equal its capacity, with no blank rows while content is clipped.
+- [ ] PTY check at both sizes, with the editor open and closed.
+
 ---
 
 ## Final check
@@ -186,6 +200,7 @@ Once all P1 and P2 items are done, run these and tick each one:
 | --- | --- | --- | --- |
 | 2026-11-22 | all | Tracker created from brief.ux-review.md | — |
 | 2026-11-22 | all | Kiro spec `.kiro/specs/terminal-ux` added; P2/P3 queued as K1–K8 after P1 | Claude Code |
+| 2026-11-22 | UX08 | K4 by Kiro (session 30), reviewed; colour-test assertion added in review. UX13 opened from the review. Branch `kiro/ux-k4-compose-jump` | Kiro, Claude Code |
 | 2026-11-22 | UX07 | K3 by Kiro (session 29), reviewed with no defects found. Branch `kiro/ux-k3-draft-marker` | Kiro, Claude Code |
 | 2026-11-22 | UX04 | K2 by Kiro (session 28), reviewed; colour-mode escape residue fixed in review. Branch `kiro/ux-k2-live-search` | Kiro, Claude Code |
 | 2026-11-22 | UX05 | K1 by Kiro (session 27), reviewed; Alt+B/F added in review. Branch `kiro/ux-k1-editing-keys` | Kiro, Claude Code |

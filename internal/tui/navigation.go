@@ -32,8 +32,7 @@ func (m *model) navigate(key string) {
 			m.positionLive(index)
 			m.liveFollow = m.cursor == len(m.state.Messages)-1
 			if m.liveFollow {
-				m.unread = 0
-				m.unreadItems = nil
+				m.clearUnread()
 			}
 		} else {
 			m.threadCursor = max(0, min(m.threadCursor+delta, len(m.filteredThreads())-1))
@@ -58,6 +57,20 @@ func (m *model) navigate(key string) {
 			m.scrollLive(step)
 		}
 	}
+}
+
+// clearUnread drops the unread count and the per-message [new] cues.
+func (m *model) clearUnread() {
+	m.unread = 0
+	m.unreadItems = nil
+}
+
+// followLatest turns live-follow on, points the cursor at the newest message
+// and clears the unread cues. It leaves the selection alone.
+func (m *model) followLatest() {
+	m.liveFollow, m.liveOffset = true, 0
+	m.cursor = max(0, len(m.state.Messages)-1)
+	m.clearUnread()
 }
 
 func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
@@ -93,6 +106,8 @@ func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
 			}
 		}
 	case "c":
+		// Answer the latest messages: follow the room, keep the selection.
+		m.followLatest()
 		m.input("chat")
 	case "r":
 		if len(m.selected) == 0 && m.drafts["decision"].mode == "" {

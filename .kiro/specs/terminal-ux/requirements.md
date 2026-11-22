@@ -24,3 +24,7 @@ U01, U02, U03 and U06 (P1) are being done by Claude Code on branch `ux-review`. 
 - U10: The Sources view shows no raw archive delimiter, and its times are in the same local format as the live room.
 - U11: The header doesn't show the terminal size. The thread's key hints sit at the bottom of the pane. Checkboxes appear only while selecting. In ASCII mode no separator is doubled. `e` with no decision explains why. Overlay footers offer scrolling only when the content doesn't fit.
 - U12: `--help` exits 0 with no error line. An unknown command prints the error first and exits 2. The usage columns line up.
+
+## Found during review
+
+- U13: The live pane fills its real height. It never cuts the last wrapped line of a message while blank rows remain below it, at 80×24 and 120×36, with the editor open or closed. Found in the K4 review; see UX13 in works.ux-review.md.
