@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"spindle.local/spindle/internal/client"
+	"spindle.local/spindle/internal/termshare/reason"
 	"spindle.local/spindle/internal/termshare/record"
 )
 
@@ -222,7 +223,7 @@ func (s *shareRun) stop() {
 		ctx, cancel := context.WithTimeout(context.Background(), shareRequestTimeout)
 		defer cancel()
 		s.mu.Lock()
-		code := orDefault(s.code, "stopped")
+		code := orDefault(s.code, reason.KeyStopped)
 		s.mu.Unlock()
 		payload, _ := json.Marshal(map[string]string{"reason": code})
 		_, _, _ = s.call(ctx, http.MethodPost, "/stop", "application/json", payload)
@@ -285,17 +286,17 @@ func (s *shareRun) sender(ctx context.Context, done chan<- struct{}) {
 		case ctx.Err() != nil:
 			return
 		case err != nil:
-			s.end("lost the connection to the gateway", "lost")
+			s.end("lost the connection to the gateway", reason.KeyLost)
 			return
 		case status == http.StatusNoContent || status == http.StatusOK:
 		case status == http.StatusGone:
-			s.end(orDefault(gatewayReason(body), "the gateway ended the share"), "stopped")
+			s.end(orDefault(gatewayReason(body), "the gateway ended the share"), reason.KeyStopped)
 			return
 		case status == http.StatusNotFound:
-			s.end("the gateway no longer has this share; it may have restarted", "lost")
+			s.end("the gateway no longer has this share; it may have restarted", reason.KeyLost)
 			return
 		default:
-			s.end(fmt.Sprintf("the gateway refused the output (%d)", status), "lost")
+			s.end(fmt.Sprintf("the gateway refused the output (%d)", status), reason.KeyLost)
 			return
 		}
 	}
@@ -320,20 +321,20 @@ func (s *shareRun) poll(ctx context.Context) {
 			return
 		case <-t.C:
 		}
-		aud, ended, reason, err := s.status(ctx)
+		aud, ended, why, err := s.status(ctx)
 		if ctx.Err() != nil {
 			return
 		}
 		if err != nil {
 			if lost++; lost >= maxLostPolls {
-				s.end("lost the connection to the gateway", "lost")
+				s.end("lost the connection to the gateway", reason.KeyLost)
 				return
 			}
 			continue
 		}
 		lost = 0
 		if ended {
-			s.end(orDefault(reason, "the gateway ended the share"), "stopped")
+			s.end(orDefault(why, "the gateway ended the share"), reason.KeyStopped)
 			return
 		}
 		s.audience.Store(int64(aud))
@@ -380,7 +381,7 @@ func (d shareDisplay) Write(p []byte) (int, error) {
 		_, _ = d.local.Write(p) // best effort, as in record
 	}
 	if !d.s.q.add(p) && d.s.q.overflowed() {
-		d.s.end(queueFullReason, "behind")
+		d.s.end(queueFullReason, reason.KeyBehind)
 	}
 	return len(p), nil
 }
@@ -448,7 +449,7 @@ func runShare(env stdio, args []string) error {
 		env.Ready()
 	}
 
-	filter := &stopFilter{what: "share", r: env.In, stop: func() { s.end("you stopped it", "stopped") }}
+	filter := &stopFilter{what: "share", r: env.In, stop: func() { s.end("you stopped it", reason.KeyStopped) }}
 	cfg := record.Config{NoRecording: true, Display: shareDisplay{local: env.Out, s: s}, Input: filter, Status: status, Cols: cols, Rows: rows}
 	if env.In == nil {
 		cfg.Input = nil
@@ -485,33 +486,33 @@ func runShare(env stdio, args []string) error {
 	}
 	switch {
 	case runErr != nil:
-		s.setCode("stopped")
+		s.setCode(reason.KeyStopped)
 	case res.Reason == record.StopExited:
-		s.setCode("exited")
+		s.setCode(reason.KeyExited)
 	case res.Reason == record.StopTimeLimit:
-		s.setCode("time_limit")
+		s.setCode(reason.KeyTimeLimit)
 	}
 	s.stop()
 	s.q.discard()
 	abandon()
 
-	reason := s.why()
+	ending := s.why()
 	switch {
 	case runErr != nil:
-		reason = "an error stopped it"
-	case reason != "":
+		ending = "an error stopped it"
+	case ending != "":
 	case res.Reason == record.StopExited:
-		reason = "the command exited"
+		ending = "the command exited"
 	case res.Reason == record.StopTimeLimit:
-		reason = "5-minute limit"
+		ending = "5-minute limit"
 	case sigCtx.Err() != nil:
-		reason = "you were interrupted"
+		ending = "you were interrupted"
 	default:
-		reason = "the share ended"
+		ending = "the share ended"
 	}
 	clearIndicator()
 	n := s.audience.Load()
-	fmt.Fprintf(env.Err, "Sharing stopped: %s. %s\n", reason, viewersText(n))
+	fmt.Fprintf(env.Err, "Sharing stopped: %s. %s\n", ending, viewersText(n))
 	return runErr
 }
 
@@ -536,7 +537,7 @@ func teeResize(ctx context.Context, s *shareRun, src <-chan record.Size) <-chan 
 					return
 				}
 				if !s.q.addResize(sz) && s.q.overflowed() {
-					s.end(queueFullReason, "behind")
+					s.end(queueFullReason, reason.KeyBehind)
 					return
 				}
 				select {

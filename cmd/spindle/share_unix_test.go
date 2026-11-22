@@ -20,6 +20,7 @@ import (
 	"testing"
 	"time"
 
+	"spindle.local/spindle/internal/termshare/reason"
 	"spindle.local/spindle/internal/termshare/record"
 )
 
@@ -142,6 +143,9 @@ func (g *fakeGateway) wantStopReason(t *testing.T, want string) {
 	got := g.stopReasons()
 	if len(got) != 1 || got[0] != want {
 		t.Fatalf("stop reasons = %q, want [%q]", got, want)
+	}
+	if text, ok := reason.Text(want); !ok || !reason.Fixed(text) {
+		t.Fatalf("the CLI sent %q, which has no fixed viewer text", want)
 	}
 }
 
@@ -349,14 +353,14 @@ func TestDefaultIsOneLink(t *testing.T) {
 }
 
 func TestGatewayAnswering410StopsTheChildAndShowsTheReason(t *testing.T) {
-	const reason = "rendering could not keep up with the terminal output"
+	const gwReason = "Sharing could not keep up."
 	g := newFakeGateway(t)
 	g.output = func(w http.ResponseWriter, n int) bool {
 		if n < 2 {
 			return false
 		}
 		w.WriteHeader(410)
-		_, _ = io.WriteString(w, `{"error":"This share has ended: `+reason+`","reason":"`+reason+`"}`)
+		_, _ = io.WriteString(w, `{"error":"This share has ended: `+gwReason+`","reason":"`+gwReason+`"}`)
 		return true
 	}
 	e := newRecEnv(t, strings.NewReader(""))
@@ -371,7 +375,7 @@ func TestGatewayAnswering410StopsTheChildAndShowsTheReason(t *testing.T) {
 	}
 	pid := readPid(t, pidFile)
 	waitFor(t, "the child to be gone", func() bool { return errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) })
-	if got := e.stderr.String(); !strings.Contains(got, "Sharing stopped: "+reason) {
+	if got := e.stderr.String(); !strings.Contains(got, "Sharing stopped: "+gwReason) {
 		t.Fatalf("reason not shown:\n%s", got)
 	}
 	if e.term.isRaw() || e.term.restores != 1 {
@@ -381,12 +385,12 @@ func TestGatewayAnswering410StopsTheChildAndShowsTheReason(t *testing.T) {
 
 func TestStatusEndedWithAReasonStopsTheShare(t *testing.T) {
 	g := newFakeGateway(t)
-	g.statusEnded = "time limit"
+	g.statusEnded = "The 5-minute limit was reached."
 	e := newRecEnv(t, strings.NewReader(""))
 	if err := runShareWithin(t, 20*time.Second, e, "--url", g.URL, "--", "sleep", "30"); err != nil {
 		t.Fatal(err)
 	}
-	if got := e.stderr.String(); !strings.Contains(got, "Sharing stopped: time limit") {
+	if got := e.stderr.String(); !strings.Contains(got, "Sharing stopped: The 5-minute limit was reached.") {
 		t.Fatalf("reason not shown:\n%s", got)
 	}
 }

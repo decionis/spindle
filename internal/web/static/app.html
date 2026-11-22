@@ -12,6 +12,7 @@
 <script src="/static/mobile.js" defer></script>
 <script src="/static/app.js" defer>
 </script>
+<script src="/static/share-panel.js" defer></script>
 </head>
 <body data-page="app">
 <a class="skip-link" href="#main">Skip to workspace</a>
@@ -116,6 +117,19 @@
 <input type="file" id="legacy-article-file" accept="application/json,.json" aria-label="Original article recovery file" hidden>
 <p id="activity-status" class="sr-only" role="status" aria-live="polite">
 </p>
+<div class="share-area">
+<p id="share-idle" class="form-hint" tabindex="-1">Start a live share from a terminal: spindle share -- your-command</p>
+<section id="share-panel" class="share-panel panel" aria-labelledby="share-heading" hidden>
+<h2 id="share-heading">Live share</h2>
+<p id="share-summary" class="share-summary"></p>
+<ul id="share-viewers" class="share-viewers" aria-label="People watching"></ul>
+<div class="share-actions">
+<button type="button" id="share-link-button" class="button primary">Create viewer link</button>
+<button type="button" id="share-stop-button" class="button secondary">Stop sharing</button>
+</div>
+</section>
+<p id="share-status" class="sr-only" role="status" aria-live="polite"></p>
+</div>
 <nav class="mobile-navigation" aria-label="Workspace views"><button type="button" class="button secondary" data-mobile-view-button="live" aria-pressed="true">Live room</button><button type="button" class="button secondary" data-mobile-view-button="list" aria-pressed="false">Decisions</button></nav>
 <div class="workspace-grid">
 <section class="live-panel panel" aria-labelledby="live-heading">
@@ -270,6 +284,26 @@
 <dialog id="attachment-dialog" class="resurrect-dialog" aria-labelledby="attachment-title"><form id="attachment-form"><h2 id="attachment-title">Attach an image</h2><label for="attachment-file">Image file</label><input id="attachment-file" type="file" accept="image/png,image/jpeg,image/gif" required><label for="attachment-alt">Alt text</label><input id="attachment-alt" maxlength="240" required placeholder="Describe what this image adds to the decision"><p id="attachment-status" role="status"></p><div class="dialog-actions"><button type="button" class="button secondary" id="cancel-attachment">Cancel</button><button type="submit" class="button primary" id="attachment-upload">Add image</button></div></form></dialog>
 <dialog id="recording-dialog" class="resurrect-dialog recording-dialog" aria-labelledby="recording-title"><div class="dialog-top"><h2 id="recording-title">Attach terminal recording</h2></div><p id="recording-intro" class="form-hint">Only you can see this until you press Attach. Play the recording and check it first.</p><ul id="recording-list" class="recording-list"></ul><div id="recording-review" hidden><div id="recording-player"></div><div id="recording-hits" hidden><p id="recording-hits-text"></p><ul id="recording-hits-list"></ul><label class="recording-check"><input type="checkbox" id="recording-reviewed"> I reviewed these positions</label></div></div><p id="recording-note" role="status"></p><div class="dialog-actions"><button type="button" class="button secondary" id="recording-back" hidden>Back to the list</button><button type="button" class="button secondary" id="cancel-recording">Cancel</button><button type="button" class="button primary" id="recording-attach" disabled hidden>Attach</button></div></dialog>
 <dialog id="recording-view-dialog" class="resurrect-dialog recording-dialog" aria-labelledby="recording-view-title"><div class="dialog-top"><h2 id="recording-view-title">Terminal recording</h2></div><div id="recording-view-player"></div><div class="dialog-actions"><button type="button" class="button secondary" id="close-recording-view">Close</button></div></dialog>
+<dialog id="share-link-dialog" class="resurrect-dialog" aria-labelledby="share-link-title">
+<h2 id="share-link-title">Viewer link</h2>
+<p id="share-link-expiry" class="form-hint"></p>
+<label for="share-link">Viewer link</label>
+<input id="share-link" type="text" readonly>
+<p id="share-link-status" class="form-hint" role="status"></p>
+<div class="dialog-actions">
+<button type="button" id="share-link-close" class="button secondary">Close</button>
+<button type="button" id="share-link-copy" class="button primary">Copy link</button>
+</div>
+</dialog>
+<dialog id="share-confirm-dialog" class="resurrect-dialog" aria-labelledby="share-confirm-title" aria-describedby="share-confirm-text">
+<h2 id="share-confirm-title"></h2>
+<p id="share-confirm-text"></p>
+<p id="share-confirm-error" class="form-error" role="alert" hidden></p>
+<div class="dialog-actions">
+<button type="button" id="share-confirm-cancel" class="button secondary"></button>
+<button type="button" id="share-confirm-ok" class="button primary"></button>
+</div>
+</dialog>
 <dialog id="forget-dialog" class="resurrect-dialog" aria-labelledby="forget-title" aria-describedby="forget-text">
 <form id="forget-form" method="dialog">
 <h2 id="forget-title">Remove this decision from the workspace?</h2>

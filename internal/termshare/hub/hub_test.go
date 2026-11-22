@@ -388,13 +388,13 @@ func TestFiveMinuteLimit(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("not stopped at 5 minutes")
 	}
-	if s.Reason() != "time limit" {
+	if s.Reason() != "The 5-minute limit was reached." {
 		t.Fatalf("reason = %q", s.Reason())
 	}
 	for {
 		m := next(t, v, time.Second)
 		if m.Kind == hub.KindEnded {
-			if m.Reason != "time limit" {
+			if m.Reason != "The 5-minute limit was reached." {
 				t.Fatalf("viewer reason = %q", m.Reason)
 			}
 			break
@@ -460,13 +460,13 @@ func TestRenderDeadlineStopsShare(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("not stopped after 2 s behind")
 	}
-	if !strings.Contains(s.Reason(), "rendering could not keep up") {
+	if s.Reason() != "Sharing could not keep up." {
 		t.Fatalf("reason = %q", s.Reason())
 	}
 	for {
 		m := next(t, v, time.Second)
 		if m.Kind == hub.KindEnded {
-			if !strings.Contains(m.Reason, "rendering could not keep up") {
+			if m.Reason != "Sharing could not keep up." {
 				t.Fatalf("viewer reason = %q", m.Reason)
 			}
 			break
@@ -517,7 +517,7 @@ func TestHeavyLineFeedStreamStopsShare(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("heavy stream did not stop the share")
 	}
-	if !strings.Contains(s.Reason(), "rendering could not keep up") {
+	if s.Reason() != "Sharing could not keep up." {
 		t.Fatalf("reason = %q", s.Reason())
 	}
 	done := make(chan struct{})
@@ -570,7 +570,7 @@ func TestInputQueueOverflowStopsInsteadOfDropping(t *testing.T) {
 	if !ok {
 		t.Fatalf("overflow must return *StoppedError, got %v", err)
 	}
-	if !strings.Contains(se.Reason, "rendering could not keep up") {
+	if se.Reason != "Sharing could not keep up." {
 		t.Fatalf("reason = %q", se.Reason)
 	}
 	if accepted > hub.MaxInputBytes+1 {

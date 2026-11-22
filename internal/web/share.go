@@ -8,12 +8,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
 	"spindle.local/spindle/internal/access"
 	"spindle.local/spindle/internal/domain"
 	"spindle.local/spindle/internal/termshare/hub"
+	"spindle.local/spindle/internal/termshare/reason"
 	"spindle.local/spindle/internal/termshare/screen"
 )
 
@@ -25,20 +27,10 @@ const (
 	maxLiveLinks     = 32
 	seatHold         = 2 * time.Minute // a redeemed session keeps its seat this long before it connects
 	streamWriteLimit = 10 * time.Second
-
-	// OwnerStoppedReason is the stop reason sent to viewers when the owner stops.
-	ownerStoppedReason = "The owner stopped sharing."
 )
 
-// stopReasons maps the wire values of POST /api/shares/{id}/stop to the text
-// viewers read. The client picks a key and never supplies text.
-var stopReasons = map[string]string{
-	"stopped":    ownerStoppedReason,
-	"exited":     "The command exited.",
-	"time_limit": "The 5-minute limit was reached.",
-	"lost":       "The connection to the gateway was lost.",
-	"behind":     "Sharing could not keep up.",
-}
+// The texts viewers read for each wire value of POST /api/shares/{id}/stop live
+// in package reason (N7). The client picks a key and never supplies text.
 
 // parseStopReason reads the optional {"reason": key} body. An empty body means
 // "stopped". Anything else that is not exactly one known key is refused.
@@ -49,16 +41,16 @@ func parseStopReason(rw http.ResponseWriter, r *http.Request) (string, bool) {
 		return "", false
 	}
 	bad := func() (string, bool) {
-		reply(rw, 400, map[string]string{"error": "reason must be one of: stopped, exited, time_limit, lost, behind"})
+		reply(rw, 400, map[string]string{"error": "reason must be one of: " + strings.Join(reason.Keys(), ", ")})
 		return "", false
 	}
 	if len(bytes.TrimSpace(body)) == 0 {
-		return stopReasons["stopped"], true
+		return reason.TextStopped, true
 	}
 	var in map[string]json.RawMessage
 	if json.Unmarshal(body, &in) != nil || len(in) != 1 {
 		if len(in) == 0 && in != nil { // {}
-			return stopReasons["stopped"], true
+			return reason.TextStopped, true
 		}
 		return bad()
 	}
@@ -67,7 +59,7 @@ func parseStopReason(rw http.ResponseWriter, r *http.Request) (string, bool) {
 	if !has || json.Unmarshal(raw, &key) != nil {
 		return bad()
 	}
-	text, known := stopReasons[key]
+	text, known := reason.Text(key)
 	if !known {
 		return bad()
 	}
@@ -80,6 +72,7 @@ type liveShare struct {
 	started time.Time // wall time, for the owner's reply
 	hstart  time.Time // share clock, for elapsed time
 	endedAt time.Time // share clock; set once the hub reports Done. Guarded by shareManager.mu.
+	viewers []*seat   // redeemed viewer sessions in joining order. Guarded by shareManager.mu.
 }
 
 func (s *liveShare) ended() bool {
@@ -95,14 +88,22 @@ func (s *liveShare) ended() bool {
 // connects, then the place is the hub viewer of its stream.
 type seat struct {
 	share     *liveShare
+	id        string // opaque id the owner sees; unrelated to the session token (N3)
 	created   time.Time
+	joinedMS  int64     // share clock, for "joined at mm:ss"
+	key       string    // session key, to forget the session in the ledger
+	expires   time.Time // when the session ends; zero until the code is exchanged
 	connected bool
+	streams   int                // open watch streams of this session
+	gone      bool               // the owner removed it
+	removed   chan struct{}      // closed on removal, so a stream ends at once
 	cancel    context.CancelFunc // of the current stream
 	done      chan struct{}      // closed when the current stream has left the hub
 }
 
 // shareManager keeps the gateway's one live share and its viewer links. All
-// of it is in memory: a share does not survive a gateway restart.
+// of it is in memory: a share does not survive a gateway restart. Only the
+// viewerLedger does, so a returning viewer can be told why (N2).
 type shareManager struct {
 	hosted    bool
 	publicURL string
@@ -111,6 +112,8 @@ type shareManager struct {
 	newScreen func(cols, rows int) screen.Screen
 	heartbeat time.Duration
 	links     *access.Links
+	linkTTL   time.Duration // linkTTL in production; a test may shorten it (N8)
+	ledger    *viewerLedger // viewer sessions that outlive a restart (N2)
 
 	mu    sync.Mutex
 	cur   *liveShare // active until its render goroutine has exited
@@ -126,7 +129,12 @@ func newShareManager(config Config, hosted bool) *shareManager {
 	if m.heartbeat <= 0 {
 		m.heartbeat = DefaultShareHeartbeat
 	}
+	m.linkTTL = linkTTL
+	if config.ShareLinkTTL > 0 {
+		m.linkTTL = config.ShareLinkTTL
+	}
 	m.links = access.NewLinks(m.now)
+	m.ledger = openLedger(config.SharesPath, m.now)
 	return m
 }
 
@@ -222,7 +230,7 @@ func (m *shareManager) pendingLocked(s *liveShare) int {
 	now, n := m.now(), 0
 	kept := m.seats[:0]
 	for _, st := range m.seats {
-		if st.connected || st.share != s || now.Sub(st.created) >= seatHold {
+		if st.connected || st.gone || st.share != s || now.Sub(st.created) >= seatHold {
 			continue
 		}
 		kept = append(kept, st)
@@ -236,6 +244,7 @@ func (m *shareManager) pendingLocked(s *liveShare) int {
 // when a seat is available.
 func (m *shareManager) redeem(code string) (string, *liveShare, time.Time, error) {
 	var granted *liveShare
+	var joined *seat
 	raw, _, expires, err := m.links.Redeem(code, viewerSessionTTL, func(scope string) (any, error) {
 		m.mu.Lock()
 		defer m.mu.Unlock()
@@ -249,12 +258,29 @@ func (m *shareManager) redeem(code string) (string, *liveShare, time.Time, error
 		if s.hub.Audience()+m.pendingLocked(s) >= hub.MaxViewers {
 			return nil, shareFullError{}
 		}
-		st := &seat{share: s, created: m.now()}
+		st := &seat{share: s, id: domain.NewID(), created: m.now(), joinedMS: m.clockNow().Sub(s.hstart).Milliseconds(), removed: make(chan struct{})}
 		m.seats = append(m.seats, st)
-		granted = s
+		s.viewers = append(s.viewers, st)
+		granted, joined = s, st
 		return st, nil
 	})
+	if err == nil {
+		m.mu.Lock()
+		joined.key, joined.expires = access.SessionKey(raw), expires
+		m.mu.Unlock()
+	}
 	return raw, granted, expires, err
+}
+
+// restartedFor reports whether raw is a viewer session this gateway issued for
+// share id in an earlier run, and the share is not here now. Any other token
+// or id gets the usual refusal, so the answer reveals nothing about other shares.
+func (m *shareManager) restartedFor(raw, id string) bool {
+	if raw == "" {
+		return false
+	}
+	shareID, ok := m.ledger.shareOf(access.SessionKey(raw))
+	return ok && shareID == id && m.find(id) == nil
 }
 
 // attach gives the session a hub viewer. A stream already open for the same
@@ -274,12 +300,108 @@ func (m *shareManager) attach(st *seat, cancel context.CancelFunc, done chan str
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	st.connected = true
+	if st.gone {
+		return nil, errViewerRemoved
+	}
 	v, err := st.share.hub.Join()
 	var full *hub.FullError
 	if errors.As(err, &full) {
 		return nil, shareFullError{}
 	}
+	if err == nil {
+		st.streams++
+	}
 	return v, err
+}
+
+// detach notes that one stream of the session has ended.
+func (m *shareManager) detach(st *seat) {
+	m.mu.Lock()
+	st.streams--
+	m.mu.Unlock()
+}
+
+var errViewerRemoved = errors.New("the owner removed this viewer")
+
+// viewerInfo is one viewer as the owner sees it: an opaque id and when it
+// joined. Nothing about the person or the device is kept (N3).
+type viewerInfo struct {
+	ID       string `json:"id"`
+	Joined   string `json:"joined"`
+	JoinedMS int64  `json:"joined_ms"`
+	Watching bool   `json:"watching"`
+}
+
+// statusOf is what the owner reads about a share: audience, time used and left,
+// the viewers, and why it ended once it has.
+func (m *shareManager) statusOf(s *liveShare) map[string]any {
+	ended := s.ended()
+	elapsed := m.elapsed(s)
+	remaining := max(hub.TimeLimit-elapsed, 0)
+	viewers := []viewerInfo{}
+	if ended {
+		remaining = 0
+	} else {
+		viewers = m.viewerList(s)
+	}
+	return map[string]any{
+		"id": s.id, "audience": s.hub.Audience(), "elapsed_ms": elapsed.Milliseconds(), "remaining_ms": remaining.Milliseconds(),
+		"ended": ended, "reason": s.hub.Reason(), "viewers": viewers,
+	}
+}
+
+// viewerList lists the viewers of s whose sessions still work, in joining order.
+func (m *shareManager) viewerList(s *liveShare) []viewerInfo {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	now := m.now()
+	out := []viewerInfo{}
+	kept := s.viewers[:0]
+	for _, st := range s.viewers {
+		if st.gone || (!st.expires.IsZero() && !now.Before(st.expires)) {
+			continue
+		}
+		kept = append(kept, st)
+		out = append(out, viewerInfo{ID: st.id, Joined: st.created.UTC().Format(time.RFC3339Nano), JoinedMS: st.joinedMS, Watching: st.streams > 0})
+	}
+	s.viewers = kept
+	return out
+}
+
+// removeViewer ends one viewer's stream and revokes its session, so its link
+// and cookie cannot join again. It reports whether the viewer was there.
+func (m *shareManager) removeViewer(s *liveShare, id string) bool {
+	m.mu.Lock()
+	var st *seat
+	for _, v := range s.viewers {
+		if v.id == id && !v.gone {
+			st = v
+			break
+		}
+	}
+	if st == nil {
+		m.mu.Unlock()
+		return false
+	}
+	st.gone = true
+	close(st.removed)
+	key := st.key
+	m.mu.Unlock()
+	m.links.Revoke(func(data any) bool { return data == any(st) })
+	if key != "" {
+		m.ledger.remove(key)
+	}
+	return true
+}
+
+// viewerGone is the reason to give a stream whose session no longer works.
+func (m *shareManager) viewerGone(st *seat) string {
+	select {
+	case <-st.removed:
+		return reason.TextRemoved
+	default:
+		return reason.TextSessionExpired
+	}
 }
 
 // viewerCookiePath is the watch stream of the viewer's own share and nothing
@@ -353,6 +475,13 @@ type watchEvent struct {
 
 type watchEndedJS struct {
 	Reason string `json:"reason"`
+	// ViewerOnly says the share goes on and only this viewer's session ended
+	// (removed by the owner, or expired), so the page must not claim the share ended.
+	ViewerOnly bool `json:"viewer_only,omitempty"`
+}
+
+func endedEvent(text string) *watchEndedJS {
+	return &watchEndedJS{Reason: text, ViewerOnly: text == reason.TextRemoved || text == reason.TextSessionExpired}
 }
 
 func shareRoutes(mux *http.ServeMux, g *guard) {
@@ -448,7 +577,34 @@ func shareRoutes(mux *http.ServeMux, g *guard) {
 		if s == nil {
 			return
 		}
-		reply(rw, 200, map[string]any{"id": s.id, "audience": s.hub.Audience(), "elapsed_ms": m.elapsed(s).Milliseconds(), "ended": s.ended(), "reason": s.hub.Reason()})
+		reply(rw, 200, m.statusOf(s))
+	})
+	// The workspace panel asks this to learn whether a share is active. A share
+	// that has stopped but whose render goroutine is still running is not.
+	mux.HandleFunc("GET /api/shares", func(rw http.ResponseWriter, r *http.Request) {
+		m.mu.Lock()
+		cur := m.cur
+		m.mu.Unlock()
+		if cur == nil || cur.ended() {
+			reply(rw, 200, map[string]any{"active": false})
+			return
+		}
+		out := m.statusOf(cur)
+		out["active"] = true
+		reply(rw, 200, out)
+	})
+	// The owner removes one viewer. The viewer reads why, within a second, and
+	// its session is revoked so the same link and cookie cannot join again.
+	mux.HandleFunc("POST /api/shares/{id}/viewers/{vid}/remove", func(rw http.ResponseWriter, r *http.Request) {
+		s := owner(rw, r)
+		if s == nil {
+			return
+		}
+		if s.ended() || !m.removeViewer(s, r.PathValue("vid")) {
+			reply(rw, 404, map[string]string{"error": "no such viewer"})
+			return
+		}
+		reply(rw, 200, map[string]any{"removed": true})
 	})
 	mux.HandleFunc("POST /api/shares/{id}/links", func(rw http.ResponseWriter, r *http.Request) {
 		s := owner(rw, r)
@@ -459,7 +615,7 @@ func shareRoutes(mux *http.ServeMux, g *guard) {
 			gone(rw, s)
 			return
 		}
-		code, expires, err := m.links.Issue(s.id, linkTTL, maxLiveLinks)
+		code, expires, err := m.links.Issue(s.id, m.linkTTL, maxLiveLinks)
 		if err != nil {
 			reply(rw, 429, map[string]string{"error": "too many unused viewer links; wait for one to expire", "reason": "too_many"})
 			return
@@ -521,6 +677,7 @@ func shareRoutes(mux *http.ServeMux, g *guard) {
 			reply(rw, 500, map[string]string{"error": "could not join the share"})
 			return
 		}
+		m.ledger.add(access.SessionKey(raw), s.id, expires)
 		http.SetCookie(rw, &http.Cookie{Name: viewerCookieName(g.access != nil), Value: raw, Path: viewerCookiePath(s.id), Secure: g.access != nil, HttpOnly: true, SameSite: http.SameSiteStrictMode, Expires: expires, MaxAge: int(viewerSessionTTL.Seconds())})
 		reply(rw, 200, map[string]any{"share_id": s.id, "elapsed_ms": m.elapsed(s).Milliseconds(), "expires": expires})
 	})
@@ -534,6 +691,15 @@ func shareRoutes(mux *http.ServeMux, g *guard) {
 		scope, data, _, err := m.links.Session(raw)
 		st, _ := data.(*seat)
 		if raw == "" || err != nil || scope != id || st == nil {
+			if m.restartedFor(raw, id) {
+				// The gateway restarted and took the share with it. Say so
+				// once, in the shape the page already reads, and end.
+				rw.Header().Set("Content-Type", "text/event-stream")
+				rw.WriteHeader(200)
+				body, _ := json.Marshal(watchEvent{Ended: &watchEndedJS{Reason: reason.TextGatewayRestarted}})
+				_, _ = fmt.Fprintf(rw, "data: %s\n\n", body)
+				return
+			}
 			reply(rw, 403, map[string]string{"error": "open the viewing link again to watch this share"})
 			return
 		}
@@ -566,7 +732,11 @@ func shareRoutes(mux *http.ServeMux, g *guard) {
 		switch {
 		case errors.As(err, &stopped):
 			rw.WriteHeader(200)
-			send(watchEvent{ElapsedMS: m.elapsed(st.share).Milliseconds(), Ended: &watchEndedJS{Reason: stopped.Reason}})
+			send(watchEvent{ElapsedMS: m.elapsed(st.share).Milliseconds(), Ended: endedEvent(stopped.Reason)})
+			return
+		case errors.Is(err, errViewerRemoved):
+			rw.WriteHeader(200)
+			send(watchEvent{ElapsedMS: m.elapsed(st.share).Milliseconds(), Ended: endedEvent(reason.TextRemoved)})
 			return
 		case errors.As(err, new(shareFullError)):
 			refuse(rw, 409, "full", err)
@@ -576,14 +746,15 @@ func shareRoutes(mux *http.ServeMux, g *guard) {
 			return
 		}
 		defer v.Leave()
+		defer m.detach(st)
 		rw.WriteHeader(200)
 
 		valid := func() bool {
 			s, _, _, err := m.links.Session(raw)
 			return err == nil && s == id
 		}
-		end := func(reason string) {
-			send(watchEvent{ElapsedMS: m.elapsed(st.share).Milliseconds(), Ended: &watchEndedJS{Reason: reason}})
+		end := func(text string) {
+			send(watchEvent{ElapsedMS: m.elapsed(st.share).Milliseconds(), Ended: endedEvent(text)})
 		}
 		beat := time.NewTicker(m.heartbeat)
 		defer beat.Stop()
@@ -591,9 +762,12 @@ func shareRoutes(mux *http.ServeMux, g *guard) {
 			select {
 			case <-ctx.Done():
 				return
+			case <-st.removed:
+				end(reason.TextRemoved)
+				return
 			case <-beat.C:
 				if !valid() {
-					end("viewer session expired")
+					end(m.viewerGone(st))
 					return
 				}
 				_ = rc.SetWriteDeadline(time.Now().Add(streamWriteLimit))
@@ -606,7 +780,7 @@ func shareRoutes(mux *http.ServeMux, g *guard) {
 					return
 				}
 				if !valid() {
-					end("viewer session expired")
+					end(m.viewerGone(st))
 					return
 				}
 				ms := msg.Elapsed.Milliseconds()
@@ -614,7 +788,7 @@ func shareRoutes(mux *http.ServeMux, g *guard) {
 				case hub.KindFrame:
 					f, err := frameOf(ms, msg.Frame)
 					if err != nil {
-						end("the screen could not be shown safely")
+						end(reason.TextUnsafeScreen)
 						return
 					}
 					if !send(watchEvent{ElapsedMS: ms, Frame: &f}) {

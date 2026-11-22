@@ -30,6 +30,13 @@ type Config struct {
 	ShareClock     hub.Clock
 	ShareScreen    func(cols, rows int) screen.Screen
 	ShareHeartbeat time.Duration
+	// SharesPath is a small file of hashed viewer sessions, so a viewer that
+	// reconnects after a gateway restart reads "ended" and not 403 (N2). Empty
+	// keeps it in memory only.
+	SharesPath string
+	// ShareLinkTTL is a test-only lifetime for viewer links (N8). Zero, or
+	// anything not positive, means the 30 minutes of production.
+	ShareLinkTTL time.Duration
 }
 
 // DefaultShareHeartbeat is the SSE comment interval of GET /api/shares/{id}/watch.
