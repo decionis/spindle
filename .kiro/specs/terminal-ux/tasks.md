@@ -38,7 +38,7 @@ Command to run each task: `kiro-cli chat --v3 --no-interactive --trust-tools=fs_
   - After Esc from the chat box, `View()` contains the chat draft marker and the notice names `c`.
   - After Ctrl+X, the marker is gone.
   - A kept reply draft shows the decision's title.
-- [ ] K4 U08 compose jump. Failing test: at 80×24, scroll up with PgUp, select a message, press `c`. The last message's text is in `View()`, and the selection is still there.
+- [x] K4 U08 compose jump. Done in session 30; colour-test assertion added in review. Failing test: at 80×24, scroll up with PgUp, select a message, press `c`. The last message's text is in `View()`, and the selection is still there.
 
 ## P3
 
@@ -57,3 +57,7 @@ Command to run each task: `kiro-cli chat --v3 --no-interactive --trust-tools=fs_
   - `demo --help` exits 0, and its output has no `flag: help requested`.
   - `spindle nope` prints the error first and exits 2.
   - The usage descriptions start in the same column.
+
+## Found during review
+
+- [ ] K9 U13 live pane row budget. Failing test: at 80×24 and 120×36 (editor closed and open), with a conversation longer than the pane and scrolled to the top, the rendered live pane has no blank content row while the last visible message is cut. Derive the capacity from `frame` (border and padding) and the two heading rows, and use it in `liveViewport`, `scrollLive`, `positionLive` and PgUp/PgDn. Check the decisions pane (`height-8`) and overlays (`height-6`) for the same mismatch. Test in colour mode as well as with `NO_COLOR`.
