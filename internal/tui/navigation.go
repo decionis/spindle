@@ -45,7 +45,13 @@ func (m *model) navigate(key string) {
 			m.detailOffset = 0
 		}
 	case "pgdown", "pgup":
-		step := max(1, m.panelHeight()-7)
+		step := m.liveCapacity()
+		switch {
+		case m.decisionInput():
+			step = m.paneRows(2)
+		case m.pane == 1:
+			step = m.paneRows(4) // heading, meta, blank above; hint below
+		}
 		if key == "pgup" {
 			step = -step
 		}
@@ -189,10 +195,10 @@ func (m model) overlayKey(key string) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if key == "pgup" {
-		m.overlayOffset = max(0, m.overlayOffset-max(1, m.panelHeight()-7))
+		m.overlayOffset = max(0, m.overlayOffset-m.paneRows(2))
 	}
 	if key == "pgdown" {
-		m.overlayOffset += max(1, m.panelHeight()-7)
+		m.overlayOffset += m.paneRows(2)
 	}
 	if m.busy {
 		return m, nil
