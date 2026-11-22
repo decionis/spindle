@@ -378,5 +378,5 @@ func (m model) statusNotice() string {
 	if !m.state.NNTPOnline {
 		return "Archive offline. Submitted decisions stay queued for this workspace."
 	}
-	return "Space selects context · ? all keys · Ctrl+C exits"
+	return "Space selects context · ? all keys · q or Ctrl+C exits"
 }
