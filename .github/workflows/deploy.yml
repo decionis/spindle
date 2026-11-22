@@ -81,11 +81,16 @@ jobs:
         env:
           SSH_KEY: ${{ vars.AZURE_ADMIN_SSH_PUBLIC_KEY }}
           DNS_ZONE: ${{ vars.AZURE_DNS_ZONE_NAME }}
+          # Optional overrides, for when a size has no capacity in a region.
+          VM_SIZE: ${{ vars.AZURE_VM_SIZE }}
+          LOCATION: ${{ vars.AZURE_LOCATION }}
         run: |
           set -euo pipefail
           args=(--resource-group "$AZURE_RESOURCE_GROUP" --template-file "$RUNNER_TEMP/main.json"
             --parameters @deploy/azure/main.parameters.json --parameters "adminSshPublicKey=$SSH_KEY")
           if [ -n "$DNS_ZONE" ]; then args+=(--parameters "dnsZoneName=$DNS_ZONE"); fi
+          if [ -n "$VM_SIZE" ]; then args+=(--parameters "vmSize=$VM_SIZE"); fi
+          if [ -n "$LOCATION" ]; then args+=(--parameters "location=$LOCATION"); fi
           az deployment group what-if "${args[@]}" --name spindle-infra
           az deployment group create "${args[@]}" --name spindle-infra --query 'properties.outputs.{publicIp:publicIp.value,dns:dnsRecord.value}' -o yaml
 

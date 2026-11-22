@@ -6,7 +6,7 @@ This runs the [judge stack](../judge/README.md) (gateway, Ergo, INN2) on one Azu
 
 | Part | What | Why |
 | --- | --- | --- |
-| VM `spindle-vm` | Ubuntu 24.04 LTS, `Standard_B2s` (parameter `vmSize`), Docker + compose plugin | The gateway keeps SQLite. Azure Files (Container Apps, ACI, App Service) is an SMB share, where SQLite locking is unsafe. |
+| VM `spindle-vm` | Ubuntu 24.04 LTS, `Standard_B2als_v2` (2 vCPU, 4 GiB; parameter `vmSize`, or repository variable `AZURE_VM_SIZE`), Docker + compose plugin | The gateway keeps SQLite. Azure Files (Container Apps, ACI, App Service) is an SMB share, where SQLite locking is unsafe. |
 | Data disk `spindle-data` | 32 GiB Standard SSD, mounted at `/data`, a separate resource | Delete and rebuild the VM without losing `/data`. The gateway's database is `/data/spindle`, backups are `/data/backups`. |
 | Public IP `spindle-ip` | Standard SKU, static | The DNS record points here. |
 | NSG `spindle-nsg` | Inbound 443 and 80 from anywhere. No rule for 22. | 80 is used only by certbot for issue and renewal. Nobody can SSH in; the owner and CI use `az vm run-command`. |
@@ -17,13 +17,27 @@ This runs the [judge stack](../judge/README.md) (gateway, Ergo, INN2) on one Azu
 
 Files: `main.bicep`, `main.parameters.json` (no secrets), `cloud-init.yaml`, `compose.azure.yml`, `remote.sh` (everything that runs on the VM), `bootstrap.sh` (one-time owner setup). The workflow is `.github/workflows/deploy.yml`, separate from `test.yml` so a deploy problem cannot block a release.
 
+## When a VM size is not available
+
+`infra` can fail with `SkuNotAvailable`: the region has no capacity for that size (on 22 November 2026, `Standard_B2s` in Central US). Nothing is created when this happens. List the sizes your subscription can use there, then set a repository variable and re-run Deploy:
+
+```sh
+az vm list-skus --location centralus --size Standard_B2 --resource-type virtualMachines \
+  --query "[?length(restrictions)==\`0\`].name" -o tsv
+gh variable set AZURE_VM_SIZE -R decionis/spindle --body Standard_B2als_v2
+# or another region for the VM (the resource group stays where it is):
+gh variable set AZURE_LOCATION -R decionis/spindle --body eastus2
+```
+
+Pick a size with at least 2 vCPU and 4 GiB that supports Generation 2 images. Changing the size of an existing VM restarts it; changing the region of an existing VM is not supported by this template, so delete the VM and its OS disk first and keep the data disk only if it is in the new region.
+
 ## Monthly cost (an estimate)
 
-Pay-as-you-go list prices for East US from the [Azure Retail Prices API](https://prices.azure.com/api/retail/prices), read on 2026-11-22. Prices differ by region and change; your bill and any agreement discounts will differ.
+Pay-as-you-go list prices from the [Azure Retail Prices API](https://prices.azure.com/api/retail/prices), read on 2026-11-22. The VM price is for Central US, the region of `decionis-rg`; the other rows are East US. Prices differ by region and change; your bill and any agreement discounts will differ.
 
 | Item | Price | Per month (730 h) |
 | --- | --- | --- |
-| `Standard_B2s` Linux | $0.0416 / h | $30.37 |
+| `Standard_B2als_v2` Linux, Central US | $0.0425 / h | $31.03 |
 | Standard static public IP | $0.006 / h | $4.38 |
 | OS disk, Standard SSD E4 (32 GiB) | $2.40 / month | $2.40 |
 | Data disk, Standard SSD E4 (32 GiB) | $2.40 / month | $2.40 |
