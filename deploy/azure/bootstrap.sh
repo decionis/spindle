@@ -32,6 +32,23 @@ esac
 command -v az >/dev/null || { echo "az CLI not found" >&2; exit 1; }
 az account show >/dev/null 2>&1 || { echo "not logged in: run 'az login' first" >&2; exit 1; }
 
+# The subject GitHub puts in its OIDC token starts with a prefix that depends
+# on the repository's settings: "repo:OWNER/REPO" by default, or the immutable
+# form "repo:OWNER@OWNER_ID/REPO@REPO_ID". Read the real one, because Azure
+# matches the subject exactly. SPINDLE_OIDC_PREFIX overrides it.
+prefix=${SPINDLE_OIDC_PREFIX:-}
+if [ -z "$prefix" ] && command -v gh >/dev/null; then
+  prefix=$(gh api "repos/$REPO/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty' 2>/dev/null || true)
+fi
+if [ -z "$prefix" ]; then
+  prefix="repo:$REPO"
+  echo "note: could not read the OIDC subject prefix with gh; assuming $prefix" >&2
+fi
+case "$prefix" in
+  repo:*) ;;
+  *) echo "unexpected OIDC subject prefix: $prefix" >&2; exit 1 ;;
+esac
+
 sub=$(az account show --query id -o tsv)
 tenant=$(az account show --query tenantId -o tsv)
 subname=$(az account show --query name -o tsv)
@@ -45,8 +62,8 @@ Resource group: $RG (exists)
 
 This will create, or reuse if present:
   1. Entra app registration + service principal   "$APP"
-  2. Federated credential "github-production"     repo:$REPO:environment:production
-  3. Federated credential "github-master"         repo:$REPO:ref:refs/heads/master
+  2. Federated credential "github-production"     $prefix:environment:production
+  3. Federated credential "github-master"         $prefix:ref:refs/heads/master
   4. Role assignment "$ROLE" for that principal    scope $scope
      (nothing outside $RG)
 No client secret or certificate is created.
@@ -79,19 +96,28 @@ trap 'rm -f "$tmp"' EXIT
 ensure_credential() {
   name=$1
   subject=$2
-  have=$(az ad app federated-credential list --id "$app_id" --query "[?name=='$name'].name" -o tsv)
-  if [ -n "$have" ]; then
-    echo "reusing federated credential $name"
-    return
-  fi
   cat > "$tmp" <<JSON
 {"name":"$name","issuer":"$ISSUER","subject":"$subject","audiences":["$AUDIENCE"]}
 JSON
-  az ad app federated-credential create --id "$app_id" --parameters "$tmp" -o none
-  echo "created federated credential $name"
+  have=$(az ad app federated-credential list --id "$app_id" --query "[?name=='$name'].subject" -o tsv)
+  if [ "$have" = "$subject" ]; then
+    echo "reusing federated credential $name"
+  elif [ -n "$have" ]; then
+    # An earlier run registered another subject (for example before the
+    # repository used the immutable form). Correct it in place.
+    # "name" cannot be changed by update, so it is left out here.
+    cat > "$tmp" <<JSON
+{"issuer":"$ISSUER","subject":"$subject","audiences":["$AUDIENCE"]}
+JSON
+    az ad app federated-credential update --id "$app_id" --federated-credential-id "$name" --parameters "$tmp" -o none
+    echo "updated federated credential $name: $have -> $subject"
+  else
+    az ad app federated-credential create --id "$app_id" --parameters "$tmp" -o none
+    echo "created federated credential $name"
+  fi
 }
-ensure_credential github-production "repo:$REPO:environment:production"
-ensure_credential github-master "repo:$REPO:ref:refs/heads/master"
+ensure_credential github-production "$prefix:environment:production"
+ensure_credential github-master "$prefix:ref:refs/heads/master"
 
 # 4. Role, scoped to the resource group.
 have=$(az role assignment list --assignee "$sp_id" --role "$ROLE" --scope "$scope" --query "[0].id" -o tsv)

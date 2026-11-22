@@ -42,7 +42,7 @@ You need: `az` logged in (`az login`) with rights to create app registrations an
    deploy/azure/bootstrap.sh
    ```
 
-   It prints what it will create, asks, then creates the app registration `spindle-github-deploy`, federated credentials for `environment:production` and `refs/heads/master`, and a **Contributor** role on `decionis-rg` only. It can be run again; it reuses what exists and creates no secret. At the end it prints the commands for step 2.
+   It prints what it will create, asks, then creates the app registration `spindle-github-deploy`, federated credentials for `environment:production` and `refs/heads/master` (it reads the repository's OIDC subject prefix with `gh`, because this repository uses GitHub's immutable form `repo:decionis@289489188/spindle@1455018176`, and it corrects a credential registered with another subject), and a **Contributor** role on `decionis-rg` only. It can be run again; it reuses what exists and creates no secret. At the end it prints the commands for step 2.
 
    Contributor is broader than needed. A custom role limited to `Microsoft.Resources/deployments/*`, `Microsoft.Compute/{virtualMachines,disks}/*` including `virtualMachines/runCommand/action`, `Microsoft.Network/{virtualNetworks,networkSecurityGroups,publicIPAddresses,networkInterfaces}/*`, `Microsoft.Network/dnsZones/A/*` and `Microsoft.Resources/subscriptions/resourceGroups/read` should work. It has not been tried here, so the default stays Contributor.
 
