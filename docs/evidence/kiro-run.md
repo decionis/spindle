@@ -230,3 +230,13 @@ Same surface and setup, on branch `codex/kiro-t13`.
 |---|---|---|---|---|
 | 17 | T13 | Share routes and one-use viewer links. One share at a time, active until the hub's `Wait` returns. 25 tests, most failing first against stubs. A route walk reads the route list from source, so a new route cannot skip it. Kiro broke the code on purpose twice to confirm the tests catch it. | Review found that a viewer cookie in demo mode locked the owner's own browser out of the workspace for 10 minutes, and that the code exchange had no rate limit. | `31a2181` (with T13a) |
 | 18 | T13a | Viewer cookie path narrowed to the watch stream. Kiro's first try still reached the owner's `/links` and `/stop` routes, and its own new test caught it. Code exchange limited to 10 per minute per client. | `-race` on web, access and hub; share tests 3 runs in a row; `go vet ./...`. | `31a2181` |
+
+## Record: T14 (22 November 2026)
+
+Same surface and setup, on branch `codex/kiro-t14`.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 19 | T14 | `spindle share`: prints one-use viewer links with a warning, then shares one command live using the same terminal code as `record` (factored, with `record.Config.NoRecording`). Output goes in order through a bounded queue. A full queue or a lost connection stops the share with a reason, with no silent drop and no duplicate. 21 cmd tests failed to build before the code. An end-to-end test under a real PTY has a viewer redeem the printed link and see `share-hello`. | `-race` on `cmd/spindle` and `internal/termshare`, share tests 3 runs, `go vet ./...`, `GOOS=windows go build ./...`, `go mod tidy -diff`. | `2050e5e` |
+
+Not run: the Windows test (built and vetted only). Viewers always see "The owner stopped sharing.", because `/stop` takes no reason.
