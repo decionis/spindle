@@ -19,7 +19,7 @@ Command to run each task: `kiro-cli chat --v3 --no-interactive --trust-tools=fs_
 
 ## P2
 
-- [ ] K1 U05 editing keys. Failing tests:
+- [x] K1 U05 editing keys. Done in session 27; Alt+B/F added in review. Failing tests:
   - Ctrl+W on `"ship the canary"` with the cursor at the end leaves `"ship the "`.
   - Ctrl+U at the end of the second line of `"a\nbc"` leaves `"a\n"`.
   - Ctrl+A and Ctrl+E move the cursor within the current line.
