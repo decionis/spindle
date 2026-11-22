@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/rivo/uniseg"
@@ -52,6 +53,51 @@ func (m *model) moveInput(direction int) {
 	}
 }
 
+// wordEdge returns the nearest word boundary before (direction < 0) or after
+// the cursor. Words are runs of grapheme clusters that do not start with a
+// Unicode space; the scan skips spaces first, then the word.
+func (m *model) wordEdge(direction int) int {
+	type cluster struct {
+		start, end int
+		space      bool
+	}
+	clusters := []cluster{}
+	graphemes := uniseg.NewGraphemes(m.buffer)
+	for graphemes.Next() {
+		start, end := graphemes.Positions()
+		r := []rune(graphemes.Str())[0]
+		clusters = append(clusters, cluster{start, end, unicode.IsSpace(r)})
+	}
+	at := max(0, min(m.inputCursor, len(m.buffer)))
+	edge := at
+	inWord := false
+	if direction < 0 {
+		for i := len(clusters) - 1; i >= 0; i-- {
+			c := clusters[i]
+			if c.end > at {
+				continue
+			}
+			if c.space && inWord {
+				break
+			}
+			inWord = inWord || !c.space
+			edge = c.start
+		}
+		return edge
+	}
+	for _, c := range clusters {
+		if c.start < at {
+			continue
+		}
+		if c.space && inWord {
+			break
+		}
+		inWord = inWord || !c.space
+		edge = c.end
+	}
+	return edge
+}
+
 func (m *model) moveInputLine(direction int) {
 	at := max(0, min(m.inputCursor, len(m.buffer)))
 	start := strings.LastIndex(m.buffer[:at], "\n") + 1
@@ -95,7 +141,7 @@ func (m model) editKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	key := msg.String()
 	if m.frozen {
 		switch key {
-		case "enter", "esc", "ctrl+x", "left", "right", "home", "end", "ctrl+home", "ctrl+end", "up", "down", "pgup", "pgdown":
+		case "enter", "esc", "ctrl+x", "left", "right", "home", "end", "ctrl+a", "ctrl+e", "alt+left", "alt+right", "alt+b", "alt+f", "ctrl+left", "ctrl+right", "ctrl+home", "ctrl+end", "up", "down", "pgup", "pgdown":
 		default:
 			m.notice = "The submitted draft is unchanged. Enter checks its receipt; Esc keeps it."
 			return m, nil
@@ -160,6 +206,26 @@ func (m model) editKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		} else {
 			m.inputCursor = len(m.buffer)
 		}
+	case "ctrl+a":
+		m.inputCursor = strings.LastIndex(m.buffer[:m.inputCursor], "\n") + 1
+	case "ctrl+e":
+		if end := strings.Index(m.buffer[m.inputCursor:], "\n"); end >= 0 {
+			m.inputCursor += end
+		} else {
+			m.inputCursor = len(m.buffer)
+		}
+	case "alt+left", "ctrl+left", "alt+b":
+		m.inputCursor = m.wordEdge(-1)
+	case "alt+right", "ctrl+right", "alt+f":
+		m.inputCursor = m.wordEdge(1)
+	case "ctrl+w", "alt+backspace":
+		start := m.wordEdge(-1)
+		m.buffer = m.buffer[:start] + m.buffer[m.inputCursor:]
+		m.inputCursor = start
+	case "ctrl+u":
+		start := strings.LastIndex(m.buffer[:m.inputCursor], "\n") + 1
+		m.buffer = m.buffer[:start] + m.buffer[m.inputCursor:]
+		m.inputCursor = start
 	case "ctrl+home":
 		m.inputCursor = 0
 	case "ctrl+end":
