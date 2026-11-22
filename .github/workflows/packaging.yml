@@ -87,6 +87,7 @@ jobs:
       - run: sudo sh deploy/judge/setup.sh localhost "$RUNNER_TEMP/pub" && sudo chown "$(id -u)" deploy/judge/.env
       - run: docker compose -f deploy/judge/compose.yml up -d --build
       - run: SMOKE_CACERT="$RUNNER_TEMP/pub/fullchain.pem" sh deploy/judge/smoke.sh
+      - run: SMOKE_CACERT="$RUNNER_TEMP/pub/fullchain.pem" sh deploy/judge/smoke-share.sh
       - if: failure()
         run: docker compose -f deploy/judge/compose.yml logs --tail 80
       - if: always()
