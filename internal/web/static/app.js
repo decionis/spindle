@@ -338,6 +338,13 @@ function renderArchive() {
   archiveSignature = signature;
   const focusedTab = document.activeElement?.dataset.threadId;
   const focusedAction = $("#decision-content").contains(document.activeElement) ? document.activeElement.id : "";
+  // Attachment buttons have no id; remember them by their data keys so a
+  // redraw does not drop keyboard focus to the page.
+  const focusedAttachment = !focusedAction && $("#decision-content").contains(document.activeElement)
+    ? ["data-media-preview", "data-recording-play"].map((name) => [name, document.activeElement.getAttribute(name)]).find(([, value]) => value)
+    : null;
+  const articleAttr = focusedAttachment?.[0] === "data-recording-play" ? "data-recording-article" : "data-media-article";
+  const focusedArticle = focusedAttachment ? document.activeElement.getAttribute(articleAttr) : null;
   const openDetails = [...$("#decision-content").querySelectorAll("details")].map((el) => el.open);
   const previousThread = $("#decision-content").dataset.threadId;
   $("#decision-tabs").innerHTML = filtered.slice(0, archiveVisible).map((t) => `<button type="button" class="decision-tab ${t.root.id === activeID ? "active" : ""}" data-thread-id="${esc(t.root.id)}" aria-pressed="${t.root.id === activeID}">${esc(t.root.subject)}</button>`).join("");
@@ -356,6 +363,11 @@ function renderArchive() {
   if (previousThread === root.id) {
     $("#decision-content").querySelectorAll("details").forEach((el, i) => { el.open = openDetails[i] || false; });
     if (focusedAction) document.getElementById(focusedAction)?.focus({preventScroll: true});
+    else if (focusedAttachment) {
+      const [name, value] = focusedAttachment;
+      const match = [...$("#decision-content").querySelectorAll(`[${name}]`)].find((el) => el.getAttribute(name) === value && (!focusedArticle || el.getAttribute(articleAttr) === focusedArticle));
+      match?.focus({preventScroll: true});
+    }
   }
   updateControls();
 }
