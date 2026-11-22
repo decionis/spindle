@@ -275,3 +275,14 @@ Same surface and setup, on branch `codex/kiro-share-fixes`, from `docs/gap-revie
 | 22 | N8 | Test-only link lifetime flag on the hosted fixture; the "expired" browser test now uses the real gateway instead of an injected reply. Failed first with a 30 minute lifetime. | `go vet ./...`, `go mod tidy -diff`, `go test ./...`, full browser suite 64 of 64. | `8ba313e` |
 
 Kiro reported that the "too many attempts" page message is still tested with an injected reply.
+
+## Record: clear-use fixes C1-C4 (22 November 2026)
+
+Same surface and setup, on branch `codex/kiro-clear-use`, from `docs/product-review.md`.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 23 | C1 | Rewrote the README's ungrammatical first paragraph without new claims. | Read the before and after. | `4f61347` |
+| 23 | C2 | `spindle tui` that has never reached a gateway and has no cache says "No Spindle gateway at URL yet. Start one with `spindle demo` in another terminal. Retrying." The test failed first with the old offline text. | Ran `spindle tui --url http://127.0.0.1:7999` in a PTY: the new text showed. | `4f61347` |
+| 23 | C3 | `spindle tui` and `spindle demo --tui` without a terminal print a plain message and exit 1. The first failing run was a build failure, not a behaviour failure. | Ran both with stdin from `/dev/null`: message shown, exit 1. | `4f61347` |
+| 23 | C4 | `--help` lists `demo --open`, `version`, and also `recover`, which Kiro found missing. A new test reads the dispatcher and failed first on all three. | Fixed the help column alignment in review. `go vet ./...`, `go mod tidy -diff`, `-race` on `cmd/...` and `internal/tui/...`, `scripts/test-terminal.py` PASS. | `4f61347` |
