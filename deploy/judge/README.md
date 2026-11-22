@@ -20,6 +20,8 @@ docker compose up -d --build
 
 `setup.sh` writes `.env` (mode 600) with a random 64-character owner token and NNTP password. It also creates a private CA for the internal IRC and NNTP links, and copies the public certificate. It never overwrites an existing `.env` or CA. `smoke.sh` checks that anonymous requests are refused, then signs in, waits for IRC and NNTP, sends one message and saves one decision. It prints `PASS` at the end.
 
+`smoke-share.sh` checks one live terminal share with two viewers through the same hosted gateway. The owner creates a share and two one-use links. Both viewers watch and see a marker line in a rendered frame. A reused link is refused as already used, and a third link still works. A viewer cannot post output or read `/api/state`. Stopping with the reason "exited" ends both streams with "The command exited." within 2 seconds, and nothing is recorded. It takes an optional env file path (`./smoke-share.sh /path/to/env`) and `SMOKE_CACERT`, and prints `PASS` at the end. The gateway allows 10 link exchanges per minute per address, and one run uses 5.
+
 ## What to give judges
 
 - The URL: `https://judge.example.com/app`.
