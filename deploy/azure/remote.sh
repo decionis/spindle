@@ -48,10 +48,13 @@ set_env() {
 # a line count (never the content).
 quiet() {
   log=$(mktemp)
-  if "$@" > "$log" 2>&1; then rm -f "$log"; return 0; fi
-  rc=$?
-  say "command failed (exit $rc): $1 $2 (output withheld, $(wc -l < "$log") lines, kept in $log)"
-  return "$rc"
+  if "$@" > "$log" 2>&1; then
+    rm -f "$log"
+  else
+    rc=$?
+    say "FAIL: command failed (exit $rc): $1 (output withheld, $(wc -l < "$log") lines, kept in $log)"
+    return "$rc"
+  fi
 }
 
 cmd=${1:-}
@@ -70,16 +73,20 @@ first-setup)
   say "ok   DNS $host -> $mine"
   quiet certbot certonly --standalone -d "$host" -m "$email" --agree-tos --no-eff-email --non-interactive
   say "ok   certificate present for $host"
-  (cd "$J" && sh ./setup.sh "$host" "/etc/letsencrypt/live/$host" | grep -E '^(Wrote|\.env exists|Created|Public)' || true)
+  quiet sh "$J/setup.sh" "$host" "/etc/letsencrypt/live/$host"
   say "FIRST_SETUP_OK"
   ;;
 
 migrate)
   sha=${1:-}; need_sha "$sha"; need_env
+  # Compose resolves every image even for ps/stop/start. First setup has no
+  # saved tag yet. This override does not recreate the old containers or
+  # change .env; start below still restarts the existing gateway image.
+  export SPINDLE_IMAGE_TAG="$sha"
   img=$IMAGE:$sha
   quiet docker pull -q "$img"
   say "ok   pulled image for $sha"
-  was_running=$(dc ps --status running -q spindle 2>/dev/null || true)
+  was_running=$(dc ps --status running -q spindle 2>/dev/null) || die "FAIL: cannot inspect the gateway before migration"
   # The gateway holds a lock on /data. Stop it, so the copy is consistent and
   # migrate can open the database. Bring the old one back on any failure.
   restart_old() { [ -n "$was_running" ] && quiet dc start spindle || true; }
@@ -108,19 +115,21 @@ migrate)
 
 deploy)
   sha=${1:-}; need_sha "$sha"; need_env
-  set_env SPINDLE_IMAGE_TAG "$sha"
+  export SPINDLE_IMAGE_TAG="$sha"
   quiet dc pull -q spindle inn ergo
   say "ok   images pulled for $sha"
   # Ergo and INN are only created when missing. Recreating INN empties its news
   # spool (see deploy/judge/README.md), so a gateway deploy must not do that.
   quiet dc up -d --no-recreate ergo inn
   quiet dc up -d --no-deps spindle
+  set_env SPINDLE_IMAGE_TAG "$sha"
   say "ok   gateway started on $sha"
   docker image prune -f > /dev/null 2>&1 || true
   out=$(mktemp)
-  (cd "$J" && sh ./smoke.sh) > "$out" 2>&1 || true
+  smoke_status=0
+  (cd "$J" && sh ./smoke.sh) > "$out" 2>&1 || smoke_status=$?
   grep -E '^(ok   |PASS$|FAIL: )' "$out" || true
-  if grep -qx PASS "$out"; then rm -f "$out"; say "DEPLOY_OK $sha"; else rm -f "$out"; say "DEPLOY_FAIL $sha"; exit 1; fi
+  if [ "$smoke_status" -eq 0 ] && grep -qx PASS "$out"; then rm -f "$out"; say "DEPLOY_OK $sha"; else rm -f "$out"; say "DEPLOY_FAIL $sha"; exit 1; fi
   ;;
 
 rotate-token)
@@ -165,7 +174,7 @@ rotate-internal-ca)
   stamp=$(date -u +%Y%m%dT%H%M%SZ)
   mv "$J/certs/internal" "$J/certs/internal.old-$stamp"
   [ ! -f "$J/internal-ca.key" ] || mv "$J/internal-ca.key" "$J/internal-ca.key.old-$stamp"
-  (cd "$J" && sh ./setup.sh "$host" "/etc/letsencrypt/live/$host" | grep -E '^Created' || true)
+  quiet sh "$J/setup.sh" "$host" "/etc/letsencrypt/live/$host"
   # INN is recreated, so its news spool starts empty; Spindle keeps its copy.
   quiet dc up -d --force-recreate ergo inn spindle
   say "ROTATE_CA_OK"
