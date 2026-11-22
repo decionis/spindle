@@ -4,8 +4,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	tea "charm.land/bubbletea/v2"
@@ -57,23 +60,40 @@ func (m *model) loadDraftFile() (err error) {
 	if m.draftWriter != nil || m.state.WorkspaceID == "" {
 		return nil
 	}
-	path := m.draftPath
+	path, moveFrom := m.draftPath, ""
 	if path == "" {
 		dir, err := os.UserCacheDir()
 		if err != nil {
 			return err
 		}
-		sum := sha256.Sum256([]byte(m.url + "\x00" + m.state.WorkspaceID))
-		path = filepath.Join(dir, "spindle", "terminal-drafts", hex.EncodeToString(sum[:16])+".json")
+		// One file per gateway and workspace, whichever command opened the
+		// TUI. Older releases keyed the file on the raw URL, and
+		// `spindle demo --tui` kept it in the data folder; move those once.
+		path = draftFileIn(dir, canonicalOrigin(m.url), m.state.WorkspaceID)
+		if !fileExists(path) {
+			for _, old := range []string{draftFileIn(dir, m.url, m.state.WorkspaceID), m.legacyDraftPath} {
+				if old != "" && old != path && fileExists(old) {
+					moveFrom = old
+					break
+				}
+			}
+		}
 	}
-	if info, err := os.Stat(path); err == nil && (!info.Mode().IsRegular() || info.Size() > 1<<20) {
+	source := path
+	if moveFrom != "" {
+		source = moveFrom
+	}
+	if info, err := os.Stat(source); err == nil && (!info.Mode().IsRegular() || info.Size() > 1<<20) {
 		return errors.New("terminal draft file is invalid or too large")
 	}
 	var saved draftFile
-	if err := domain.LoadJSON(path, &saved); err != nil {
+	if err := domain.LoadJSON(source, &saved); err != nil {
 		return err
 	}
-	if saved.Workspace != "" && (saved.Workspace != m.state.WorkspaceID || saved.Origin != m.url) {
+	// The demo data-folder file sits inside this gateway's own data, so only
+	// its workspace must match: a demo on --addr 127.0.0.1:0 changes port.
+	sameGateway := canonicalOrigin(saved.Origin) == canonicalOrigin(m.url) || (source == m.legacyDraftPath && source != "")
+	if saved.Workspace != "" && (saved.Workspace != m.state.WorkspaceID || !sameGateway) {
 		return errors.New("terminal draft file belongs to another workspace or gateway")
 	}
 	m.draftWriter = &draftWriter{path: path}
@@ -93,10 +113,44 @@ func (m *model) loadDraftFile() (err error) {
 		}
 		m.drafts[key] = inputDraft{sourceEvents: d.SourceEvents, attachments: append([]domain.MediaRef(nil), d.Attachments...), mode: d.Mode, buffer: domain.Clean(d.Buffer), title: domain.Clean(d.Title), requestID: d.RequestID, target: d.Target, sources: d.Sources, frozen: d.Frozen, summary: domain.Clean(d.Summary), context: append([]domain.Message(nil), d.Context...)}
 	}
+	if moveFrom != "" {
+		// Keep the old file if the move cannot be written; nothing is lost.
+		if err := m.draftWriter.save(0, m.diskDrafts()); err == nil {
+			_ = os.Remove(moveFrom)
+		}
+	}
 	if len(m.drafts) > 0 {
-		m.notice = "Drafts restored from this device. Open the same composer to continue."
+		m.flash("Drafts restored from this device. Open the same composer to continue.")
 	}
 	return nil
+}
+
+func draftFileIn(cache, origin, workspaceID string) string {
+	sum := sha256.Sum256([]byte(origin + "\x00" + workspaceID))
+	return filepath.Join(cache, "spindle", "terminal-drafts", hex.EncodeToString(sum[:16])+".json")
+}
+
+func fileExists(path string) bool {
+	_, err := os.Lstat(path)
+	return err == nil
+}
+
+// canonicalOrigin names a gateway independently of how its URL was typed:
+// lower-case scheme and host, an explicit port, and one name for loopback
+// (localhost, 127.0.0.1, ::1). Different ports stay different gateways.
+func canonicalOrigin(raw string) string {
+	u, err := url.Parse(strings.TrimRight(strings.TrimSpace(raw), "/"))
+	if err != nil || u.Host == "" {
+		return raw
+	}
+	scheme, host, port := strings.ToLower(u.Scheme), strings.ToLower(u.Hostname()), u.Port()
+	if port == "" {
+		port = map[string]string{"http": "80", "https": "443"}[scheme]
+	}
+	if ip := net.ParseIP(host); host == "localhost" || (ip != nil && ip.IsLoopback()) {
+		host = "loopback"
+	}
+	return scheme + "://" + net.JoinHostPort(host, port)
 }
 func (m model) diskDrafts() draftFile {
 	result := draftFile{Workspace: m.state.WorkspaceID, Origin: m.url, Drafts: map[string]diskDraft{}}

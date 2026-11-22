@@ -61,6 +61,11 @@ func (m *model) navigate(key string) {
 }
 
 func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
+	// A confirmation belongs to the action that produced it; the next key
+	// moves on. Errors stay until they are resolved.
+	if m.isFlash() {
+		m.notice = ""
+	}
 	m.navigate(key)
 	switch key {
 	case "q":
@@ -146,10 +151,18 @@ func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
 	case "?":
 		m.overlay, m.overlayOffset = "help", 0
 	case "esc":
+		hadSelection, hadFilter := len(m.selected) > 0, m.filter != ""
 		m.selected, m.selectedContext = map[string]bool{}, nil
 		m.filter = ""
 		m.detailOffset, m.liveOffset = 0, 0
-		m.notice = "Selection and search cleared. Kept drafts are unchanged."
+		switch {
+		case hadSelection && hadFilter:
+			m.flash("Selection and search cleared.")
+		case hadSelection:
+			m.flash("Selection cleared.")
+		case hadFilter:
+			m.flash("Search cleared.")
+		}
 	}
 	return m, nil
 }
