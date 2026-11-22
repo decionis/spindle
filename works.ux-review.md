@@ -22,7 +22,7 @@ On point 2: TUI behaviour can be tested at model level in `internal/tui/*_test.g
 | UX02 | Store drafts in one place for every way of starting the UI | P1 | M | done |
 | UX03 | Don't count your own posts as unread | P1 | S | done |
 | UX04 | Live search with match count | P2 | M | todo |
-| UX05 | Add the standard terminal editing keys | P2 | S | todo |
+| UX05 | Add the standard terminal editing keys | P2 | S | done |
 | UX06 | Clear stale and contradictory status messages | P1 | S | done |
 | UX07 | Show that a kept draft exists | P2 | S | todo |
 | UX08 | Opening the chat box jumps to the latest message | P2 | S | todo |
@@ -85,15 +85,17 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 
 ## UX05 — Add the standard terminal editing keys
 
-**Status:** todo · **Priority:** P2 · **Files:** `internal/tui/editor.go`, `internal/tui/view.go` (help), `README.md`
+**Status:** done · **Priority:** P2 · **Files:** `internal/tui/editor.go`, `internal/tui/view.go` (help), `README.md`
 
-- [ ] Ctrl+W and Alt+Backspace delete the previous word, respecting grapheme boundaries.
-- [ ] Ctrl+U deletes to the start of the line; Ctrl+K stays as remove-last-attachment. If Ctrl+K stays, document that it does not delete to the end of the line, as it does in most shells.
-- [ ] Ctrl+A / Ctrl+E move to the start / end of the line.
-- [ ] Alt+Left / Alt+Right (or Ctrl+Left / Ctrl+Right) move one word.
-- [ ] None of these keys change a frozen draft (UX01 rules apply).
-- [ ] The help screen and the README key table list the new keys.
-- [ ] Tests for each key, including on multi-byte text (emoji and combining characters).
+- [x] Ctrl+W and Alt+Backspace delete the previous word, respecting grapheme boundaries.
+- [x] Ctrl+U deletes to the start of the line; Ctrl+K stays as remove-last-attachment. If Ctrl+K stays, document that it does not delete to the end of the line, as it does in most shells.
+- [x] Ctrl+A / Ctrl+E move to the start / end of the line.
+- [x] Alt+Left / Alt+Right (or Ctrl+Left / Ctrl+Right) move one word.
+- [x] None of these keys change a frozen draft (UX01 rules apply).
+- [x] The help screen and the README key table list the new keys.
+- [x] Tests for each key, including on multi-byte text (emoji and combining characters).
+
+**Result:** Done by Kiro as K1 (session 27 in `docs/evidence/kiro-run.md`), reviewed by Claude Code. `wordEdge` in `editor.go` finds word edges on grapheme clusters. Ctrl+W and Alt+Backspace delete the previous word, Ctrl+U deletes to the start of the line, Ctrl+A and Ctrl+E move within the line, and Alt+Left/Right, Ctrl+Left/Right and Alt+B/F move one word. A frozen draft allows only the movement keys. Ctrl+K stays "remove last attachment", and help says so. Added in review: Alt+B/F. A PTY run with real key bytes behaved as specified. Note: Ctrl+W and word movement cross line breaks, as in readline.
 
 ## UX06 — Clear stale and contradictory status messages
 
@@ -180,4 +182,5 @@ Once all P1 and P2 items are done, run these and tick each one:
 | --- | --- | --- | --- |
 | 2026-11-22 | all | Tracker created from brief.ux-review.md | — |
 | 2026-11-22 | all | Kiro spec `.kiro/specs/terminal-ux` added; P2/P3 queued as K1–K8 after P1 | Claude Code |
+| 2026-11-22 | UX05 | K1 by Kiro (session 27), reviewed; Alt+B/F added in review. Branch `kiro/ux-k1-editing-keys` | Kiro, Claude Code |
 | 2026-11-22 | UX01 UX02 UX03 UX06 | Done on `ux-review`. `go vet ./...`, `go test ./...`, `-race` on `internal/tui` and `cmd/spindle`, and `scripts/test-terminal.py` all pass; PTY checks are recorded under each result | Claude Code |
