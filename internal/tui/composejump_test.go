@@ -99,7 +99,10 @@ func TestComposeJumpKeepsSelectionCueOnScreen(t *testing.T) {
 		m = press(m, "c")
 		lastMessageShown(t, m, label)
 		v := viewText(m)
-		if !strings.Contains(v, "[x] dev  11:15") {
+		// The TUI shows local time; build the cue from the message itself so
+		// the test passes in every timezone (CI runs in UTC).
+		want := "[x] dev  " + m.state.Messages[len(m.state.Messages)-1].Time.Local().Format("15:04")
+		if !strings.Contains(v, want) {
 			t.Errorf("%s: [x] cue for selected message 15 not shown:\n%s", label, v)
 		}
 	}
