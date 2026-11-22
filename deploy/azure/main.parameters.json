@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "parameters": {
     "namePrefix": { "value": "spindle" },
-    "vmSize": { "value": "Standard_B2s" },
+    "vmSize": { "value": "Standard_B2als_v2" },
     "dataDiskSizeGB": { "value": 32 },
     "repoUrl": { "value": "https://github.com/decionis/spindle" },
     "dnsZoneName": { "value": "" },

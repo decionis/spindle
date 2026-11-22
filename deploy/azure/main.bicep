@@ -12,7 +12,7 @@ param location string = resourceGroup().location
 param namePrefix string = 'spindle'
 
 @description('VM size. A small burstable size is enough for one gateway.')
-param vmSize string = 'Standard_B2s'
+param vmSize string = 'Standard_B2als_v2'
 
 @description('Size of the separate data disk that holds /data (SQLite and backups).')
 @minValue(16)
