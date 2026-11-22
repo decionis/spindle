@@ -24,7 +24,7 @@ On point 2: TUI behaviour can be tested at model level in `internal/tui/*_test.g
 | UX04 | Live search with match count | P2 | M | done |
 | UX05 | Add the standard terminal editing keys | P2 | S | done |
 | UX06 | Clear stale and contradictory status messages | P1 | S | done |
-| UX07 | Show that a kept draft exists | P2 | S | todo |
+| UX07 | Show that a kept draft exists | P2 | S | done |
 | UX08 | Opening the chat box jumps to the latest message | P2 | S | todo |
 | UX09 | Make key names and the help screen match | P3 | S | todo |
 | UX10 | Tidy the Sources view and use one timezone | P3 | S | todo |
@@ -113,12 +113,14 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 
 ## UX07 — Show that a kept draft exists
 
-**Status:** todo · **Priority:** P2 · **Files:** `internal/tui/view.go`, `internal/tui/editor.go`
+**Status:** done · **Priority:** P2 · **Files:** `internal/tui/view.go`, `internal/tui/editor.go`
 
-- [ ] The "Draft kept" message names the key, e.g. "Draft kept. Press c to continue it." (r for a decision; a on the same thread for a reply).
-- [ ] With the editor closed, the footer or the left sidebar shows each kept draft, e.g. `✎ chat · decision`. ASCII mode shows `* drafts: chat, decision`.
-- [ ] A reply draft shows a marker on its decision in the decisions pane.
-- [ ] Test: after Esc from the chat box, the view shows the draft marker; after Ctrl+X it's gone.
+- [x] The "Draft kept" message names the key, e.g. "Draft kept. Press c to continue it." (r for a decision; a on the same thread for a reply).
+- [x] With the editor closed, the footer or the left sidebar shows each kept draft, e.g. `✎ chat · decision`. ASCII mode shows `* drafts: chat, decision`.
+- [x] A reply draft shows a marker on its decision in the decisions pane.
+- [x] Test: after Esc from the chat box, the view shows the draft marker; after Ctrl+X it's gone.
+
+**Result:** Done by Kiro as K3 (session 29 in `docs/evidence/kiro-run.md`), reviewed by Claude Code with no defects found. Esc names the key that reopens the draft (c, r, a on this decision, p). While the editor is closed, kept drafts are listed in a DRAFTS section of the rail (wide layout) or on the header switcher line (80×24); unconfirmed drafts are marked. A decision with a kept reply shows "✎ Reply draft kept · a continues". The restore notice names the drafts. ASCII mode shows `*`. Known limits: the 14-cell rail shows about 5 characters of a reply's decision title, and a restored reply is named just "reply" in the restore notice.
 
 ## UX08 — Opening the chat box jumps to the latest message
 
@@ -184,6 +186,7 @@ Once all P1 and P2 items are done, run these and tick each one:
 | --- | --- | --- | --- |
 | 2026-11-22 | all | Tracker created from brief.ux-review.md | — |
 | 2026-11-22 | all | Kiro spec `.kiro/specs/terminal-ux` added; P2/P3 queued as K1–K8 after P1 | Claude Code |
+| 2026-11-22 | UX07 | K3 by Kiro (session 29), reviewed with no defects found. Branch `kiro/ux-k3-draft-marker` | Kiro, Claude Code |
 | 2026-11-22 | UX04 | K2 by Kiro (session 28), reviewed; colour-mode escape residue fixed in review. Branch `kiro/ux-k2-live-search` | Kiro, Claude Code |
 | 2026-11-22 | UX05 | K1 by Kiro (session 27), reviewed; Alt+B/F added in review. Branch `kiro/ux-k1-editing-keys` | Kiro, Claude Code |
 | 2026-11-22 | UX01 UX02 UX03 UX06 | Done on `ux-review`. `go vet ./...`, `go test ./...`, `-race` on `internal/tui` and `cmd/spindle`, and `scripts/test-terminal.py` all pass; PTY checks are recorded under each result | Claude Code |
