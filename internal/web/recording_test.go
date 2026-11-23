@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/png"
 	"io"
@@ -20,6 +21,7 @@ import (
 	"spindle.local/spindle/internal/lab"
 	"spindle.local/spindle/internal/termshare/cast"
 	"spindle.local/spindle/internal/web"
+	"spindle.local/spindle/internal/wire"
 	"spindle.local/spindle/internal/workspace"
 )
 
@@ -34,6 +36,14 @@ type recEnv struct {
 
 func openRecWorkspace(t *testing.T) (*workspace.Workspace, string) {
 	t.Helper()
+	w, dir, _ := openRecWorkspaceNews(t)
+	return w, dir
+}
+
+// openRecWorkspaceNews also returns the news fixture, so a test can stop and
+// restart it.
+func openRecWorkspaceNews(t *testing.T) (*workspace.Workspace, string, *lab.News) {
+	t.Helper()
 	dir := t.TempDir()
 	irc, err := lab.StartIRC()
 	if err != nil {
@@ -45,14 +55,17 @@ func openRecWorkspace(t *testing.T) (*workspace.Workspace, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(news.Close)
-	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
-	defer cancel()
+	// Open ties the background reconnect, refresh and retry loop to ctx, so ctx
+	// must live as long as the test. Cancel it after w.Close (cleanups run
+	// last-in, first-out).
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
 	w, err := workspace.Open(ctx, workspace.Config{WorkspaceID: "rec-web", IRC: irc.Endpoint(), NNTP: news.Endpoint(), Nick: "recweb", Cache: filepath.Join(dir, "ws.json"), Store: filepath.Join(dir, "outbox.db"), Lab: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(w.Close)
-	return w, dir
+	return w, dir, news
 }
 
 func openRecEnv(t *testing.T, deadline time.Duration) recEnv {
@@ -531,5 +544,55 @@ func TestRecordingRoutesInHostedMode(t *testing.T) {
 	}
 	if resp, _ := do("GET", "/api/recordings/frames?from=0&to=500&asset="+ref.AssetID, nil, device, dh); resp.StatusCode != 403 {
 		t.Fatalf("device frames: %d", resp.StatusCode)
+	}
+}
+
+func TestRecordingWorkspaceQueuedDecisionIsPostedOnceByBackgroundLoop(t *testing.T) {
+	w, dir, news := openRecWorkspaceNews(t)
+	newsPath := filepath.Join(dir, "news.json")
+	addr := strings.TrimPrefix(news.Endpoint(), "nntp://")
+	m, err := w.Send(t.Context(), "source for the loop test", domain.NewID())
+	if err != nil {
+		t.Fatal(err)
+	}
+	news.Close()
+	deadline := time.Now().Add(10 * time.Second)
+	for w.Snapshot().NNTPOnline {
+		if time.Now().After(deadline) {
+			t.Fatal("NNTP still online after the news fixture stopped")
+		}
+		_ = w.Refresh(context.Background())
+		time.Sleep(25 * time.Millisecond)
+	}
+	art, err := w.Resurrect(t.Context(), domain.NewID(), []string{m.ID}, "Queued decision", "Saved while the archive was down.")
+	var queued *workspace.QueuedError
+	if !errors.As(err, &queued) {
+		t.Fatalf("want QueuedError while NNTP is down, got %v", err)
+	}
+	news2, err := lab.StartNewsAt(newsPath, addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(news2.Close)
+	count := func() int {
+		list, err := (wire.NNTP{Endpoint: news2.Endpoint()}).Articles(context.Background())
+		if err != nil {
+			return -1
+		}
+		n := 0
+		for _, a := range list {
+			if a.ID == art.ID {
+				n++
+			}
+		}
+		return n
+	}
+	for deadline := time.Now().Add(10 * time.Second); count() != 1 || len(w.Snapshot().Pending) != 0; time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("background loop did not post the queued decision: copies=%d pending=%d", count(), len(w.Snapshot().Pending))
+		}
+	}
+	if n := count(); n != 1 {
+		t.Fatalf("want exactly one article, got %d", n)
 	}
 }
