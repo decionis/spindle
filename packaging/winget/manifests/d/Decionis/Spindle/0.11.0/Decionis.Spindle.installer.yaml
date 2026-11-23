@@ -1,0 +1,17 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
+
+PackageIdentifier: Decionis.Spindle
+PackageVersion: 0.11.0
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+- RelativeFilePath: spindle.exe
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/decionis/spindle/releases/download/v0.11.0/spindle_0.11.0_windows_amd64.zip
+  InstallerSha256: 890FCADADE7DEC5728211F6BCB144ABE052D8BE5561CB1F5CDB7D34FB9E09661
+- Architecture: arm64
+  InstallerUrl: https://github.com/decionis/spindle/releases/download/v0.11.0/spindle_0.11.0_windows_arm64.zip
+  InstallerSha256: 6C9258501DDF5536F878F01D778E91B593970DC5CE19A574461D82BAA25F8CC9
+ManifestType: installer
+ManifestVersion: 1.12.0

@@ -66,6 +66,21 @@ func TestUnsupportedMessageMatchesDesign(t *testing.T) {
 	}
 }
 
+func TestOldWindowsBuildIsRefusedWithAPlainMessage(t *testing.T) {
+	if err := checkWindowsBuild(MinWindowsBuild); err != nil {
+		t.Fatalf("build %d refused: %v", MinWindowsBuild, err)
+	}
+	err := checkWindowsBuild(17134)
+	var u ErrUnsupported
+	if !errors.As(err, &u) || u.Build != 17134 {
+		t.Fatalf("err = %v", err)
+	}
+	want := "Recording on Windows needs Windows 10 version 1809 (build 17763) or later. This is build 17134. Playback works."
+	if err.Error() != want {
+		t.Errorf("message %q, want %q", err.Error(), want)
+	}
+}
+
 func TestUTF8SplitterJoinsSplitRunes(t *testing.T) {
 	euro := []byte("€") // 3 bytes
 	var s utf8Splitter
