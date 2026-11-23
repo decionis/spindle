@@ -566,13 +566,42 @@ func TestNormalStreamIsNotStopped(t *testing.T) {
 	clk := newFakeClock()
 	s := hub.New(hub.Config{Cols: 80, Rows: 24, Clock: clk})
 	t.Cleanup(func() { s.Stop("test over"); s.Wait() })
+	v, err := s.Join()
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := "line " + strings.Repeat("z", 199%50)
 	for i := range 200 {
 		if err := s.Write([]byte("line " + strings.Repeat("z", i%50) + "\r\n")); err != nil {
 			t.Fatal(err)
 		}
 	}
+	// Let the renderer catch up before fake time moves. Advance(0) delivers
+	// frame ticks without changing the clock, so no fake time passes while
+	// output is pending, however slow the machine is. The wait ends on the
+	// condition (a frame that shows the last line) or on a real deadline.
+	deadline := time.After(10 * time.Second)
+	for rendered := false; !rendered; {
+		clk.Advance(0)
+		for drained := false; !drained && !rendered; {
+			select {
+			case m := <-v.Messages():
+				rendered = m.Kind == hub.KindFrame && strings.HasSuffix(m.Frame.Text(), last+"\n")
+			case <-s.Done():
+				t.Fatalf("normal stream stopped while rendering: %q", s.Reason())
+			case <-deadline:
+				t.Fatal("renderer did not show the last line in time")
+			default:
+				drained = true
+			}
+		}
+		if !rendered {
+			time.Sleep(time.Millisecond)
+		}
+	}
+	// Nothing is pending now, so fake time far beyond RenderDeadline must not
+	// stop the share.
 	for range 10 {
-		time.Sleep(20 * time.Millisecond)
 		clk.Advance(500 * time.Millisecond)
 	}
 	select {
