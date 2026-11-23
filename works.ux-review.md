@@ -167,7 +167,7 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 - [x] ASCII mode doesn't produce `SYSTEMS LAB | demo  |`. Use `-` for the in-label dot, or change the header separator.
 - [x] `e` with no decision explains why, like `a`, `h` and `D` do.
 - [x] The overlay footer leaves out "PgUp/PgDn scroll" when everything fits on screen.
-- [x] Update the design tests in `internal/tui/design_test.go` and re-capture `assets/screenshots/` if the layout changes. *Design tests needed no change. New captures are in `work/terminal-demo/`; replacing the dated images in `assets/screenshots/` (PR #13 and revision 1 provenance, Devpost) is the owner's decision.*
+- [x] Update the design tests in `internal/tui/design_test.go` and re-capture `assets/screenshots/` if the layout changes. *Design tests needed no change. At the owner's request, the README top image, the landing page image and the terminal images in `assets/screenshots/` were replaced on 23 November 2026 with captures from `9c88968`. The browser-only `revision1-mobile-thread.png` and the demo recording were not replaced.*
 
 **Result:** Done by Kiro as K7 (session 36 in `docs/evidence/kiro-run.md`), reviewed by Claude Code. The header shows the terminal size only with `SPINDLE_DEBUG`. The thread hint sits on the Decisions pane's bottom content row. Live-room checkboxes appear only while something is selected. ASCII mode uses `-` for in-label dots (`SYSTEMS LAB - demo`). `e` with no decision explains itself. Text-overlay footers drop "PgUp/PgDn scroll" when the content fits. Fixed in review: a doubled "PgUp/PgDn scroll" on the media and attach-input footers.
 

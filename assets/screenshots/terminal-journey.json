@@ -4,9 +4,15 @@
     "80x24 ASCII + NO_COLOR",
     "resize to 120x36",
     "120x36 color",
-    "80x24 color compose"
+    "80x24 color compose",
+    "recording: 80x24 ASCII + NO_COLOR",
+    "recording: 120x36 color"
   ],
-  "root_id": "<01a77799cbde8ae6ef409c2f8dd9540b05e6bccb@spindle.local>",
+  "recording": {
+    "recording_asset": "0f403ec2886d178b33c1295d8663452f",
+    "decision": "<1d0111ded3a507e804738c91407c9051f0fdef4e@spindle.local>"
+  },
+  "root_id": "<861ad4456fbaa191ab529ad939dc4f43f609da17@spindle.local>",
   "sources": 3,
   "replies": 2,
   "checks": [
@@ -18,6 +24,11 @@
     "decision title/body navigation",
     "pending draft visibility",
     "saved source markers",
+    "network-scoped source IDs",
+    "image upload and private persistence",
+    "ASCII image preview and resize cancellation",
+    "TrueColor image preview",
+    "verified private original download",
     "reply",
     "handoff review/cancel/confirm",
     "phone simulator",
@@ -25,6 +36,11 @@
     "private Markdown export",
     "search",
     "gateway disconnect/restart",
+    "spindle record in a PTY",
+    "recording list, private play, explicit confirm, save",
+    "recording card at 80x24 ASCII/NO_COLOR and 120x36 color",
+    "thread recording player",
+    "attached recording no longer offered",
     "Ctrl+C cleanup"
   ]
 }
