@@ -493,3 +493,7 @@ Kiro version 3.5.0, same surface and setup. These are repair tasks under `.kiro/
 | 47 | Flaky `TestNormalStreamIsNotStopped` | Seen failing on PR #72 CI. Cause: the test advanced the fake clock 5 s while the renderer could still be behind under `-race` load. It now waits for the frame showing the last line before advancing. It failed several times with `-count=200` under load before the fix, and passed 200 of 200 under load after. No hub change. It also saw `TestFrameRateAtMost20PerSecond` fail once (a follow-up task). | Re-ran 50 times with `-race`. | `af2a0da` (PR #78) |
 
 5.9 follow-up: after repair 1, the `windows` job on PR #75 passed (run 45273746898). All eight packages were `ok`, and the Windows tests have no skip path. Task 5.9 is ticked. The repair needed only one of the two allowed attempts.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 48 | Flaky `TestFrameRateAtMost20PerSecond` | The old test ran 1 s of real time and required at least 5 frames, so it depended on scheduling. It now drives the fake clock one frame interval per step and checks exactly one frame per interval and at most 21 in 1 s. The new test passed 300 of 300 under load. The old test also passed 300 runs under load, so the failure was not reproduced; the cause comes from reading the code. The upper bound is unchanged and the hub was not changed. | Re-ran 30 times with `-race`. | `b54b408` (PR #79) |
