@@ -76,7 +76,7 @@ These are one-time steps for the repository owner. Each is a separate, explicit 
 2. Create one fine-grained token with `contents: write` on `decionis/packages` only, and save it as the Actions secret `PACKAGES_TOKEN`. Without it the release still succeeds, but the cask and the Scoop manifest are not pushed.
 3. Release from CI: **Actions → Release → Run workflow** on `master`, and enter a version such as `v0.2.0`. Or run `gh workflow run release.yml --ref master -f version=v0.2.0`. The workflow refuses a malformed version, an existing tag, or a `master` commit whose Tests run did not pass. Then it creates an annotated tag and publishes the GitHub release, the Homebrew cask and the Scoop manifest together. It does not make a draft, because GoReleaser pushes the cask and manifest even for a draft, and they would point at files nobody can download yet. For a trial, use a tag like `v0.3.0-rc.1`, which is marked as a prerelease. Pushing a `v*` tag by hand still works and runs only the build.
 
-winget is not set up. It needs a manifest pull request to `microsoft/winget-pkgs` for each release. Scoop and the PowerShell script cover Windows until then.
+**winget (not yet published).** A manifest for v0.11.0 (`Decionis.Spindle`, x64 and arm64 zips) is prepared in `packaging/winget/manifests/d/Decionis/Spindle/0.11.0/`. It is not submitted to `microsoft/winget-pkgs` and `winget install Decionis.Spindle` does not work yet. To submit it, the owner runs `wingetcreate submit packaging/winget/manifests/d/Decionis/Spindle/0.11.0` (it opens the pull request from the owner's GitHub account). Each later release needs a new manifest folder with its own URLs and SHA-256 values from `checksums.txt`. Scoop and the PowerShell script cover Windows until then.
 
 ## Status
 
