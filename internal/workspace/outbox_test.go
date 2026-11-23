@@ -12,11 +12,13 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"spindle.local/spindle/internal/domain"
 	"spindle.local/spindle/internal/lab"
+	"spindle.local/spindle/internal/wire"
 	"spindle.local/spindle/internal/workspace"
 )
 
@@ -27,8 +29,10 @@ func ctx8s(t *testing.T) (context.Context, context.CancelFunc) {
 
 func openWorkspace(t *testing.T, dir string, irc, nntp string) *workspace.Workspace {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	// Open ties the background reconnect, refresh and retry loop to ctx, so ctx
+	// must live as long as the test.
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel) // runs after w.Close (cleanups run last-in, first-out)
 	w, err := workspace.Open(ctx, workspace.Config{
 		WorkspaceID: "test-ws",
 		IRC:         irc,
@@ -245,5 +249,90 @@ func TestResurrect_NNTPDownStaysUnsaved(t *testing.T) {
 		if th.Root.Subject == "Should fail" {
 			t.Error("failed article must not appear in workspace snapshot as saved")
 		}
+	}
+}
+
+// The background loop, not a caller, must post a decision that was queued
+// while NNTP was down. This needs the context given to Open to stay alive.
+func TestQueuedDecisionIsPostedOnceByBackgroundLoop(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	newsPath := filepath.Join(dir, "news.json")
+	irc, err := lab.StartIRC()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(irc.Close)
+	news, err := lab.StartNews(newsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	newsClosed := false
+	t.Cleanup(func() {
+		if !newsClosed {
+			news.Close()
+		}
+	})
+	newsAddr := strings.TrimPrefix(news.Endpoint(), "nntp://")
+
+	w := openWorkspace(t, dir, irc.Endpoint(), news.Endpoint())
+	msg := sendMsg(t, w, "Source for the queued decision.")
+
+	news.Close()
+	newsClosed = true
+
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	art, err := w.Resurrect(ctx, domain.NewID(), []string{msg.ID}, "Queued while down", "Posted by the loop.")
+	cancel()
+	var queued *workspace.QueuedError
+	if !errors.As(err, &queued) {
+		t.Fatalf("Resurrect while NNTP is down: want QueuedError, got %v", err)
+	}
+	if n := len(w.Snapshot().Pending); n != 1 {
+		t.Fatalf("want one pending operation, got %d", n)
+	}
+
+	news2, err := lab.StartNewsAt(newsPath, newsAddr)
+	if err != nil {
+		t.Fatal("restart news on the same address:", err)
+	}
+	t.Cleanup(news2.Close)
+
+	// No Refresh call here: only the background loop can post it.
+	reader := wire.NNTP{Endpoint: news2.Endpoint()}
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		rctx, rcancel := context.WithTimeout(context.Background(), 2*time.Second)
+		list, lerr := reader.Articles(rctx)
+		rcancel()
+		n := 0
+		for _, a := range list {
+			if a.ID == art.ID {
+				n++
+			}
+		}
+		if lerr == nil && n == 1 && len(w.Snapshot().Pending) == 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("background loop did not post the queued decision within 10 s: articles=%d err=%v pending=%d", n, lerr, len(w.Snapshot().Pending))
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	// Re-read once more to confirm the count is still one.
+	rctx, rcancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer rcancel()
+	list, err := reader.Articles(rctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, a := range list {
+		if a.ID == art.ID {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("want exactly one article %s, got %d", art.ID, n)
 	}
 }
