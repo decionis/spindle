@@ -1,27 +1,27 @@
 # Working terminal captures
 
-These images come from the actual compiled Spindle binary in the isolated PTY journey, using fictional IRC/NNTP data. They were captured on macOS arm64 on 12 November 2026 from the terminal implementation in [PR #13](https://github.com/decionis/spindle/pull/13).
+These images come from the actual compiled Spindle binary in the isolated PTY journey (`scripts/test-terminal.py`), using fictional IRC/NNTP data. The terminal images were **replaced on 23 November 2026**. They were captured on macOS arm64 from commit `9c88968` ([PR #62](https://github.com/decionis/spindle/pull/62)), which includes all of the terminal UX fixes in [works.ux-review.md](../../works.ux-review.md). The 12 November captures from [PR #13](https://github.com/decionis/spindle/pull/13) and revision 1 are still in git history, for example at commit `f8c81c7`.
 
 | Asset | Caption |
 | --- | --- |
-| [terminal-120x36.png](terminal-120x36.png) | Three selected IRC sources beside a saved decision and two replies in the 120×36 workspace. |
-| [terminal-compose-80x24.png](terminal-compose-80x24.png) | Selected source context remains visible above the decision editor at 80×24. |
-| [terminal-journey.json](terminal-journey.json) | Passing journey report: three sources, one decision and two replies, with editing, export, handoff and restart checks. |
+| [terminal-120x36.png](terminal-120x36.png) | Three selected IRC sources beside a saved decision with an image and two replies in the 120×36 workspace. |
+| [terminal-compose-80x24.png](terminal-compose-80x24.png) | Selected source context stays visible above the decision editor at 80×24, in the ASCII and NO_COLOR fallback. |
+| [terminal-journey.json](terminal-journey.json) | Passing journey report: three sources, one decision and two replies, with checks for editing, export, handoff, restart, images and recordings. |
 
-The harness interprets terminal escape sequences through pyte and renders the resulting cells with Pillow. These are terminal-output captures, not native Terminal.app screenshots. The images contain no real account identifiers, bot tokens or personal chat transcripts. The phone reply shown is explicitly from the local simulator.
+The harness interprets terminal escape sequences through pyte and renders the resulting cells with Pillow. These are terminal-output captures, not native Terminal.app screenshots. The images contain no real account identifiers, bot tokens or personal chat transcripts. The phone reply shown comes from the local simulator.
 
-Reproduce with the commands in [terminal verification](../../docs/terminal-verification.md). Intermediate text and ANSI captures remain under ignored `work/terminal-demo/`. The [submission cover](../submission/README.md) is separate concept artwork.
+Reproduce with the commands in [terminal verification](../../docs/terminal-verification.md). The intermediate text and ANSI captures stay in the ignored `work/terminal-demo/` folder. The [submission cover](../submission/README.md) is separate concept artwork.
 
 ## Revision 1 captures
 
-Captured on 12 November 2026 while verifying the [revision 1 implementation](../../docs/revision-one.md). The terminal images use the same compiled-binary PTY harness; the mobile image is a screenshot from the automated browser journey at 390 px. The image attachment is a generated color-grid test fixture, and all conversations are fictional. These captures do not establish a physical-phone or developer-study result.
+The revision 1 file names are kept so existing links still work. Their contents were replaced on 23 November 2026 with captures from the same harness and commit as above. The 120×36 workspace now shows the decision's image and threaded replies, so `revision1-terminal-120x36.png` is the same capture as `terminal-120x36.png`. The image attachment is a generated colour-grid test fixture, and all conversations are fictional. These captures do not establish a physical-phone or developer-study result.
 
 | Asset | Caption |
 | --- | --- |
-| [revision1-terminal-120x36.png](revision1-terminal-120x36.png) | Live IRC context beside a saved decision with an image and two threaded replies. This capture also appears on the landing page. |
+| [revision1-terminal-120x36.png](revision1-terminal-120x36.png) | Live IRC context beside a saved decision with an image and two threaded replies. The same image is on the landing page (`internal/web/static/terminal-120x36.png`). |
 | [revision1-media-80x24.png](revision1-media-80x24.png) | Explicit ASCII image preview at 80×24 with NO_COLOR, caption, scope and keyboard controls. |
 | [revision1-media-120x36.png](revision1-media-120x36.png) | TrueColor half-block preview at 120×36 when the terminal advertises support. |
-| [revision1-mobile-thread.png](revision1-mobile-thread.png) | Dedicated selected-thread view at 390 px, with a retained reply draft and a return-to-decisions control. |
-| [revision1-terminal-journey.json](revision1-terminal-journey.json) | Passing PTY report, including image upload, both preview modes, resize cancellation and a verified private original download. |
+| [revision1-mobile-thread.png](revision1-mobile-thread.png) | Dedicated selected-thread view at 390 px, with a retained reply draft and a return-to-decisions control. **Not replaced:** this is a browser screenshot from the automated browser journey, captured on 12 November 2026, and the terminal changes do not affect it. |
+| [revision1-terminal-journey.json](revision1-terminal-journey.json) | Passing PTY report from the 23 November run, the same report as `terminal-journey.json`. |
 
-The earlier PR #13 captures and screen recording retain their original provenance. The revision captures have not been uploaded to Devpost.
+The screen recording in [assets/demo](../demo/README.md) was not re-recorded. It still shows the 12 November terminal.
