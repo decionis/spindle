@@ -16,7 +16,7 @@ Every Kiro task ends in its own pull request from a `kiro/<task>` branch to `mas
 
 ## Keep PRs apart
 
-- Branch every task from the current `origin/master`, not from another open task branch.
+- Before starting any new task, sync `master` first: `git fetch origin` and `git -C <main checkout> pull --ff-only origin master`. Then branch the task from that fresh `origin/master`, never from another open task branch or a stale fetch.
 - A task PR changes only the files its task names. It does **not** edit `.kiro/specs/spindle/tasks.md`, `docs/evidence/kiro-run.md` or `docs/implementation-status.md`.
 - Ticks, session records and status entries go into one bookkeeping PR, `kiro/bookkeeping`, which the opener keeps up to date. This keeps task PRs from conflicting with each other.
 
