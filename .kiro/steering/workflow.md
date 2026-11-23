@@ -27,12 +27,13 @@ End with a short report:
 - Never push to `master`. Branches are named `kiro/<task>`.
 - Never run commands that create, change or delete cloud resources, packages, releases or repository settings unless the task says so.
 - Never print or store a secret. Never read credential files.
-- Never edit `docs/evidence/kiro-run.md`; the reviewer records each session there.
+- Never edit `docs/evidence/kiro-run.md`, `.kiro/specs/spindle/tasks.md` or `docs/implementation-status.md` in a task; the reviewer records them in the bookkeeping PR. Put measured numbers in your report instead.
 - Never mark a task `[x]` without the proof named in `tasks.md`.
 - Never claim a result you did not observe in this session.
 
 ## Commit and record (for the reviewer)
 
 - Commit message starts with `Kiro:` and names the task ID.
-- Add one row per session to `docs/evidence/kiro-run.md`: session number, task, what Kiro found or did, the independent check, the commit.
-- Tick the task in `tasks.md` and update `docs/implementation-status.md` when a phase exit changes.
+- Each task gets its own PR from `kiro/<task>`, branched from `origin/master`. Do not wait for one PR to merge before sending the next task.
+- Ticks in `tasks.md`, rows in `docs/evidence/kiro-run.md` and entries in `docs/implementation-status.md` go into the `kiro/bookkeeping` PR, not the task PR (see `pr-monitoring.md`).
+- Check every open Kiro PR for merge conflicts and CI failures as `pr-monitoring.md` says.
