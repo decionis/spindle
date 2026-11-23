@@ -482,3 +482,12 @@ Kiro version 3.5.0, same surface and setup, on branch `kiro/5.10-phone-recording
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
 | 46 | 5.10 | Added a device-scoped frames route, `GET /api/handoff/recordings/frames`. It requires a session bound to the ticket (otherwise 403) and a recording attached to that handoff's thread (otherwise 404), and it shares the owner route's frames code and limits. Also added `phone-recording.js`, which draws through `frame.js`. Failing first: the Go test got 403, and the browser spec could not find `.rec-status`. The full Playwright suite passed 66 of 66, with axe and the injection text checked. There is no Go case for an expired handoff, which takes the same check as a revoked one. | Read the guard change in `access.go` (GET only, one path) and the ticket check in the route. Searched the diff for `innerHTML`-style calls and found none. | `5bc5d98` (PR #77) |
+
+## Record: PR monitoring repairs (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup. These are repair tasks under `.kiro/steering/pr-monitoring.md`. Kiro did not commit.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| — | 5.9 repair 1 | The first Windows CI run on PR #75 failed in 28 tests. Kiro grouped the causes. (A) The CRLF checkout broke `TestHelpListsEveryCommand` and every screen-corpus case; the fix is a `.gitattributes` that keeps LF, with byte-exact testdata marked `-text`, and renormalizing changes no tracked file. (B) The ConPTY child wrote to the parent's handles; the fix sets `STARTF_USESTDHANDLES` with zero std handles. (C) Fixed 2 s sleeps became prompt waits with a deadline. B and C are unverified until the next Windows run. | Read the diff, then pushed it to PR #75. The next `windows` job is the proof. | `8c71feb` (PR #75) |
+| 47 | Flaky `TestNormalStreamIsNotStopped` | Seen failing on PR #72 CI. Cause: the test advanced the fake clock 5 s while the renderer could still be behind under `-race` load. It now waits for the frame showing the last line before advancing. It failed several times with `-count=200` under load before the fix, and passed 200 of 200 under load after. No hub change. It also saw `TestFrameRateAtMost20PerSecond` fail once (a follow-up task). | Re-ran 50 times with `-race`. | `af2a0da` (PR #78) |
