@@ -466,3 +466,11 @@ Kiro version 3.5.0, same surface and setup, on branch `kiro/2.8-p2-correctness` 
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
 | 44 | 2.8 | Probed seven P2 properties with adversarial tests. **Finding:** a decision title that looks like an RFC 2047 encoded word (for example `=?utf-8?q?x?=`) was posted raw and read back decoded. After a refresh, a restart or a lost acknowledgement, the gateway saw different content under its own Message-ID, so a correctly stored decision could fail as a conflict. Fix: `encodeSubject` in `internal/wire/nntp.go` sends such titles as base64 encoded words, split on rune boundaries. It failed first in `TestDecisionBodyWithProtocolLookalikesIsStoredExactly` and in three article-fidelity cases. Five other probes passed and are kept as regression tests: concurrency, payload sameness, restart states, replies and Message-IDs. Kiro also noted a spec gap: replies attach only to the root (new task 2.9). | Read the fix, including the rune-boundary split and RFC 2047 folding. Re-ran `go vet` and `-race` on `internal/wire`. CI's interoperability job checks the encoding against real INN2. | `52f8f01` (PR #74) |
+
+## Record: task 5.9 Windows recording through ConPTY (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/5.9-windows-conpty` from `master`. Kiro did not commit. The Windows code has not run yet; the new `windows` CI job on PR #75 is its first run.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 45 | 5.9 | Added a ConPTY backend for `internal/termshare/record` using `golang.org/x/sys/windows`. The limits, stop reasons and output sink are shared with Unix through `record_common.go`. Builds older than 17763 get a plain message. `cmd/spindle` gains resize polling and VT output mode. A new `windows-latest` test job runs in `test.yml`. Offline, the first failing runs were build failures only (undefined `checkWindowsBuild`, `Available`, `pollResize`), because the behaviour tests can only run on Windows. | Read the backend: environment is passed to the child and not recorded, input is not recorded, and the unsafe use is limited to the attribute call. Ran `GOOS=windows go vet`. Task 5.9 is not ticked until the Windows job passes. | `c812e63` (PR #75) |
