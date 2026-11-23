@@ -1,6 +1,6 @@
 # Working terminal captures
 
-These images come from the actual compiled Spindle binary in the isolated PTY journey (`scripts/test-terminal.py`), using fictional IRC/NNTP data. The terminal images were **replaced on 23 November 2026**. They were captured on macOS arm64 from commit `9c88968` ([PR #62](https://github.com/decionis/spindle/pull/62)), which includes all of the terminal UX fixes in [works.ux-review.md](../../works.ux-review.md). The 12 November captures from [PR #13](https://github.com/decionis/spindle/pull/13) and revision 1 are still in git history, for example at commit `f8c81c7`.
+These images come from the actual compiled Spindle binary in the isolated PTY journey (`scripts/test-terminal.py`), using fictional IRC/NNTP data. The terminal images were **replaced on 23 November 2026**. They were captured on macOS arm64 from commit `e4a06da`, which includes all of the terminal UX fixes in [works.ux-review.md](../../works.ux-review.md) and the capitalised "Spindle" wordmark. The 12 November captures from [PR #13](https://github.com/decionis/spindle/pull/13) and revision 1 are still in git history, for example at commit `f8c81c7`.
 
 | Asset | Caption |
 | --- | --- |

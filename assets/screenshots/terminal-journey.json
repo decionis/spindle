@@ -9,10 +9,10 @@
     "recording: 120x36 color"
   ],
   "recording": {
-    "recording_asset": "0f403ec2886d178b33c1295d8663452f",
-    "decision": "<1d0111ded3a507e804738c91407c9051f0fdef4e@spindle.local>"
+    "recording_asset": "be79a7303ca27d33b1c6d936039ee2a9",
+    "decision": "<65613140d9b21f17160d4ae5ec8a2444a2349dec@spindle.local>"
   },
-  "root_id": "<861ad4456fbaa191ab529ad939dc4f43f609da17@spindle.local>",
+  "root_id": "<45456f0a25cc69948c19704af579ad42398877d9@spindle.local>",
   "sources": 3,
   "replies": 2,
   "checks": [
