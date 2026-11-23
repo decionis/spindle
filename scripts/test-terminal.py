@@ -343,6 +343,103 @@ def recording_journey(gateway, directory):
     return {"recording_asset": asset, "decision": root["id"]}
 
 
+class Keyboard:
+    """Send keys the way a person presses them and count them.
+
+    A command key is one press of a letter command, Enter, Tab, Esc, Space, an
+    arrow or one Ctrl/Alt chord. Typed characters are the printable characters
+    of text a person writes (chat, title, body, reply), counted separately.
+    """
+    NAMED = {"enter": "\r", "tab": "\t", "esc": "\x1b", "space": " ", "up": "\x1b[A", "down": "\x1b[B", "right": "\x1b[C", "left": "\x1b[D"}
+
+    def __init__(self, terminal):
+        self.terminal = terminal
+        self.command_keys = 0
+        self.typed_chars = 0
+        self.writes = 0
+
+    def press(self, *keys):
+        for key in keys:
+            if key in self.NAMED:
+                data = self.NAMED[key]
+            elif len(key) == 1 and key.isprintable():
+                data = key
+            else:
+                raise AssertionError(f"{key!r} is not a single key a person presses")
+            self.command_keys += 1
+            self.writes += 1
+            self.terminal.send(data)
+
+    def type(self, text):
+        if not text or not text.isprintable():
+            raise AssertionError("typed text must be printable on one line")
+        self.typed_chars += len(text)
+        self.writes += 1
+        self.terminal.send(text)
+
+
+CORE_MESSAGE = "Keyboard journey: ship the retry fix"
+CORE_TITLE = "Adopt retry backoff"
+CORE_BODY = "Retries reuse one key and back off."
+CORE_REPLY = "Agreed, rolling out Monday."
+
+
+def keyboard_completion(gateway, directory, width, height, plain):
+    """Chat, select, resurrect, save, reply and export, by keyboard only (Req 20.1, 21.1).
+
+    The clock starts at the first key and stops when the export is confirmed on
+    screen. The gateway is started and the TUI attached before the clock starts.
+    """
+    label = f"{width}x{height}"
+    started = time.monotonic()
+    folder = Path(directory) / f"keyboard-{label}"
+    folder.mkdir()
+    fresh = Gateway(folder / "workspace")
+    startup = time.monotonic() - started
+    terminal = None
+    try:
+        terminal = Terminal(fresh.url, folder / "drafts.json", width, height, plain=plain)
+        terminal.expect("#build-room / LIVE")
+        keys = Keyboard(terminal)
+        begin = time.monotonic()
+        keys.press("c")
+        terminal.expect("Message #build-room")
+        keys.type(CORE_MESSAGE)
+        keys.press("enter")
+        wait_state(fresh, terminal, lambda s: any(m["text"] == CORE_MESSAGE for m in s["messages"]))
+        terminal.expect(CORE_MESSAGE)
+        keys.press("space")
+        terminal.expect("1 selected")
+        keys.press("r")
+        terminal.expect("Decision title")
+        keys.type(CORE_TITLE)
+        keys.press("enter")
+        terminal.expect("Decision and why")
+        keys.type(CORE_BODY)
+        keys.press("enter")
+        state = wait_state(fresh, terminal, lambda s: any(t["root"]["subject"] == CORE_TITLE for t in s["threads"]))
+        terminal.expect("Decision saved")
+        root = next(t["root"] for t in state["threads"] if t["root"]["subject"] == CORE_TITLE)
+        assert [m["text"] for m in root["sources"]] == [CORE_MESSAGE], root["sources"]
+        keys.press("a")
+        keys.type(CORE_REPLY)
+        keys.press("enter")
+        wait_state(fresh, terminal, lambda s: any(len(t["replies"]) == 1 for t in s["threads"] if t["root"]["id"] == root["id"]))
+        terminal.expect("Reply saved")
+        keys.press("e")
+        terminal.expect("Saved on this device:")
+        seconds = time.monotonic() - begin
+        terminal.capture(f"terminal-keyboard-completion-{label}")
+        exported = list((folder / "exports").glob("*.md"))
+        assert any(root["id"] in f.read_text() and CORE_REPLY in f.read_text() for f in exported), "the export does not hold the decision and reply"
+        terminal.stop()
+        return {"size": label, "mode": "ASCII + NO_COLOR" if plain else "color", "command_keys": keys.command_keys, "typed_chars": keys.typed_chars, "writes": keys.writes, "seconds": round(seconds, 2), "startup_seconds": round(startup, 2)}
+    finally:
+        if terminal is not None:
+            terminal.stop()
+        fresh.stop()
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="spindle-terminal-") as directory:
         data = Path(directory)/"workspace"
@@ -515,11 +612,13 @@ def main():
             assert len(thread["replies"]) == 2
             terminal.stop()
             journey = recording_journey(gateway, directory)
+            gateway.stop()
+            completion = [keyboard_completion(gateway, directory, 80, 24, True), keyboard_completion(gateway, directory, 120, 36, False)]
             report = {
                 "result": "PASS",
                 "sizes": ["80x24 ASCII + NO_COLOR", "resize to 120x36", "120x36 color", "80x24 color compose", "recording: 80x24 ASCII + NO_COLOR", "recording: 120x36 color"],
-                "recording": journey, "root_id": root["id"], "sources": len(root["source_ids"]), "replies": len(thread["replies"]),
-                "checks": ["ordinary compose keys", "cursor insertion", "explicit multiline chat", "draft restart", "selected context in composer", "decision title/body navigation", "pending draft visibility", "saved source markers", "network-scoped source IDs", "image upload and private persistence", "ASCII image preview and resize cancellation", "TrueColor image preview", "verified private original download", "reply", "handoff review/cancel/confirm", "phone simulator", "source scrolling", "private Markdown export", "search", "gateway disconnect/restart", "spindle record in a PTY", "recording list, private play, explicit confirm, save", "recording card at 80x24 ASCII/NO_COLOR and 120x36 color", "thread recording player", "attached recording no longer offered", "Ctrl+C cleanup"],
+                "keyboard_completion": completion, "recording": journey, "root_id": root["id"], "sources": len(root["source_ids"]), "replies": len(thread["replies"]),
+                "checks": ["ordinary compose keys", "cursor insertion", "explicit multiline chat", "draft restart", "selected context in composer", "decision title/body navigation", "pending draft visibility", "saved source markers", "network-scoped source IDs", "image upload and private persistence", "ASCII image preview and resize cancellation", "TrueColor image preview", "verified private original download", "reply", "handoff review/cancel/confirm", "phone simulator", "source scrolling", "private Markdown export", "search", "gateway disconnect/restart", "spindle record in a PTY", "recording list, private play, explicit confirm, save", "recording card at 80x24 ASCII/NO_COLOR and 120x36 color", "thread recording player", "attached recording no longer offered", "keyboard-only core task at 80x24 and 120x36", "Ctrl+C cleanup"],
             }
             (OUTPUT/"report.json").write_text(json.dumps(report, indent=2)+"\n")
             print(json.dumps(report, indent=2))
