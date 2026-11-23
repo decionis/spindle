@@ -191,10 +191,13 @@ function chooseRecording(item) {
   $("#recording-player .rec-play").focus();
 }
 
+let recordingOpenSeq = 0;
+
 async function openRecordingAttach(kind, opener) {
   const draft = kind === "decision" ? drafts.decision : (drafts.replies[activeID] ??= {text: $("#reply-text").value});
   if (!draft || draft.uncertain || opener.closest("form")?.dataset.busy || (draft.attachments?.length || 0) >= 10) return;
   recordingTarget = {draft, opener};
+  const seq = ++recordingOpenSeq;
   showRecordingList();
   const dialog = $("#recording-dialog"), list = $("#recording-list");
   list.replaceChildren();
@@ -203,6 +206,7 @@ async function openRecordingAttach(kind, opener) {
   try {
     const response = await fetch("/api/recordings", {headers: requestHeaders(), signal: AbortSignal.timeout(10000)});
     const body = await response.json();
+    if (seq !== recordingOpenSeq) return;
     if (!response.ok) throw new Error(body.error || "Recordings could not be listed.");
     if (!dialog.open) return;
     const taken = new Set((draft.attachments || []).map((a) => a.asset_id));
@@ -220,7 +224,7 @@ async function openRecordingAttach(kind, opener) {
       list.append(li);
     }
   } catch (error) {
-    if (dialog.open) $("#recording-note").textContent = error.name === "TimeoutError" ? "Listing recordings timed out. Close and try again." : error.message;
+    if (seq === recordingOpenSeq && dialog.open) $("#recording-note").textContent = error.name === "TimeoutError" ? "Listing recordings timed out. Close and try again." : error.message;
   }
 }
 
