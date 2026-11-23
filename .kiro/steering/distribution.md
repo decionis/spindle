@@ -36,4 +36,4 @@ fileMatchPattern: "{.github/**,.goreleaser.yaml,Dockerfile,deploy/**,scripts/ins
 
 ## Known gaps
 
-Unsigned binaries (Gatekeeper and SmartScreen warn), no winget, `spindle record` and `share` are Unix-only.
+Unsigned binaries (Gatekeeper and SmartScreen warn), and winget is prepared but not published. On Windows, `spindle record` and `share` need build 17763 or later.

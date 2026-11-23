@@ -24,6 +24,8 @@ Then try it with `spindle demo --tui`. The demo workspace is kept in your user c
 
 ## Record and play a terminal session
 
+On Windows, recording needs Windows 10 build 17763 (version 1809) or later.
+
 With a gateway running (`spindle demo`), record one command in a new terminal and upload it to your workspace:
 
 ```sh
@@ -50,7 +52,7 @@ spindle play --file FILE --speed 2
 spindle play --text ID
 ```
 
-Keys: `Space` play/pause, `Left`/`Right` seek 5 s, `1` and `2` set the speed, `q` or `Esc` quit. Playback shows only text and bold, faint, italic, underline, reverse and colors; clipboard, link, title and image sequences are dropped. `--text` or `NO_COLOR` draws plain text. When stdout is not a terminal, `play` prints the final screen as plain text. Recording is not available on Windows in this release (`spindle record` says so and exits non-zero); playback works there.
+Keys: `Space` play/pause, `Left`/`Right` seek 5 s, `1` and `2` set the speed, `q` or `Esc` quit. Playback shows only text and bold, faint, italic, underline, reverse and colors; clipboard, link, title and image sequences are dropped. `--text` or `NO_COLOR` draws plain text. When stdout is not a terminal, `play` prints the final screen as plain text.
 
 ## Share a terminal live
 
@@ -66,7 +68,7 @@ While a share runs, the browser workspace shows a "Live share" panel where you c
 
 Limits: 5 viewers at once, one share at a time, links work once and expire 30 minutes after they are created, 5 minutes per share. If the gateway cannot take output as fast as the command prints it, the share stops instead of dropping output.
 
-**Risk: anyone with a link can watch your screen live until the share ends.** Send links only to people you want to see everything the command prints. Nothing is recorded or saved by the gateway, and your keystrokes and environment are not sent, but a command that echoes a secret to the screen shows it to viewers. Sharing is not available on Windows in this release (`spindle share` says so and exits non-zero).
+**Risk: anyone with a link can watch your screen live until the share ends.** Send links only to people you want to see everything the command prints. Nothing is recorded or saved by the gateway, and your keystrokes and environment are not sent, but a command that echoes a secret to the screen shows it to viewers.
 
 ## What must exist before the first release
 
