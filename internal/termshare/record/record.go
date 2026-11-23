@@ -11,7 +11,6 @@ package record
 import (
 	"fmt"
 	"io"
-	"os"
 	"time"
 	"unicode/utf8"
 
@@ -27,10 +26,30 @@ const (
 // UnsupportedMessage is the S12 text from design.md (Failure states).
 const UnsupportedMessage = "Recording is not available on this platform in this release. Playback works."
 
-// ErrUnsupported is returned by Record on platforms without pseudo-terminals.
-type ErrUnsupported struct{}
+// MinWindowsBuild is the first Windows 10 build with ConPTY (version 1809).
+const MinWindowsBuild = 17763
 
-func (ErrUnsupported) Error() string { return UnsupportedMessage }
+// ErrUnsupported is returned by Record on platforms without pseudo-terminals.
+type ErrUnsupported struct {
+	// Build is set when the cause is a Windows build older than ConPTY needs;
+	// it is that build number.
+	Build uint32
+}
+
+func (e ErrUnsupported) Error() string {
+	if e.Build != 0 {
+		return fmt.Sprintf("Recording on Windows needs Windows 10 version 1809 (build %d) or later. This is build %d. Playback works.", MinWindowsBuild, e.Build)
+	}
+	return UnsupportedMessage
+}
+
+// checkWindowsBuild refuses a Windows build that has no ConPTY.
+func checkWindowsBuild(build uint32) error {
+	if build < MinWindowsBuild {
+		return ErrUnsupported{Build: build}
+	}
+	return nil
+}
 
 // StopReason says why a recording ended (S4).
 type StopReason int
@@ -120,7 +139,8 @@ type Size struct{ Cols, Rows int }
 // Config describes one recording.
 type Config struct {
 	// Command and Args name the program to run. An empty Command runs the
-	// user's $SHELL, else /bin/sh, and Args are ignored (S1).
+	// user's $SHELL, else /bin/sh, and Args are ignored (S1). On Windows it
+	// runs %COMSPEC%, else cmd.exe.
 	Command string
 	Args    []string
 	// Env is the child's environment. Nil means the user's environment. It is
@@ -150,7 +170,8 @@ type Config struct {
 	Clock Clock
 	// Status, if set, is called at the start and at least once per second.
 	Status func(Status)
-	// KillGrace is how long the child gets after SIGHUP before SIGKILL.
+	// KillGrace is how long the child gets after SIGHUP (on Windows, after the
+	// pseudo console is closed) before it is killed.
 	// Default 2 seconds.
 	KillGrace time.Duration
 }
@@ -160,13 +181,6 @@ type Result struct {
 	Duration    time.Duration
 	OutputBytes int // bytes of output written to the recording
 	Reason      StopReason
-}
-
-func defaultCommand() string {
-	if sh := os.Getenv("SHELL"); sh != "" {
-		return sh
-	}
-	return "/bin/sh"
 }
 
 // utf8Splitter turns arbitrary byte chunks into valid UTF-8 strings, because

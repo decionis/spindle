@@ -401,7 +401,11 @@ func runShare(env stdio, args []string) error {
 		fmt.Fprint(env.Err, "Usage: spindle share [--url URL] [--links N] [-- command args]\n\nShares one command (default: your shell) live and read-only with the people you give a viewing link.\nAnyone with a link can watch the screen until the share ends. Nothing is recorded.\nCtrl+] stops the share. At most 5 viewers, 5 minutes.\n\n")
 		f.PrintDefaults()
 	}
-	if !recordSupported {
+	if err := record.Available(); err != nil {
+		var old record.ErrUnsupported
+		if errors.As(err, &old) && old.Build != 0 {
+			return fmt.Errorf("Sharing on Windows needs Windows 10 version 1809 (build %d) or later. This is build %d.", record.MinWindowsBuild, old.Build)
+		}
 		return errors.New(shareUnsupportedMessage)
 	}
 	if err := parseFlags(f, args); err != nil {
