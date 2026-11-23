@@ -8,7 +8,7 @@ Spindle uses **IRC** for live chat and **NNTP** (Usenet) for threaded decisions 
 
 ![Spindle terminal: selected IRC sources beside a saved decision and its replies](assets/screenshots/terminal-120x36.png)
 
-*Actual 120×36 terminal output from the isolated demo: three sources, one decision, two replies. [Capture details](assets/screenshots/README.md).*
+*Actual 120×36 terminal output from the isolated demo: three sources, one decision with an image, two replies. [Capture details](assets/screenshots/README.md).*
 
 [Watch the terminal demo and Kiro report (2:27)](assets/demo/spindle-screen-recording.mp4) · [Captions and recording notes](assets/demo/README.md)
 

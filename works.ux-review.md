@@ -167,7 +167,7 @@ Today any network error marks the send as "maybe delivered" (`tui.go:134`), whic
 - [x] ASCII mode doesn't produce `SYSTEMS LAB | demo  |`. Use `-` for the in-label dot, or change the header separator.
 - [x] `e` with no decision explains why, like `a`, `h` and `D` do.
 - [x] The overlay footer leaves out "PgUp/PgDn scroll" when everything fits on screen.
-- [x] Update the design tests in `internal/tui/design_test.go` and re-capture `assets/screenshots/` if the layout changes. *Design tests needed no change. New captures are in `work/terminal-demo/`; replacing the dated images in `assets/screenshots/` (PR #13 and revision 1 provenance, Devpost) is the owner's decision.*
+- [x] Update the design tests in `internal/tui/design_test.go` and re-capture `assets/screenshots/` if the layout changes. *Design tests needed no change. At the owner's request, the README top image, the landing page image and the terminal images in `assets/screenshots/` were replaced on 23 November 2026 with captures from `e4a06da`. The browser-only `revision1-mobile-thread.png` and the demo recording were not replaced.*
 
 **Result:** Done by Kiro as K7 (session 36 in `docs/evidence/kiro-run.md`), reviewed by Claude Code. The header shows the terminal size only with `SPINDLE_DEBUG`. The thread hint sits on the Decisions pane's bottom content row. Live-room checkboxes appear only while something is selected. ASCII mode uses `-` for in-label dots (`SYSTEMS LAB - demo`). `e` with no decision explains itself. Text-overlay footers drop "PgUp/PgDn scroll" when the content fits. Fixed in review: a doubled "PgUp/PgDn scroll" on the media and attach-input footers.
 
@@ -212,6 +212,10 @@ Once all P1 and P2 items are done, run these and tick each one:
 | --- | --- | --- | --- |
 | 2026-11-22 | all | Tracker created from brief.ux-review.md | — |
 | 2026-11-22 | all | Kiro spec `.kiro/specs/terminal-ux` added; P2/P3 queued as K1–K8 after P1 | Claude Code |
+| 2026-11-23 | — | Owner request: header wordmark capitalised to "Spindle" (`e4a06da`); screenshots re-captured from it, because the earlier replacement commit was pushed after #62 had merged. Branch `ux-wordmark-capital` | Claude Code |
+| 2026-11-23 | UX11 | K7 by Kiro (session 36), reviewed; doubled overlay footer fixed in review; screenshots replaced at the owner's request. Branch `kiro/ux-k7-visual-fixes`, PR #62 | Kiro, Claude Code |
+| 2026-11-22 | UX10 | K6 by Kiro (session 35), reviewed with no defects found. Branch `kiro/ux-k6-sources-view`, PR #61 | Kiro, Claude Code |
+| 2026-11-23 | — | Log rows for UX10 and UX11 added late: the original edits used an anchor row that didn't exist on those branches | Claude Code |
 | 2026-11-22 | UX12 | K8 by Kiro (session 34), reviewed with no defects found. Branch `kiro/ux-k8-cli-help` | Kiro, Claude Code |
 | 2026-11-22 | UX09 | Owner follow-up: `d` goes to the Decisions pane (session 33), reviewed with no defects found | Kiro, Claude Code |
 | 2026-11-22 | UX09 | K5 by Kiro (session 32), reviewed with no defects found. Owner decisions: r = resurrect, q documented as quit. Branch `kiro/ux-k5-keys-help` | Kiro, Claude Code |
