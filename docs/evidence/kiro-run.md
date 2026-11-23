@@ -417,3 +417,11 @@ Kiro version 3.5.0, same surface and setup, on branch `kiro/7.7-reconnect-recove
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
 | 37 | 7.7 | Added `lab.StartIRCAt` and `StartNewsAt`, which accept loopback addresses only, so a fixture can restart on the same address. `TestMeasure_ReconnectRecovery` now times recovery from an IRC outage, and from an NNTP outage with a decision queued during it. It checks that exactly one article exists afterwards. The test failed first to build. After the lab change it still timed out on reconnect. **Finding:** the `openWS` test helper cancelled the context that `workspace.Open` ties its background loop to, so no measure test ever reconnected. Kiro found it with a goroutine dump and fixed it. Product code was not affected. Result: about 3.0 s for each outage in three runs, set by the 3 s refresh tick. | Re-ran gofmt, `go vet`, `-race` on `internal/lab`, two more `-v` runs (2,971 to 3,012 ms) and the `-short` skip. Read the diff. The same pattern of cancelling on return exists in the `openWorkspace` helper of `internal/workspace/outbox_test.go` and in `internal/web/server_test.go`; it is not fixed here. | see `git log` |
+
+## Record: task 7.13 test helper contexts (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/7.13-test-helper-context` from `master`, task 7.13 (Requirement 18.1). Kiro did not commit.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 38 | 7.13 | Fixed `openWorkspace` (`internal/workspace`) and `openTestServer` (`internal/web`) so the context lives until cleanup. Two new tests need the background loop: a decision queued while NNTP is down must be posted exactly once after the server restarts, with no manual refresh, checked directly and through the HTTP API. Both failed first with `pending=1` after 10 s. Kiro listed all 21 `workspace.Open` calls in tests. Three more helpers have the same defect (`internal/web/recording_test.go`, `cmd/spindle/sample_test.go`, `cmd/spindle/testhelpers_test.go`); they are left for task 7.14. No existing test depended on the dead loop, and no product defect was found. | Read the diff. Re-ran gofmt, `go vet`, and both new tests with `-race -count=2`. | see `git log` |
