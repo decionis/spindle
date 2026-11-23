@@ -474,3 +474,11 @@ Kiro version 3.5.0, same surface and setup, on branch `kiro/5.9-windows-conpty` 
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
 | 45 | 5.9 | Added a ConPTY backend for `internal/termshare/record` using `golang.org/x/sys/windows`. The limits, stop reasons and output sink are shared with Unix through `record_common.go`. Builds older than 17763 get a plain message. `cmd/spindle` gains resize polling and VT output mode. A new `windows-latest` test job runs in `test.yml`. Offline, the first failing runs were build failures only (undefined `checkWindowsBuild`, `Available`, `pollResize`), because the behaviour tests can only run on Windows. | Read the backend: environment is passed to the child and not recorded, input is not recorded, and the unsafe use is limited to the attribute call. Ran `GOOS=windows go vet`. Task 5.9 is not ticked until the Windows job passes. | `c812e63` (PR #75) |
+
+## Record: task 5.10 phone recording player (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/5.10-phone-recording-player` from `master`. Kiro did not commit.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 46 | 5.10 | Added a device-scoped frames route, `GET /api/handoff/recordings/frames`. It requires a session bound to the ticket (otherwise 403) and a recording attached to that handoff's thread (otherwise 404), and it shares the owner route's frames code and limits. Also added `phone-recording.js`, which draws through `frame.js`. Failing first: the Go test got 403, and the browser spec could not find `.rec-status`. The full Playwright suite passed 66 of 66, with axe and the injection text checked. There is no Go case for an expired handoff, which takes the same check as a revoked one. | Read the guard change in `access.go` (GET only, one path) and the ticket check in the route. Searched the diff for `innerHTML`-style calls and found none. | `5bc5d98` (PR #77) |

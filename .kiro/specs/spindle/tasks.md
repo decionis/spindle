@@ -63,7 +63,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 5.7 Live share hub, one-use viewer links, `spindle share`, viewer page [T12-T16]. Req 16.1-16.6 · Proof: `internal/termshare/hub`, `internal/web/share_test.go`, `watch.spec.mjs`, `smoke-share.sh`.
 - [x] 5.8 One wording per stop reason, restart notice, remove a viewer, Live share panel, test link lifetime [T17-T21]. Req 16.6-16.8 · Proof: `share_restart_test.go`, `share_viewers_test.go`, `share-panel.spec.mjs`.
 - [ ] 5.9 Recording and sharing on Windows through ConPTY. Req 15.10 · Proof: `cmd/spindle` Windows tests and a `windows-install` CI run that records.
-- [ ] 5.10 Recording player on the phone page. Req 15.8, 12 · Proof: a device-scoped frames route test and a phone-width browser spec.
+- [x] 5.10 Recording player on the phone page. Req 15.8, 12 · Proof: `TestDeviceSessionPlaysOnlyTheHandedOffThreadsRecording` and `phone-recording.spec.mjs` (Kiro session 46, PR #77).
 
 ## Data control
 
@@ -104,6 +104,6 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 
 ## Order for the open tasks
 
-1. 5.10, then 5.9 (Kiro, in that order; cut 5.9 first if time is short).
+1. 5.9 (Kiro; Windows CI repairs in progress, PR #75).
 2. 8.9 (Kiro prepares; the owner publishes).
 3. Owner tasks: 3.8, 3.9, 4.4, 7.9-7.11, 8.8, 8.10-8.12.
