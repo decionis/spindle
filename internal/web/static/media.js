@@ -9,11 +9,12 @@ const recordingClock = ms => { const s = Math.floor(Math.max(0, Number(ms) || 0)
 const recordingLine = ref => `Terminal recording · ${ref.alt_text} · ${recordingClock(ref.duration_ms)} · ${ref.cols}x${ref.rows}`;
 
 // A recording is never an image: the card has no image preview or download.
-// The phone page gets caption and duration only, and no player.
+// The phone page gets caption and duration and an empty host, which
+// mountPhoneRecordings (mobile.js) fills with a player.
 function recordingCard(article, ref) {
   const label = `Terminal recording: ${esc(ref.alt_text)}`;
   if (ref.unavailable) return `<section class="attachment-card recording-card" aria-label="${label}"><strong>Terminal recording no longer available</strong><p>${esc(ref.alt_text)}</p><code class="recording-hash">SHA-256: ${esc(ref.hash)}</code></section>`;
-  if (page === "phone") return `<section class="attachment-card recording-card" aria-label="${label}"><strong>Terminal recording · ${esc(ref.alt_text)} · ${recordingClock(ref.duration_ms)}</strong></section>`;
+  if (page === "phone") return `<section class="attachment-card recording-card" aria-label="${label}"><strong>Terminal recording · ${esc(ref.alt_text)} · ${recordingClock(ref.duration_ms)}</strong><div class="rec-host" data-rec-article="${esc(article.id)}" data-rec-asset="${esc(ref.asset_id)}"></div></section>`;
   return `<section class="attachment-card recording-card" aria-label="${label}"><strong>${esc(recordingLine(ref))}</strong><div class="attachment-actions"><button type="button" class="button secondary small" data-recording-play="${esc(ref.asset_id)}" data-recording-article="${esc(article.id)}" aria-label="Play recording: ${esc(ref.alt_text)}">Play</button></div><code class="recording-hash">SHA-256: ${esc(ref.hash)}</code></section>`;
 }
 

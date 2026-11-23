@@ -651,6 +651,7 @@ function renderPhone() {
   $("#revoke-handoff").hidden = !thread;
   if (!thread) {
     cancelMediaPreview("This handoff has ended. The preview is closed to new access.");
+    unmountPhoneRecordings();
     $("#phone-context").innerHTML = '<p class="empty-note">This handoff has ended or expired. Start another from the workspace.</p>';
     $("#phone-proof").textContent = "Your saved decision stays in the archive.";
     updateControls();
@@ -661,6 +662,7 @@ function renderPhone() {
     phoneSignature = signature;
     $("#phone-context").innerHTML = `<p class="eyebrow">SAVED DECISION · ${esc(clock(thread.root.time))}</p><h2>${esc(thread.root.subject)}</h2><p class="decision-body">${esc(bodyParts(thread.root).decision)}</p>${attachmentCards(thread.root)}${repliesHTML(thread.replies)}`;
   }
+  mountPhoneRecordings();
   updateControls();
 }
 if (page === "phone") {
