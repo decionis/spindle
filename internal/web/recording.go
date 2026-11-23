@@ -180,14 +180,17 @@ func recordingRoutes(mux *http.ServeMux, w *workspace.Workspace, g *guard) {
 		reply(rw, 200, map[string]any{"recordings": items})
 	})
 
-	mux.HandleFunc("GET /api/recordings/frames", func(rw http.ResponseWriter, r *http.Request) {
+	// serveFrames answers one window of frames. resolve finds the recording
+	// the caller may read; the window, deadline and worker bounds are the same
+	// for the owner and for a device.
+	serveFrames := func(rw http.ResponseWriter, r *http.Request, resolve func() (domain.MediaRef, error)) {
 		q := r.URL.Query()
 		from, to, ok := frameWindow(q.Get("from"), q.Get("to"))
 		if !ok {
 			reply(rw, 400, map[string]string{"error": "from and to are milliseconds; from must not pass to, and the window is at most 60 s"})
 			return
 		}
-		ref, err := w.Attachment(q.Get("article"), q.Get("asset"))
+		ref, err := resolve()
 		if err != nil {
 			recordingError(rw, err)
 			return
@@ -219,6 +222,28 @@ func recordingRoutes(mux *http.ServeMux, w *workspace.Workspace, g *guard) {
 			To      int64       `json:"to"`
 			Frames  []frameJSON `json:"frames"`
 		}{ref.AssetID, from, to, frames})
+	}
+
+	mux.HandleFunc("GET /api/recordings/frames", func(rw http.ResponseWriter, r *http.Request) {
+		serveFrames(rw, r, func() (domain.MediaRef, error) {
+			return w.Attachment(r.URL.Query().Get("article"), r.URL.Query().Get("asset"))
+		})
+	})
+
+	// The device-scoped route, modelled on GET /api/handoff/media/*: the
+	// session must be bound to the ticket, and the recording must be attached
+	// to an article of that handoff's thread. It is checked again after the
+	// render, so a handoff revoked meanwhile gets no frames.
+	mux.HandleFunc("GET /api/handoff/recordings/frames", func(rw http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		ticket := q.Get("ticket")
+		if !g.ticket(r, ticket) {
+			reply(rw, 403, map[string]string{"error": "this session cannot access that handoff"})
+			return
+		}
+		serveFrames(rw, r, func() (domain.MediaRef, error) {
+			return w.PhoneAttachment(ticket, q.Get("article"), q.Get("asset"))
+		})
 	})
 }
 
