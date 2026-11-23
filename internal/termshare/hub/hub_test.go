@@ -2,6 +2,7 @@ package hub_test
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"runtime"
 	"strings"
@@ -335,39 +336,71 @@ func TestStalledViewerDoesNotSlowOthers(t *testing.T) {
 }
 
 func TestFrameRateAtMost20PerSecond(t *testing.T) {
-	s := realShare(t)
+	// Frames are paced by the ticker, so the test drives a fake clock one
+	// FrameInterval at a time. Each step writes output in one chunk, waits
+	// (real-time deadline) until a frame shows that chunk, and only then moves
+	// fake time on. The property is the upper bound: 1 s of fake time yields at
+	// most 20 frames, plus one allowed for the join snapshot.
+	clk := newFakeClock()
+	s := hub.New(hub.Config{Cols: 80, Rows: 24, Clock: clk})
+	t.Cleanup(func() { s.Stop("test over"); s.Wait() })
 	v := join(t, s)
-	got := make(chan int)
-	stop := make(chan struct{})
-	go func() {
-		n := 0
-		for {
-			select {
-			case m := <-v.Messages():
-				if m.Kind == hub.KindFrame {
-					n++
-				}
-			case <-stop:
-				got <- n
-				return
-			}
-		}
-	}()
-	end := time.Now().Add(time.Second)
-	for time.Now().Before(end) {
-		// About 4 MB/s, far faster than any terminal, but paced so the
-		// input queue does not overflow before the second is over.
-		if err := s.Write([]byte(strings.Repeat("fast output line\r\n", 4))); err != nil {
+	if m := next(t, v, 10*time.Second); m.Kind != hub.KindFrame {
+		t.Fatalf("first message kind %v, want the join frame", m.Kind)
+	}
+	steps := int(time.Second / hub.FrameInterval)
+	frames := 0
+	deadline := time.After(10 * time.Second)
+	for i := range steps {
+		marker := fmt.Sprintf("step %02d", i)
+		out := strings.Repeat("fast output line\r\n", 4) + marker + "\r\n"
+		if err := s.Write([]byte(out)); err != nil {
 			t.Fatal(err)
 		}
-		time.Sleep(time.Millisecond)
+		// Advance(0) delivers ticks without moving fake time, so a slow
+		// renderer cannot make the step longer than FrameInterval. A tick that
+		// arrives before the renderer has taken the chunk produces no frame.
+		for seen := false; !seen; {
+			clk.Advance(0)
+			for drained := false; !drained && !seen; {
+				select {
+				case m := <-v.Messages():
+					if m.Kind == hub.KindFrame {
+						frames++
+						seen = strings.Contains(m.Frame.Text(), marker)
+					}
+				case <-s.Done():
+					t.Fatalf("share stopped: %q", s.Reason())
+				case <-deadline:
+					t.Fatalf("no frame showing %q in time", marker)
+				default:
+					drained = true
+				}
+			}
+			if !seen {
+				time.Sleep(time.Millisecond)
+			}
+		}
+		// The step's one interval elapses, with two ticks, and must not
+		// produce a second frame because nothing new was written.
+		clk.Advance(hub.FrameInterval)
 	}
-	close(stop)
-	n := <-got
-	// The join frame and the share's first frame are not rate-limited extras
-	// beyond one; allow one for the join snapshot.
-	if n > 21 || n < 5 {
-		t.Fatalf("%d frames in 1 s, want 5..21", n)
+	// Collect anything still queued for the viewer.
+	for drained := false; !drained; {
+		select {
+		case m := <-v.Messages():
+			if m.Kind == hub.KindFrame {
+				frames++
+			}
+		default:
+			drained = true
+		}
+	}
+	if frames < 1 || frames > 21 {
+		t.Fatalf("%d frames in 1 s of fake time, want 1..21", frames)
+	}
+	if frames != steps {
+		t.Fatalf("%d frames for %d ticked intervals, want one each", frames, steps)
 	}
 }
 
