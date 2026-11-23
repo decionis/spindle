@@ -15,6 +15,17 @@ This table is the current state. Sections below the "Historical phase records" b
 | P6 Validation | Interoperability, independent reader, loopback latency, archive scale, and idle demo peak memory of 22.2 MiB (one run, macOS arm64) | Developer study; install time for a person and keyboard completion unmeasured |
 | P7 Judge-ready | Public repo, Apache 2.0, releases through v0.9.0 (Homebrew, Scoop, deb, rpm, apk, install scripts), judge deploy kit with share smoke test | New demo video for v0.9.0 and its YouTube upload, a deployed judge host, entrant declarations |
 
+## Keyboard completion (23 November 2026)
+
+Task 7.8. `scripts/test-terminal.py` now drives the core task by keyboard only in a real PTY, from a fresh data folder: chat one message, select it, resurrect it with a title and body, wait until saved, reply, and export. Arm64 Mac, macOS 26.2, Python 3.12.10, Go 1.26.4, loopback demo fixtures, three runs.
+
+| Size | Command keys | Typed characters | Automation time |
+| --- | --- | --- | --- |
+| 80×24, ASCII, `NO_COLOR` | 9 | 117 | 3.60-3.61 s |
+| 120×36, colour | 9 | 117 | 3.61-3.65 s |
+
+The key counts are the result. The time is not human speed: the script waits 0.25 s after each of its 13 writes, about 3.25 s in total, and sends typed text in one write. Human completion time is part of the developer study (task 7.11).
+
 ## Reconnect recovery (23 November 2026)
 
 `TestMeasure_ReconnectRecovery` (task 7.7) stops the IRC fixture and later the NNTP fixture, then restarts each on the same address (`lab.StartIRCAt`, `lab.StartNewsAt`). It times three things from the restart: IRC online again, NNTP online again, and the arrival on the server of a decision that was saved while NNTP was down. The decision is read back with an independent NNTP reader. The test checks that exactly one article exists for it and that it was not shown as saved while queued.

@@ -425,3 +425,79 @@ Kiro version 3.5.0, same surface and setup, on branch `kiro/7.13-test-helper-con
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
 | 38 | 7.13 | Fixed `openWorkspace` (`internal/workspace`) and `openTestServer` (`internal/web`) so the context lives until cleanup. Two new tests need the background loop: a decision queued while NNTP is down must be posted exactly once after the server restarts, with no manual refresh, checked directly and through the HTTP API. Both failed first with `pending=1` after 10 s. Kiro listed all 21 `workspace.Open` calls in tests. Three more helpers have the same defect (`internal/web/recording_test.go`, `cmd/spindle/sample_test.go`, `cmd/spindle/testhelpers_test.go`); they are left for task 7.14. No existing test depended on the dead loop, and no product defect was found. | Read the diff. Re-ran gofmt, `go vet`, and both new tests with `-race -count=2`. | see `git log` |
+
+## Record: task 7.14 more test helper contexts (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/7.14-more-helper-contexts` from `master`, task 7.14 (Requirement 18.1). Kiro did not commit. From this session on, ticks and records go in the `kiro/bookkeeping` PR, not the task PR.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 39 | 7.14 | Fixed `openRecWorkspace`, `startGateway` and `startDemo` the same way as task 7.13. It added one test per file that needs the background loop: two check that a decision queued while NNTP is down is posted exactly once after the restart, and one checks that IRC reconnects after a restart (`lab.StartIRCAt`). Each failed first (`copies=0 pending=1`, `copies=0`, and "IRC did not reconnect through the background loop"). No existing test failed after the fix, and no product code changed. | Read the diff. Re-ran gofmt, `go vet`, and the three new tests with `-race -count=2`. | `dd44757` (PR #68) |
+
+## Record: task 7.8 keyboard completion (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/7.8-keyboard-completion` from `master`, task 7.8 (Requirements 20.1, 21.1). Kiro did not commit.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 40 | 7.8 | Added a keyboard-only core-task journey to `scripts/test-terminal.py` with a `Keyboard` class that counts command keys and typed characters. The journey runs at 80×24 ASCII and at 120×36 colour from fresh data. It failed three times on wrong expected texts while being built, and each was corrected to the real screen text. Three full runs gave 9 command keys and 117 typed characters at both sizes. Kiro noted that the 3.6 s mostly comes from the script's settle waits. No product defect was found. | Read the diff. Ran `py_compile`. Checked that only API reads are used, through `wait_state`. Left `.venv/` out of the commit. | `dbbe18a` (PR #70) |
+
+## Record: tasks 4.5 and 7.12 (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, each on its own `kiro/` branch from `master`. Kiro did not commit.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 41 | 4.5 | Compared long polling with an authenticated webhook for the hosted gateway, covering exposure, authentication, restart and duplicates, delay, URL changes, the network and the work involved. The comparison is written into `design.md` §7. Decision: keep long polling. The decision relies on existing tests, so none was added. `web_fetch` was denied in non-interactive mode, so Kiro read the Bot API docs with `curl`. | Read the note and checked the cited files and tests exist. Fixed one date wording ("Checked 2026"). | PR #71 |
+| 42 | 7.12 | New `TestBrowserAndTerminalShowTheSameDecisionIdentity`. The browser API, the real TUI in a PTY at 120×36, its snapshot and the NNTP fixture agree on the decision, source and reply identities. The first run failed on a deliberately wrong count, and on a reference event ID that the test took from a second IRC client with its own network identity. Both were test errors; there was no product defect. The TUI draws no raw IDs, so the IDs are compared on its snapshot. | Re-ran `go vet` and the test with `-race`. | `f73bce3` (PR #72) |
+
+## Record: task 8.9 winget manifest (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/8.9-winget-manifest` from `master`. Kiro did not commit, and nothing was submitted.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 43 | 8.9 (prepare) | Wrote a static winget manifest for `Decionis.Spindle` 0.11.0 (schema 1.12.0): a zip containing a portable `spindle.exe`, for x64 and arm64, with SHA-256 values from the release's `checksums.txt`. GoReleaser's `winget:` publisher was not used, because v0.11.0 is already published. It validated the manifest offline against the official JSON schemas; a deliberately bad entry was rejected. It also added a "not yet published" note to `docs/install.md`. | Downloaded the amd64 zip and checked that its SHA-256 matches and that `spindle.exe` is at the zip root. Changed `LicenseUrl` to point at the LICENSE file. The task stays open until the manifest is submitted and installs. | `1bac440` (PR #73) |
+
+## Record: task 2.8 P2 correctness review (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/2.8-p2-correctness` from `master`. Kiro did not commit.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 44 | 2.8 | Probed seven P2 properties with adversarial tests. **Finding:** a decision title that looks like an RFC 2047 encoded word (for example `=?utf-8?q?x?=`) was posted raw and read back decoded. After a refresh, a restart or a lost acknowledgement, the gateway saw different content under its own Message-ID, so a correctly stored decision could fail as a conflict. Fix: `encodeSubject` in `internal/wire/nntp.go` sends such titles as base64 encoded words, split on rune boundaries. It failed first in `TestDecisionBodyWithProtocolLookalikesIsStoredExactly` and in three article-fidelity cases. Five other probes passed and are kept as regression tests: concurrency, payload sameness, restart states, replies and Message-IDs. Kiro also noted a spec gap: replies attach only to the root (new task 2.9). | Read the fix, including the rune-boundary split and RFC 2047 folding. Re-ran `go vet` and `-race` on `internal/wire`. CI's interoperability job checks the encoding against real INN2. | `52f8f01` (PR #74) |
+
+## Record: task 5.9 Windows recording through ConPTY (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/5.9-windows-conpty` from `master`. Kiro did not commit. The Windows code has not run yet; the new `windows` CI job on PR #75 is its first run.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 45 | 5.9 | Added a ConPTY backend for `internal/termshare/record` using `golang.org/x/sys/windows`. The limits, stop reasons and output sink are shared with Unix through `record_common.go`. Builds older than 17763 get a plain message. `cmd/spindle` gains resize polling and VT output mode. A new `windows-latest` test job runs in `test.yml`. Offline, the first failing runs were build failures only (undefined `checkWindowsBuild`, `Available`, `pollResize`), because the behaviour tests can only run on Windows. | Read the backend: environment is passed to the child and not recorded, input is not recorded, and the unsafe use is limited to the attribute call. Ran `GOOS=windows go vet`. Task 5.9 is not ticked until the Windows job passes. | `c812e63` (PR #75) |
+
+## Record: task 5.10 phone recording player (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/5.10-phone-recording-player` from `master`. Kiro did not commit.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 46 | 5.10 | Added a device-scoped frames route, `GET /api/handoff/recordings/frames`. It requires a session bound to the ticket (otherwise 403) and a recording attached to that handoff's thread (otherwise 404), and it shares the owner route's frames code and limits. Also added `phone-recording.js`, which draws through `frame.js`. Failing first: the Go test got 403, and the browser spec could not find `.rec-status`. The full Playwright suite passed 66 of 66, with axe and the injection text checked. There is no Go case for an expired handoff, which takes the same check as a revoked one. | Read the guard change in `access.go` (GET only, one path) and the ticket check in the route. Searched the diff for `innerHTML`-style calls and found none. | `5bc5d98` (PR #77) |
+
+## Record: PR monitoring repairs (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup. These are repair tasks under `.kiro/steering/pr-monitoring.md`. Kiro did not commit.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| — | 5.9 repair 1 | The first Windows CI run on PR #75 failed in 28 tests. Kiro grouped the causes. (A) The CRLF checkout broke `TestHelpListsEveryCommand` and every screen-corpus case; the fix is a `.gitattributes` that keeps LF, with byte-exact testdata marked `-text`, and renormalizing changes no tracked file. (B) The ConPTY child wrote to the parent's handles; the fix sets `STARTF_USESTDHANDLES` with zero std handles. (C) Fixed 2 s sleeps became prompt waits with a deadline. B and C are unverified until the next Windows run. | Read the diff, then pushed it to PR #75. The next `windows` job is the proof. | `8c71feb` (PR #75) |
+| 47 | Flaky `TestNormalStreamIsNotStopped` | Seen failing on PR #72 CI. Cause: the test advanced the fake clock 5 s while the renderer could still be behind under `-race` load. It now waits for the frame showing the last line before advancing. It failed several times with `-count=200` under load before the fix, and passed 200 of 200 under load after. No hub change. It also saw `TestFrameRateAtMost20PerSecond` fail once (a follow-up task). | Re-ran 50 times with `-race`. | `af2a0da` (PR #78) |
+
+5.9 follow-up: after repair 1, the `windows` job on PR #75 passed (run 45273746898). All eight packages were `ok`, and the Windows tests have no skip path. Task 5.9 is ticked. The repair needed only one of the two allowed attempts.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 48 | Flaky `TestFrameRateAtMost20PerSecond` | The old test ran 1 s of real time and required at least 5 frames, so it depended on scheduling. It now drives the fake clock one frame interval per step and checks exactly one frame per interval and at most 21 in 1 s. The new test passed 300 of 300 under load. The old test also passed 300 runs under load, so the failure was not reproduced; the cause comes from reading the code. The upper bound is unchanged and the hub was not changed. | Re-ran 30 times with `-race`. | `b54b408` (PR #79) |
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 49 | Recording list race | Found from PR #75 CI, where "Escape run" was listed twice. Cause: the attach dialog checked only `dialog.open` after awaiting `/api/recordings`, so after Esc and a reopen a slow response from the closed dialog filled the new one too. A per-open sequence number now lets only the newest open fill the list. The new test delays the first response; it failed with 2 entries first, then passed. The full browser suite passed 67 of 67. Kiro also listed the older escaped `innerHTML` sites (new task 3.10). | Ran `node --check`. Re-ran #75's failed job, and it passed. | `be2d56d` (PR #80) |

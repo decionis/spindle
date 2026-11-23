@@ -28,7 +28,9 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 2.5 Archive result and IRC announcement reported separately. Req 6.8 · Proof: workspace tests.
 - [x] 2.6 Replies keep References; replayed update gives one reply; orphan replies shown. Req 7 · Proof: journey and Telegram tests.
 - [x] 2.7 Restart recovery, Markdown export, `spindle recover`. Req 8 · Proof: `integration_tests/recovery_test.go`, export tests.
-- [ ] 2.8 Evidence: a Kiro correctness session on P2 code with a concrete finding and fix. Req 24.1 · Proof: a row in `docs/evidence/kiro-run.md`. Kiro's earlier P2 review found no defect; that does not close this task.
+- [x] 2.8 Evidence: a Kiro correctness session on P2 code with a concrete finding and fix. Req 24.1 · Proof: Kiro session 44 (PR #74). Finding: a title that looks like an RFC 2047 encoded word came back decoded from the archive, so a correctly stored decision could fail as a conflict after a lost acknowledgement; fixed in `internal/wire` `encodeSubject`, proved by `TestDecisionBodyWithProtocolLookalikesIsStoredExactly`.
+
+- [ ] 2.9 Decide whether a reply may answer another reply. Today `Reply` takes only a root and refuses a reply to a reply, so `References` is always `[root]`; Requirement 7.1 says root and parent. Either allow nested replies with full `References`, or change 7.1 to say replies attach to the root. Found in task 2.8. Req 7.1 · Proof: the requirement and code agree, with a test. Owner decides.
 
 ## P3 — Terminal and browser
 
@@ -39,6 +41,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 3.5 Browser workspace and website from shared tokens; dialogs with focus return; four widths; 44 px targets; axe. Req 10 · Proof: `integration_tests/browser/*.spec.mjs`.
 - [x] 3.6 Loading, empty, offline, failed, saved, retry states; no-gateway hint. Req 11 · Proof: browser specs, `internal/tui/nogateway_test.go`.
 - [x] 3.7 CLI help and errors [U12]; terminal-required message. Req 21.5-21.6 · Proof: `cmd/spindle/main_test.go`, `needterminal_test.go`.
+- [ ] 3.10 Replace the older templated `innerHTML` in `app.js`, `media.js` and `telegram.js` (about 18 sites, each escaped with `esc()`) with `createElement`/`textContent`, one view at a time, keeping every browser journey and axe check green. Found during the 23 November PR patrol. Req 10, tech steering · Proof: a grep for `innerHTML`, `outerHTML` and `insertAdjacentHTML` in `internal/web/static` finds none, and the full browser suite passes.
 - [ ] 3.8 Evidence: a walkthrough by someone who did not build Spindle. Req 19.4 · Proof: dated record in `docs/evidence/`. Owner task.
 - [ ] 3.9 Evidence: a manual screen-reader pass of the browser workspace. Req 19.4 · Proof: dated record with reader and browser versions. Owner task.
 
@@ -48,7 +51,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 4.2 Telegram pairing, allowlist, dedup, wrong-thread and revocation handling. Req 12.3-12.6 · Proof: `TestTelegramPairDeliverRouteReplayRestartAndRevoke`; observed on Telegram Desktop.
 - [x] 4.3 Hosted owner sign-in, one-use device links, expiry, rate limit and lockout. Req 13 · Proof: `internal/access` and `integration_tests/browser/hosted.spec.mjs`.
 - [ ] 4.4 Evidence: a physical-phone round trip with sanitized provider receipts. Req 12.4, 19.4 · Proof: dated record in `docs/evidence/`. Owner task.
-- [ ] 4.5 Decide webhook or long polling for the hosted Telegram path and record the choice. Req 12.3 · Proof: a note in `design.md` §7, and a test if a webhook is built.
+- [x] 4.5 Decide webhook or long polling for the hosted Telegram path and record the choice. Req 12.3 · Proof: "Telegram transport when hosted" in `design.md` §7: keep long polling (Kiro session 41, PR #71).
 
 ## P5 — Optional media and terminal sharing
 
@@ -60,8 +63,8 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 5.6 Human review of a sanitized recording [T11]. Req 15 · Proof: `docs/evidence/kiro-run.md`.
 - [x] 5.7 Live share hub, one-use viewer links, `spindle share`, viewer page [T12-T16]. Req 16.1-16.6 · Proof: `internal/termshare/hub`, `internal/web/share_test.go`, `watch.spec.mjs`, `smoke-share.sh`.
 - [x] 5.8 One wording per stop reason, restart notice, remove a viewer, Live share panel, test link lifetime [T17-T21]. Req 16.6-16.8 · Proof: `share_restart_test.go`, `share_viewers_test.go`, `share-panel.spec.mjs`.
-- [ ] 5.9 Recording and sharing on Windows through ConPTY. Req 15.10 · Proof: `cmd/spindle` Windows tests and a `windows-install` CI run that records.
-- [ ] 5.10 Recording player on the phone page. Req 15.8, 12 · Proof: a device-scoped frames route test and a phone-width browser spec.
+- [x] 5.9 Recording and sharing on Windows through ConPTY. Req 15.10 · Proof: the `windows` job in `test.yml` passed on PR #75 (run 45273746898), including `TestShortCommandsOutputIsRecordedThroughConPTY` and the Ctrl+] record and share tests (Kiro session 45 and repair 1).
+- [x] 5.10 Recording player on the phone page. Req 15.8, 12 · Proof: `TestDeviceSessionPlaysOnlyTheHandedOffThreadsRecording` and `phone-recording.spec.mjs` (Kiro session 46, PR #77).
 
 ## Data control
 
@@ -77,13 +80,13 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 7.5 Idle memory measured (22.2 MiB RSS, one run). Req 20.1 · Proof: `docs/gap-review-2.md`.
 - [x] 7.6 Study materials: `--sample retry|cache`, transcripts, answer key. Req 19.2, 21.7 · Proof: `internal/lab/sample_test.go`, `cmd/spindle/sample_test.go`.
 - [x] 7.7 Measure reconnect recovery time: from the server coming back to IRC and NNTP both online and a queued decision saved. Req 20.1 · Proof: `TestMeasure_ReconnectRecovery` (restarts each fixture on the same address), "Reconnect recovery" in `docs/implementation-status.md`: about 3.0 s in three runs, set by the 3 s refresh tick (Kiro session 37).
-- [ ] 7.8 Measure keyboard completion of the core task (key count and time) in the PTY journey. Req 20.1, 21.1 · Proof: output of `scripts/test-terminal.py` recorded with the machine.
+- [x] 7.8 Measure keyboard completion of the core task (key count and time) in the PTY journey. Req 20.1, 21.1 · Proof: `keyboard_completion` in the JSON report of `scripts/test-terminal.py`: 9 command keys and 117 typed characters at 80×24 and 120×36 in three runs (Kiro session 40, PR #70).
 - [ ] 7.9 Three repeatable clean-data demos, recorded. Req 19.1 · Proof: dated record with revision and commands.
 - [ ] 7.10 Dry run of the study with one uncounted person. Req 19.2 · Proof: notes and any wording changes in `docs/developer-study-plan.md`. Owner task.
 - [ ] 7.11 The 3-5 person developer study, including first-install time for a person. Req 19.2-19.3, 19.5 · Proof: report in `docs/evidence/`. Owner task.
-- [ ] 7.12 Check that browser and terminal show the same identities for one decision. Req 19.6 · Proof: a journey test comparing `/api/state` with TUI-rendered IDs.
+- [x] 7.12 Check that browser and terminal show the same identities for one decision. Req 19.6 · Proof: `TestBrowserAndTerminalShowTheSameDecisionIdentity` in `integration_tests/identity_test.go` (Kiro session 42, PR #72).
 - [x] 7.13 Fix the test helpers that cancel `workspace.Open`'s context on return: `openWorkspace` in `internal/workspace/outbox_test.go` and `openTestServer` in `internal/web/server_test.go`. Req 18.1 · Proof: `TestQueuedDecisionIsPostedOnceByBackgroundLoop` and `TestHandler_QueuedResurrectIsSavedByBackgroundLoop` failed before the fix (pending=1 after 10 s) and pass after (Kiro session 38).
-- [ ] 7.14 Same helper fix for `openRecWorkspace` in `internal/web/recording_test.go` and the helpers in `cmd/spindle/sample_test.go` and `cmd/spindle/testhelpers_test.go`, found in task 7.13. Req 18.1 · Proof: each helper keeps the context until cleanup, and one test per file shows the background loop running.
+- [x] 7.14 Same helper fix for `openRecWorkspace` in `internal/web/recording_test.go`, `startGateway` in `cmd/spindle/testhelpers_test.go` and `startDemo` in `cmd/spindle/sample_test.go`, found in task 7.13. Req 18.1 · Proof: `TestRecordingWorkspaceQueuedDecisionIsPostedOnceByBackgroundLoop`, `TestGatewayQueuedDecisionIsPostedOnceByBackgroundLoop` and `TestDemoWorkspaceReconnectsIRCByBackgroundLoop` failed before the fix and pass after (Kiro session 39, PR #68).
 
 ## P7 — Distribution, hosting and judge materials
 
@@ -102,8 +105,5 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 
 ## Order for the open tasks
 
-1. 7.14, 7.8, 7.12 (Kiro: test helpers, measurement and journey tests).
-2. 2.8 (Kiro: a correctness review of P2 code that finds and fixes a real defect, or records that none was found).
-3. 4.5, then 5.10, then 5.9 (Kiro, in that order; cut 5.9 first if time is short).
-4. 8.9 (Kiro, needs owner approval to publish).
-5. Owner tasks: 3.8, 3.9, 4.4, 7.9-7.11, 8.8, 8.10-8.12.
+1. 8.9 (Kiro prepares; the owner publishes).
+2. Owner tasks: 3.8, 3.9, 4.4, 7.9-7.11, 8.8, 8.10-8.12.
