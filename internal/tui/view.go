@@ -90,7 +90,7 @@ func (m model) paneWidths() (rail, live, archive int) {
 }
 func (m model) headerRows() []string {
 	width := m.width - 2
-	left := tone("spindle", living) + "  " + tone("A room with a memory.", mutedColor)
+	left := tone("Spindle", living) + "  " + tone("A room with a memory.", mutedColor)
 	first := left + strings.Repeat(" ", max(0, width-lipgloss.Width(left)))
 	if os.Getenv("SPINDLE_DEBUG") != "" {
 		size := fmt.Sprintf("%d × %d", m.width, m.height)

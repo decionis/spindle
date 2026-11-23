@@ -286,3 +286,16 @@ func TestMediaOverlayFooterIsUnchanged(t *testing.T) {
 		}
 	}
 }
+
+// The header wordmark is the product name, capitalised.
+func TestHeaderWordmarkIsCapitalised(t *testing.T) {
+	t.Setenv("NO_COLOR", "1")
+	for _, size := range [][2]int{{80, 24}, {120, 36}} {
+		m := baseModel()
+		m.width, m.height = size[0], size[1]
+		first := strings.Split(m.View().Content, "\n")[0]
+		if !strings.HasPrefix(strings.TrimSpace(first), "Spindle  A room with a memory.") {
+			t.Errorf("%dx%d header starts %q, want \"Spindle  A room with a memory.\"", size[0], size[1], strings.TrimSpace(first))
+		}
+	}
+}
