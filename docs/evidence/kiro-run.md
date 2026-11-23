@@ -450,3 +450,11 @@ Kiro version 3.5.0, same surface and setup, each on its own `kiro/` branch from 
 |---|---|---|---|---|
 | 41 | 4.5 | Compared long polling with an authenticated webhook for the hosted gateway, covering exposure, authentication, restart and duplicates, delay, URL changes, the network and the work involved. The comparison is written into `design.md` §7. Decision: keep long polling. The decision relies on existing tests, so none was added. `web_fetch` was denied in non-interactive mode, so Kiro read the Bot API docs with `curl`. | Read the note and checked the cited files and tests exist. Fixed one date wording ("Checked 2026"). | PR #71 |
 | 42 | 7.12 | New `TestBrowserAndTerminalShowTheSameDecisionIdentity`. The browser API, the real TUI in a PTY at 120×36, its snapshot and the NNTP fixture agree on the decision, source and reply identities. The first run failed on a deliberately wrong count, and on a reference event ID that the test took from a second IRC client with its own network identity. Both were test errors; there was no product defect. The TUI draws no raw IDs, so the IDs are compared on its snapshot. | Re-ran `go vet` and the test with `-race`. | `f73bce3` (PR #72) |
+
+## Record: task 8.9 winget manifest (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/8.9-winget-manifest` from `master`. Kiro did not commit, and nothing was submitted.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 43 | 8.9 (prepare) | Wrote a static winget manifest for `Decionis.Spindle` 0.11.0 (schema 1.12.0): a zip containing a portable `spindle.exe`, for x64 and arm64, with SHA-256 values from the release's `checksums.txt`. GoReleaser's `winget:` publisher was not used, because v0.11.0 is already published. It validated the manifest offline against the official JSON schemas; a deliberately bad entry was rejected. It also added a "not yet published" note to `docs/install.md`. | Downloaded the amd64 zip and checked that its SHA-256 matches and that `spindle.exe` is at the zip root. Changed `LicenseUrl` to point at the LICENSE file. The task stays open until the manifest is submitted and installs. | `1bac440` (PR #73) |
