@@ -144,6 +144,30 @@ test("Escape closes the dialog and returns focus to the opening button", async (
   expect((await page.request.get(new URL("/api/recordings", appURL).href)).ok()).toBeTruthy();
 });
 
+test("a slow list response from a closed dialog never fills the reopened dialog", async ({page, appURL}) => {
+  await upload(page, appURL, "Stale run", plainCast());
+  await openEditor(page);
+  let requests = 0;
+  await page.route("**/api/recordings", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    requests++;
+    if (requests === 1) await new Promise((resolve) => setTimeout(resolve, 800));
+    return route.continue();
+  });
+  const {opener, dialog} = await openAttach(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await opener.click();
+  await expect(dialog).toBeVisible();
+  const list = dialog.locator("#recording-list");
+  await expect(list.locator("button", {hasText: "Stale run"})).toHaveCount(1);
+  // Let the first (stale) response arrive and be handled.
+  await expect.poll(() => requests).toBe(2);
+  await page.waitForTimeout(1200);
+  await expect(list.locator("button", {hasText: "Stale run"})).toHaveCount(1);
+  await expect(list.locator("button")).toHaveCount(1);
+});
+
 test("play, pause, seek and speed are stated in text", async ({page, appURL}) => {
   await page.emulateMedia({reducedMotion: "reduce"});
   await upload(page, appURL, "Controls run", plainCast());
