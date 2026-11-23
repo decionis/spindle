@@ -441,3 +441,12 @@ Kiro version 3.5.0, same surface and setup, on branch `kiro/7.8-keyboard-complet
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
 | 40 | 7.8 | Added a keyboard-only core-task journey to `scripts/test-terminal.py` with a `Keyboard` class that counts command keys and typed characters. The journey runs at 80×24 ASCII and at 120×36 colour from fresh data. It failed three times on wrong expected texts while being built, and each was corrected to the real screen text. Three full runs gave 9 command keys and 117 typed characters at both sizes. Kiro noted that the 3.6 s mostly comes from the script's settle waits. No product defect was found. | Read the diff. Ran `py_compile`. Checked that only API reads are used, through `wait_state`. Left `.venv/` out of the commit. | `dbbe18a` (PR #70) |
+
+## Record: tasks 4.5 and 7.12 (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, each on its own `kiro/` branch from `master`. Kiro did not commit.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 41 | 4.5 | Compared long polling with an authenticated webhook for the hosted gateway, covering exposure, authentication, restart and duplicates, delay, URL changes, the network and the work involved. The comparison is written into `design.md` §7. Decision: keep long polling. The decision relies on existing tests, so none was added. `web_fetch` was denied in non-interactive mode, so Kiro read the Bot API docs with `curl`. | Read the note and checked the cited files and tests exist. Fixed one date wording ("Checked 2026"). | PR #71 |
+| 42 | 7.12 | New `TestBrowserAndTerminalShowTheSameDecisionIdentity`. The browser API, the real TUI in a PTY at 120×36, its snapshot and the NNTP fixture agree on the decision, source and reply identities. The first run failed on a deliberately wrong count, and on a reference event ID that the test took from a second IRC client with its own network identity. Both were test errors; there was no product defect. The TUI draws no raw IDs, so the IDs are compared on its snapshot. | Re-ran `go vet` and the test with `-race`. | `f73bce3` (PR #72) |

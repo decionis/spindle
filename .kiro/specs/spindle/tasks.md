@@ -48,7 +48,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 4.2 Telegram pairing, allowlist, dedup, wrong-thread and revocation handling. Req 12.3-12.6 · Proof: `TestTelegramPairDeliverRouteReplayRestartAndRevoke`; observed on Telegram Desktop.
 - [x] 4.3 Hosted owner sign-in, one-use device links, expiry, rate limit and lockout. Req 13 · Proof: `internal/access` and `integration_tests/browser/hosted.spec.mjs`.
 - [ ] 4.4 Evidence: a physical-phone round trip with sanitized provider receipts. Req 12.4, 19.4 · Proof: dated record in `docs/evidence/`. Owner task.
-- [ ] 4.5 Decide webhook or long polling for the hosted Telegram path and record the choice. Req 12.3 · Proof: a note in `design.md` §7, and a test if a webhook is built.
+- [x] 4.5 Decide webhook or long polling for the hosted Telegram path and record the choice. Req 12.3 · Proof: "Telegram transport when hosted" in `design.md` §7: keep long polling (Kiro session 41, PR #71).
 
 ## P5 — Optional media and terminal sharing
 
@@ -81,7 +81,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [ ] 7.9 Three repeatable clean-data demos, recorded. Req 19.1 · Proof: dated record with revision and commands.
 - [ ] 7.10 Dry run of the study with one uncounted person. Req 19.2 · Proof: notes and any wording changes in `docs/developer-study-plan.md`. Owner task.
 - [ ] 7.11 The 3-5 person developer study, including first-install time for a person. Req 19.2-19.3, 19.5 · Proof: report in `docs/evidence/`. Owner task.
-- [ ] 7.12 Check that browser and terminal show the same identities for one decision. Req 19.6 · Proof: a journey test comparing `/api/state` with TUI-rendered IDs.
+- [x] 7.12 Check that browser and terminal show the same identities for one decision. Req 19.6 · Proof: `TestBrowserAndTerminalShowTheSameDecisionIdentity` in `integration_tests/identity_test.go` (Kiro session 42, PR #72).
 - [x] 7.13 Fix the test helpers that cancel `workspace.Open`'s context on return: `openWorkspace` in `internal/workspace/outbox_test.go` and `openTestServer` in `internal/web/server_test.go`. Req 18.1 · Proof: `TestQueuedDecisionIsPostedOnceByBackgroundLoop` and `TestHandler_QueuedResurrectIsSavedByBackgroundLoop` failed before the fix (pending=1 after 10 s) and pass after (Kiro session 38).
 - [x] 7.14 Same helper fix for `openRecWorkspace` in `internal/web/recording_test.go`, `startGateway` in `cmd/spindle/testhelpers_test.go` and `startDemo` in `cmd/spindle/sample_test.go`, found in task 7.13. Req 18.1 · Proof: `TestRecordingWorkspaceQueuedDecisionIsPostedOnceByBackgroundLoop`, `TestGatewayQueuedDecisionIsPostedOnceByBackgroundLoop` and `TestDemoWorkspaceReconnectsIRCByBackgroundLoop` failed before the fix and pass after (Kiro session 39, PR #68).
 
@@ -102,8 +102,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 
 ## Order for the open tasks
 
-1. 7.12 (Kiro: identity journey test).
-2. 2.8 (Kiro: a correctness review of P2 code that finds and fixes a real defect, or records that none was found).
-3. 4.5, then 5.10, then 5.9 (Kiro, in that order; cut 5.9 first if time is short).
-4. 8.9 (Kiro, needs owner approval to publish).
-5. Owner tasks: 3.8, 3.9, 4.4, 7.9-7.11, 8.8, 8.10-8.12.
+1. 2.8 (Kiro: a correctness review of P2 code that finds and fixes a real defect, or records that none was found).
+2. 5.10, then 5.9 (Kiro, in that order; cut 5.9 first if time is short).
+3. 8.9 (Kiro prepares; the owner publishes).
+4. Owner tasks: 3.8, 3.9, 4.4, 7.9-7.11, 8.8, 8.10-8.12.
