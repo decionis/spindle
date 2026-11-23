@@ -99,11 +99,11 @@ func TestCtrlBracketStopsTheShareOnWindowsAndIsNeverSent(t *testing.T) {
 	done := make(chan error, 1)
 	go func() { done <- runShare(e.stdio, []string{"--url", g.URL, "--", "cmd.exe"}) }()
 	go func() {
-		time.Sleep(2 * time.Second) // let the shell start reading
+		// Wait for the shell's prompt (it ends in ">") before typing.
+		winWaitFor(func() bool { return strings.Contains(g.sent(), ">") })
+		mark := len(g.sent())
 		_, _ = pw.Write([]byte("hi"))
-		for i := 0; i < 1500 && !strings.Contains(g.sent(), "hi"); i++ {
-			time.Sleep(20 * time.Millisecond)
-		}
+		winWaitFor(func() bool { return strings.Contains(g.sent()[min(mark, len(g.sent())):], "hi") })
 		_, _ = pw.Write([]byte("\x1d"))
 	}()
 	select {

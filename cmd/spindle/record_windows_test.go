@@ -70,11 +70,11 @@ func TestCtrlBracketStopsTheRecordingOnWindowsAndIsNeverRecorded(t *testing.T) {
 		done <- runRecord(e.stdio, []string{"--url", winDeadURL, "--caption", "stop key", "--keep", keep, "--", "cmd.exe"})
 	}()
 	go func() {
-		time.Sleep(2 * time.Second) // let the shell start reading
+		// Wait for the shell's prompt (it ends in ">") before typing.
+		winWaitFor(func() bool { return strings.Contains(display.String(), ">") })
+		mark := len(display.String())
 		_, _ = pw.Write([]byte("hi"))
-		for i := 0; i < 1500 && !strings.Contains(display.String(), "hi"); i++ {
-			time.Sleep(20 * time.Millisecond)
-		}
+		winWaitFor(func() bool { return strings.Contains(display.String()[min(mark, len(display.String())):], "hi") })
 		_, _ = pw.Write([]byte("\x1d"))
 	}()
 	var err error
@@ -117,5 +117,12 @@ func TestRecordingStartsAtTheConsoleSize(t *testing.T) {
 	e.term.cols, e.term.rows = 100, 30
 	if c, r := recordSize(e.stdio); c != 100 || r != 30 {
 		t.Fatalf("recordSize = %dx%d", c, r)
+	}
+}
+
+// winWaitFor polls cond until it holds or 30 s pass.
+func winWaitFor(cond func() bool) {
+	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline) && !cond(); {
+		time.Sleep(20 * time.Millisecond)
 	}
 }

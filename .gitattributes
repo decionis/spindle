@@ -1,0 +1,21 @@
+# Keep LF in the working tree on every OS. Tests read source and testdata
+# files and compare bytes, so a CRLF checkout on Windows must not happen.
+* text=auto eol=lf
+
+# Binary files are never converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.gz binary
+*.zip binary
+*.cast -text
+
+# Byte-exact fixtures: some hold deliberate CRLF, so never normalize them.
+internal/termshare/screen/testdata/*.in -text
+internal/termshare/screen/testdata/fuzz/** -text

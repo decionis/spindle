@@ -254,6 +254,12 @@ func start(name string, args, env []string, cols, rows int) (*session, error) {
 	var si windows.StartupInfoEx
 	si.StartupInfo.Cb = uint32(unsafe.Sizeof(si))
 	si.ProcThreadAttributeList = attrs.List()
+	// Name the three standard handles as zero. Without this a command whose
+	// parent has redirected standard handles (a CI runner, a pipe) can be
+	// given those instead of the pseudo console, and its output never reaches
+	// the recorder. Handles are not inherited (bInheritHandles is false).
+	si.StartupInfo.Flags |= windows.STARTF_USESTDHANDLES
+	si.StartupInfo.StdInput, si.StartupInfo.StdOutput, si.StartupInfo.StdErr = 0, 0, 0
 
 	var pi windows.ProcessInformation
 	flags := uint32(windows.EXTENDED_STARTUPINFO_PRESENT | windows.CREATE_UNICODE_ENVIRONMENT | windows.CREATE_SUSPENDED)
