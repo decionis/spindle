@@ -77,7 +77,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 7.5 Idle memory measured (22.2 MiB RSS, one run). Req 20.1 · Proof: `docs/gap-review-2.md`.
 - [x] 7.6 Study materials: `--sample retry|cache`, transcripts, answer key. Req 19.2, 21.7 · Proof: `internal/lab/sample_test.go`, `cmd/spindle/sample_test.go`.
 - [x] 7.7 Measure reconnect recovery time: from the server coming back to IRC and NNTP both online and a queued decision saved. Req 20.1 · Proof: `TestMeasure_ReconnectRecovery` (restarts each fixture on the same address), "Reconnect recovery" in `docs/implementation-status.md`: about 3.0 s in three runs, set by the 3 s refresh tick (Kiro session 37).
-- [ ] 7.8 Measure keyboard completion of the core task (key count and time) in the PTY journey. Req 20.1, 21.1 · Proof: output of `scripts/test-terminal.py` recorded with the machine.
+- [x] 7.8 Measure keyboard completion of the core task (key count and time) in the PTY journey. Req 20.1, 21.1 · Proof: `keyboard_completion` in the JSON report of `scripts/test-terminal.py`: 9 command keys and 117 typed characters at 80×24 and 120×36 in three runs (Kiro session 40, PR #70).
 - [ ] 7.9 Three repeatable clean-data demos, recorded. Req 19.1 · Proof: dated record with revision and commands.
 - [ ] 7.10 Dry run of the study with one uncounted person. Req 19.2 · Proof: notes and any wording changes in `docs/developer-study-plan.md`. Owner task.
 - [ ] 7.11 The 3-5 person developer study, including first-install time for a person. Req 19.2-19.3, 19.5 · Proof: report in `docs/evidence/`. Owner task.
@@ -102,7 +102,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 
 ## Order for the open tasks
 
-1. 7.8, 7.12 (Kiro: measurement and journey tests).
+1. 7.12 (Kiro: identity journey test).
 2. 2.8 (Kiro: a correctness review of P2 code that finds and fixes a real defect, or records that none was found).
 3. 4.5, then 5.10, then 5.9 (Kiro, in that order; cut 5.9 first if time is short).
 4. 8.9 (Kiro, needs owner approval to publish).

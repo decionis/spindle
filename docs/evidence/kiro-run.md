@@ -433,3 +433,11 @@ Kiro version 3.5.0, same surface and setup, on branch `kiro/7.14-more-helper-con
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
 | 39 | 7.14 | Fixed `openRecWorkspace`, `startGateway` and `startDemo` the same way as task 7.13. It added one test per file that needs the background loop: two check that a decision queued while NNTP is down is posted exactly once after the restart, and one checks that IRC reconnects after a restart (`lab.StartIRCAt`). Each failed first (`copies=0 pending=1`, `copies=0`, and "IRC did not reconnect through the background loop"). No existing test failed after the fix, and no product code changed. | Read the diff. Re-ran gofmt, `go vet`, and the three new tests with `-race -count=2`. | `dd44757` (PR #68) |
+
+## Record: task 7.8 keyboard completion (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/7.8-keyboard-completion` from `master`, task 7.8 (Requirements 20.1, 21.1). Kiro did not commit.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 40 | 7.8 | Added a keyboard-only core-task journey to `scripts/test-terminal.py` with a `Keyboard` class that counts command keys and typed characters. The journey runs at 80×24 ASCII and at 120×36 colour from fresh data. It failed three times on wrong expected texts while being built, and each was corrected to the real screen text. Three full runs gave 9 command keys and 117 typed characters at both sizes. Kiro noted that the 3.6 s mostly comes from the script's settle waits. No product defect was found. | Read the diff. Ran `py_compile`. Checked that only API reads are used, through `wait_state`. Left `.venv/` out of the commit. | `dbbe18a` (PR #70) |
