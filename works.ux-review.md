@@ -211,7 +211,7 @@ Once all P1 and P2 items are done, run these and tick each one:
 | Date | ID | Change | By |
 | --- | --- | --- | --- |
 | 2026-11-22 | all | Tracker created from brief.ux-review.md | — |
-| 2026-11-22 | all | Kiro spec `.kiro/specs/terminal-ux` added; P2/P3 queued as K1–K8 after P1 | Claude Code |
+| 2026-11-22 | all | Kiro spec `docs/history/specs/terminal-ux` added; P2/P3 queued as K1–K8 after P1 | Claude Code |
 | 2026-11-23 | — | Owner request: header wordmark capitalised to "Spindle" (`e4a06da`); screenshots re-captured from it, because the earlier replacement commit was pushed after #62 had merged. Branch `ux-wordmark-capital` | Claude Code |
 | 2026-11-23 | UX11 | K7 by Kiro (session 36), reviewed; doubled overlay footer fixed in review; screenshots replaced at the owner's request. Branch `kiro/ux-k7-visual-fixes`, PR #62 | Kiro, Claude Code |
 | 2026-11-22 | UX10 | K6 by Kiro (session 35), reviewed with no defects found. Branch `kiro/ux-k6-sources-view`, PR #61 | Kiro, Claude Code |

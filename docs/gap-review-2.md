@@ -48,7 +48,7 @@ Scope: `master` at `730727b` (PR #39), release v0.9.0, against `brief.design.md`
 | E2 | `docs/implementation-status.md` summary says sharing is "cut on purpose"; `docs/revision-one.md` says the same. Both are now false. | D17 |
 | E3 | `docs/kiro-development.md` (the first-person Kiro report) does not include any of the 23 recorded Kiro sessions. The draft sentence in `docs/evidence/kiro-run.md` was never moved there. | D16 |
 | E4 | `README.md` "Current boundaries" says terminal recording and sharing are outside the core. | D17 |
-| E5 | `.kiro/specs/resurrection/tasks.md`: the P2 line asks for a Kiro correctness session with a finding and fix *in P2*. Kiro's real findings (combining marks, the CSI cost, the recorder file cap) are in terminal sharing, not resurrection. | D16 |
+| E5 | `docs/history/specs/resurrection/tasks.md`: the P2 line asks for a Kiro correctness session with a finding and fix *in P2*. Kiro's real findings (combining marks, the CSI cost, the recorder file cap) are in terminal sharing, not resurrection. | D16 |
 | E6 | `docs/submission-readiness.md` and the Devpost text have not been updated since v0.1. | D02 |
 
 ## 3. Performance and ease of use

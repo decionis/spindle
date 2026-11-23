@@ -24,7 +24,7 @@ The improvement I would most value is more careful capture of the details in my 
 
 ## Project material I used
 
-I kept my requirements and guidance in the tracked [.kiro/](../.kiro/) directory. I used the [requirements](../.kiro/specs/resurrection/requirements.md), [design](../.kiro/specs/resurrection/design.md) and [task plan](../.kiro/specs/resurrection/tasks.md) to make the expected behavior and acceptance checks explicit. I used the [product](../.kiro/steering/product.md), [technology](../.kiro/steering/tech.md) and [structure](../.kiro/steering/structure.md) steering notes to provide persistent project guidance.
+I kept my requirements and guidance in the tracked [.kiro/](../.kiro/) directory. I used the [requirements](history/specs/resurrection/requirements.md), [design](history/specs/resurrection/design.md) and [task plan](history/specs/resurrection/tasks.md) to make the expected behavior and acceptance checks explicit. I used the [product](../.kiro/steering/product.md), [technology](../.kiro/steering/tech.md) and [structure](../.kiro/steering/structure.md) steering notes to provide persistent project guidance.
 
 I keep the implementation history in the [development notes](implementation-status.md) and the [earlier README](https://github.com/decionis/spindle/blob/6672251/README.md). My report here describes how I used Kiro and what I would like it to improve. The [submission readiness record](submission-readiness.md#kiro-evidence-and-attribution) tracks the available supporting evidence.
 
@@ -32,7 +32,7 @@ I keep the implementation history in the [development notes](implementation-stat
 
 This section is a dated record, separate from the account above. Every line comes from `docs/evidence/kiro-run.md`, which lists each session, what was checked independently and the commit.
 
-On 21 and 22 November I ran Kiro CLI 3.5.0 (v3 engine, non-interactive) for 23 sessions in Spindle. Kiro Crew 0.12.2 drove the work around it. Each session got one task from `.kiro/specs/terminal-sharing/tasks.md` or the resurrection spec, in its own git worktree. Kiro wrote failing tests first and did not commit. I reviewed every diff, re-ran the checks and committed it, naming Kiro in the commit message.
+On 21 and 22 November I ran Kiro CLI 3.5.0 (v3 engine, non-interactive) for 23 sessions in Spindle. Kiro Crew 0.12.2 drove the work around it. Each session got one task from `docs/history/specs/terminal-sharing/tasks.md` or the resurrection spec, in its own git worktree. Kiro wrote failing tests first and did not commit. I reviewed every diff, re-ran the checks and committed it, naming Kiro in the commit message.
 
 - **What Kiro built:** the whole terminal-sharing feature. That covers the screen isolation boundary, the recording format, the recorder, the secret scan, storage on decisions, upload and playback routes, `spindle record` and `spindle play`, attaching in the terminal and the browser, the live share hub, viewer links, `spindle share`, the `/watch` page and a smoke test in the deployed stack. Before that, it fixed TLS and authentication error messages (requirement R10) and added the repository's secret scan.
 - **Real defects Kiro found:**

@@ -37,7 +37,7 @@ After editing, run the checks relevant to the change. Use protocol round trips, 
 
 Keep one editing owner per area. If switching between Kiro, Codex, and Claude, finish with a concise handoff: phase/design IDs, files changed, commands actually run, observed outcomes, remaining defects, and the next concrete step. Do not have multiple tools independently rewrite the same files.
 
-After a scope change, update the concept/design/plan before continuing the affected implementation. Track the actual status in docs/implementation-status.md and .kiro/specs/resurrection/tasks.md. Check a task only when its exit condition is demonstrated.
+After a scope change, update the concept/design/plan before continuing the affected implementation. Track the actual status in docs/implementation-status.md and .kiro/specs/spindle/tasks.md. Check a task only when its exit condition is demonstrated.
 
 ## Kiro — implementation and genuine evidence
 

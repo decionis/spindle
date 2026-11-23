@@ -87,7 +87,7 @@ Copy the table from [Evidence still to collect](evidence/README.md#developer-stu
 - every incomplete or assisted task;
 - the sample size, and that no general speedup is claimed.
 
-Then update `docs/implementation-status.md` (P6) and `.kiro/specs/resurrection/tasks.md` (the R16 evidence line). File each problem found as an issue, with the alias and task number.
+Then update `docs/implementation-status.md` (P6) and `.kiro/specs/spindle/tasks.md` (task 7.11). File each problem found as an issue, with the alias and task number.
 
 ## Consent text
 

@@ -2,8 +2,42 @@
 inclusion: always
 ---
 
-Spindle gives useful developer conversations a second life: IRC discussion → selected, human-authored NNTP decision → opt-in mobile continuation. The project owner selected Spindle from Spindle, Patchwork, and Relay.
+# Product
 
-Read brief.concept.md and the assigned phase in brief.implement.md. Application implementation is active. The current review focuses on chat, onboarding, recovery and tests; consult docs/implementation-status.md for actual results. Do not treat mockups, fixtures, or prepared .kiro files as working-feature or Kiro-use evidence.
+Spindle uses IRC for live chat and NNTP (Usenet) for threaded decisions that last. It fixes the biggest weakness of IRC, lost history, and stays keyboard-driven and terminal-native.
 
-Prefer a complete Resurrection story for Kiroween 2026. Add media or providers only after identity, persistence, keyboard UX, and one handoff are reliable. Record actual results; no invented claims.
+## The one story
+
+1. A team talks in an IRC room.
+2. Someone selects the messages that matter and **resurrects** them: a person writes a title and the reasons, and Spindle posts one NNTP article that keeps the source messages.
+3. The thread continues: replies in the terminal or browser, or on a phone the owner chose to pair.
+
+Everything else (images, terminal recordings, live sharing) is optional and must never weaken identity, persistence, keyboard use or the one handoff.
+
+## Source of truth
+
+- `brief.implement.md` is the source of truth for scope, phases P0-P7, exits and evidence.
+- `brief.design.md` holds the stable design IDs D01-D17. Cite them; do not renumber them.
+- `.kiro/specs/spindle/` turns both into requirements, design and tasks. If the spec and `brief.implement.md` disagree, `brief.implement.md` wins and the spec is fixed.
+- `docs/implementation-status.md` records what actually works. Mockups, fixtures and prepared `.kiro` files are not proof that a feature works.
+
+## Users
+
+| User | Needs |
+| --- | --- |
+| Developer in the room | Chat fast, select sources, save a decision without leaving the keyboard |
+| Teammate later | Find a decision and see exactly which messages explain it |
+| Owner on the move | Continue one chosen thread on a phone, then return to the terminal |
+| Viewer of a share | Watch one terminal command live, read-only, through a one-use link |
+
+## Product rules
+
+- A decision is human-written. Spindle never invents a summary.
+- "Saved" means the NNTP server confirmed the article. Archive success and the IRC announcement are reported separately.
+- Nothing leaves the workspace unless the owner chose it: no idle relay, no automatic upload, no whole-channel forwarding.
+- Every failure has a visible, specific state and keeps the user's text.
+- Record measured results only. A target is not a result. Never invent logs, screenshots, users, timings or Kiro usage.
+
+## Out of scope
+
+GUI video, WebRTC-to-braille, PAR2, libp2p, extra messenger bridges, remote control of a shared terminal, AI-written decisions.
