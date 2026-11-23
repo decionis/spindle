@@ -123,6 +123,26 @@ Rules: every unsafe request needs the same-origin client header (and the CSRF va
 - Revocation removes the mapping; later updates are dropped without an article or receipt.
 - The local simulator is labelled "phone simulator" wherever it appears.
 
+### Telegram transport when hosted (Req 12.3, task 4.5)
+
+**Decision: keep long polling (`getUpdates`) on the hosted gateway. Do not build a webhook now.** Checked on 23 November 2026 against the code, `deploy/`, and the Bot API docs (`setWebhook`, `getUpdates`).
+
+| Point | Long polling (built) | HTTPS webhook (not built) |
+| --- | --- | --- |
+| Inbound exposure | None. The gateway makes an outbound HTTPS call to `api.telegram.org` (`internal/telegram/api.go`, `getUpdates` with `timeout: 10`, `allowed_updates: ["message"]`). | A new public POST route on the gateway, reachable by anyone on the internet, parsing JSON before it is authenticated. |
+| Authentication | The bot token is in the request URL path of an outbound call; only Telegram's real server answers it. Nothing inbound to forge. Replies are still accepted only from the paired user and chat (`Drain`). | `setWebhook` takes `secret_token`; Telegram then sends header `X-Telegram-Bot-Api-Secret-Token`. The route would need a constant-time compare, a body limit, and a 401 with no side effect on mismatch. All of this would be new code and tests. |
+| Restart and duplicates | Covered. `Receive` writes cursor and full updates to the journal before the next `getUpdates(offset)`; `Open` reloads both; `update.ID < Cursor` is skipped; the reply key is `telegram_<bot>_<update_id>`. Telegram keeps unconfirmed updates until the offset moves past them. Tests: `TestTelegramPairDeliverRouteReplayRestartAndRevoke`, `TestTelegramFailedJournalDoesNotAcknowledgeUpdate`. | The same `Receive` and `Drain` would apply, so dedup is reused. But Telegram retries "a reasonable amount of attempts" after a non-2xx and then gives up, so the route must answer 200 only after `Receive` has saved. While the gateway restarts, updates queue only for Telegram's retry window. |
+| Delay, phone reply to article | Up to one poll cycle. Telegram returns a long poll as soon as an update exists; the loop then waits 1 s (`Run`, `1<<failures` with failures 0). Typical delay is about 1 s plus NNTP post time. Not measured here. | Push, no loop wait; saves about 1 s. Not measured here. |
+| Public URL or certificate change | No effect. Telegram never connects to the gateway. A certbot renewal restarts the gateway (`cloud-init.yaml` hook); polling resumes from the saved cursor. | A new hostname or an expired or invalid certificate stops delivery until `setWebhook` is called again. Telegram checks the certificate; `getWebhookInfo` would be needed to see `last_error_message`. |
+| Hosted network | Needs nothing inbound. | Fits: Telegram supports 443, 80, 88 and 8443, and the NSG allows 443 and 80 (`deploy/azure/main.bicep`). The gateway is already on 443 with a public certificate. |
+| Work and risk | None. Already built. | New route in `internal/web`, secret generation and storage in `deploy/judge/.env`, a `setWebhook`/`deleteWebhook` call at startup, a mode switch, and tests for forged, oversized, duplicate and restart cases. The main risk is a public pre-authentication endpoint on a gateway that otherwise has none for providers. Polling and webhook cannot run together ("You will not be able to receive updates using getUpdates for as long as an outgoing webhook is set up"). |
+
+**Reasons.** The gateway has one bot, one paired chat and a human-paced reply flow, so a delay of about a second does not matter. Polling adds no public route and no new secret, and its restart and duplicate behaviour already has tests. The webhook's one real advantage is push delivery, which this product does not need. The hosted stack also does not enable Telegram today (`deploy/judge/README.md`: "Telegram is off"; `compose.yml` passes no token), so a webhook would be code for a path that is not deployed.
+
+**Condition that would change this.** Move to a webhook if the hosted gateway must run where it cannot make long outbound requests, if one gateway must serve many bots or chats so that per-bot polling loops cost too much, or if a measured round trip shows the poll wait breaks a stated latency target. Then build it as a separate task: route `POST /telegram/webhook/<random path>`, `secret_token` from `deploy/judge/.env` compared in constant time, 64 KiB body limit, `Receive` before 200, and tests for a wrong secret, a duplicate, a restart between save and 200, and an oversized body.
+
+**Not verified.** No real-phone round trip was run for this decision, and no delay was measured. The delay figures come from the loop code.
+
 ## 8. Media, recording and sharing (Req 14-16)
 
 - Bytes live in the data folder by content hash; NNTP carries only the envelope.
@@ -199,4 +219,4 @@ CI workflows: `test.yml` (`test`, `interoperability`), `secrets.yml` (`gitleaks`
 | Recording player on the phone page | 15, 12 | Phone page shows a card only; frames route refuses devices |
 | Signed binaries | 22 | Needs paid certificates (owner) |
 | winget | 22.2 | Not published |
-| Telegram webhook when hosted | 12.3 | `brief.implement.md` P4 allows long polling locally or an authenticated HTTPS webhook when hosted; only long polling is built |
+| Telegram webhook when hosted | 12.3 | Decided (task 4.5): keep long polling when hosted. It needs no inbound route or new secret, and its restart and duplicate handling is tested. See §7 for the condition that would reopen it |
