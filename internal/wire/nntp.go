@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"spindle.local/spindle/internal/domain"
 )
@@ -27,7 +28,7 @@ var ErrArticleNotFound = errors.New("article not found")
 
 func EncodeArticle(a domain.Article) []byte {
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "From: %s\r\nSubject: %s\r\nNewsgroups: %s\r\nDate: %s\r\nMessage-ID: %s\r\nPath: spindle.local!not-for-mail\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\nX-Spindle-Origin: %s\r\n", (&mail.Address{Name: a.Author, Address: "member@spindle.local"}).String(), mime.QEncoding.Encode("utf-8", a.Subject), a.Group, a.Time.Format(time.RFC1123Z), a.ID, a.Origin)
+	fmt.Fprintf(&b, "From: %s\r\nSubject: %s\r\nNewsgroups: %s\r\nDate: %s\r\nMessage-ID: %s\r\nPath: spindle.local!not-for-mail\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\nX-Spindle-Origin: %s\r\n", (&mail.Address{Name: a.Author, Address: "member@spindle.local"}).String(), encodeSubject(a.Subject), a.Group, a.Time.Format(time.RFC1123Z), a.ID, a.Origin)
 	if len(a.References) > 0 {
 		fmt.Fprintf(&b, "References: %s\r\n", strings.Join(a.References, "\r\n "))
 	}
@@ -50,6 +51,26 @@ func EncodeArticle(a domain.Article) []byte {
 	_, _ = q.Write([]byte(a.Body))
 	_ = q.Close()
 	return b.Bytes()
+}
+
+// encodeSubject keeps a title exact. mime.QEncoding leaves printable ASCII
+// alone, so a title such as "=?utf-8?q?x?=" would be decoded by the reader into
+// a different string, and the gateway would report its own article as different
+// content. Such titles are always sent as encoded words.
+func encodeSubject(s string) string {
+	if !strings.Contains(s, "=?") {
+		return mime.QEncoding.Encode("utf-8", s)
+	}
+	var words []string
+	for s != "" {
+		n := min(45, len(s))
+		for n < len(s) && !utf8.RuneStart(s[n]) {
+			n--
+		}
+		words = append(words, "=?utf-8?b?"+base64.StdEncoding.EncodeToString([]byte(s[:n]))+"?=")
+		s = s[n:]
+	}
+	return strings.Join(words, "\r\n ")
 }
 
 // Folding encoded JSON preserves Unicode and opaque IDs without introducing
