@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
+
+PackageIdentifier: Decionis.Spindle
+PackageVersion: 0.11.0
+PackageLocale: en-US
+Publisher: Decionis
+PublisherUrl: https://github.com/decionis
+PublisherSupportUrl: https://github.com/decionis/spindle/issues
+PackageName: Spindle
+PackageUrl: https://github.com/decionis/spindle
+License: Apache-2.0
+LicenseUrl: https://github.com/decionis/spindle/blob/master/LICENSE
+ShortDescription: Turn useful IRC discussion into durable NNTP decisions, from the keyboard in a terminal.
+Description: Spindle uses IRC for live chat and NNTP (Usenet) for threaded decisions that last. Select the messages that matter, write a title and the reasons, and Spindle posts one NNTP article that keeps the source messages. It fixes the biggest weakness of IRC, lost history, and stays keyboard-driven and terminal-native.
+Moniker: spindle
+Tags:
+- irc
+- nntp
+- usenet
+- terminal
+- cli
+ManifestType: defaultLocale
+ManifestVersion: 1.12.0
