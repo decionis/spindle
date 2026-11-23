@@ -22,6 +22,19 @@ type IRC struct {
 	acceptDone chan struct{}
 	clock      func() time.Time // nil means the real time; see SetClock
 }
+
+// requireLoopback refuses any listen address that is not a loopback IP.
+func requireLoopback(addr string) error {
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return fmt.Errorf("lab: bad address %q: %w", addr, err)
+	}
+	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
+		return fmt.Errorf("lab: %q is not a loopback address; fixtures listen on loopback only", addr)
+	}
+	return nil
+}
+
 type ircPeer struct {
 	conn    net.Conn
 	writeMu sync.Mutex
@@ -37,8 +50,16 @@ func (p *ircPeer) send(line string) {
 	_, _ = fmt.Fprintf(p.conn, "%s\r\n", line)
 }
 
-func StartIRC() (*IRC, error) {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+func StartIRC() (*IRC, error) { return StartIRCAt("127.0.0.1:0") }
+
+// StartIRCAt starts the fixture on addr ("host:port"). It exists so a test can
+// restart the fixture on the address a workspace already uses. The host must be
+// a loopback IP address.
+func StartIRCAt(addr string) (*IRC, error) {
+	if err := requireLoopback(addr); err != nil {
+		return nil, err
+	}
+	l, err := net.Listen("tcp", addr)
 	if err != nil {
 		return nil, err
 	}

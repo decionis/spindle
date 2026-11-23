@@ -27,7 +27,15 @@ type News struct {
 	acceptDone chan struct{}
 }
 
-func StartNews(path string) (*News, error) {
+func StartNews(path string) (*News, error) { return StartNewsAt(path, "127.0.0.1:0") }
+
+// StartNewsAt starts the fixture on addr ("host:port") with the articles saved
+// in path. It lets a test restart the server on the address a workspace already
+// uses. The host must be a loopback IP address.
+func StartNewsAt(path, addr string) (*News, error) {
+	if err := requireLoopback(addr); err != nil {
+		return nil, err
+	}
 	s := &News{path: path, articles: []domain.Article{}, clients: map[net.Conn]bool{}, acceptDone: make(chan struct{})}
 	if err := domain.LoadJSON(path, &s.articles); err != nil {
 		return nil, err
@@ -37,7 +45,7 @@ func StartNews(path string) (*News, error) {
 			return nil, fmt.Errorf("invalid saved article: %w", err)
 		}
 	}
-	l, err := net.Listen("tcp", "127.0.0.1:0")
+	l, err := net.Listen("tcp", addr)
 	if err != nil {
 		return nil, err
 	}

@@ -76,12 +76,13 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 7.4 Machine install time measured. Req 20.1 · Proof: `scripts/measure-install.sh`.
 - [x] 7.5 Idle memory measured (22.2 MiB RSS, one run). Req 20.1 · Proof: `docs/gap-review-2.md`.
 - [x] 7.6 Study materials: `--sample retry|cache`, transcripts, answer key. Req 19.2, 21.7 · Proof: `internal/lab/sample_test.go`, `cmd/spindle/sample_test.go`.
-- [ ] 7.7 Measure reconnect recovery time: from the server coming back to IRC and NNTP both online and a queued decision saved. `TestMeasure_ReconnectRecovery` checks only that the offline state appears. Req 20.1 · Proof: the extended test and a row in `docs/implementation-status.md`.
+- [x] 7.7 Measure reconnect recovery time: from the server coming back to IRC and NNTP both online and a queued decision saved. Req 20.1 · Proof: `TestMeasure_ReconnectRecovery` (restarts each fixture on the same address), "Reconnect recovery" in `docs/implementation-status.md`: about 3.0 s in three runs, set by the 3 s refresh tick (Kiro session 37).
 - [ ] 7.8 Measure keyboard completion of the core task (key count and time) in the PTY journey. Req 20.1, 21.1 · Proof: output of `scripts/test-terminal.py` recorded with the machine.
 - [ ] 7.9 Three repeatable clean-data demos, recorded. Req 19.1 · Proof: dated record with revision and commands.
 - [ ] 7.10 Dry run of the study with one uncounted person. Req 19.2 · Proof: notes and any wording changes in `docs/developer-study-plan.md`. Owner task.
 - [ ] 7.11 The 3-5 person developer study, including first-install time for a person. Req 19.2-19.3, 19.5 · Proof: report in `docs/evidence/`. Owner task.
 - [ ] 7.12 Check that browser and terminal show the same identities for one decision. Req 19.6 · Proof: a journey test comparing `/api/state` with TUI-rendered IDs.
+- [ ] 7.13 Fix the test helpers that cancel `workspace.Open`'s context on return: `openWorkspace` in `internal/workspace/outbox_test.go` and the helper in `internal/web/server_test.go`. Found in task 7.7; with that context gone the background loop stops, so a reconnect or retry test there checks less than it seems. Req 18.1 · Proof: a test there that needs the background loop (for example NNTP down, then back) fails before the fix and passes after.
 
 ## P7 — Distribution, hosting and judge materials
 
@@ -100,7 +101,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 
 ## Order for the open tasks
 
-1. 7.7, 7.8, 7.12 (Kiro: measurement and journey tests).
+1. 7.13, 7.8, 7.12 (Kiro: test helpers, measurement and journey tests).
 2. 2.8 (Kiro: a correctness review of P2 code that finds and fixes a real defect, or records that none was found).
 3. 4.5, then 5.10, then 5.9 (Kiro, in that order; cut 5.9 first if time is short).
 4. 8.9 (Kiro, needs owner approval to publish).

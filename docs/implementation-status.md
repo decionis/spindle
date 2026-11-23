@@ -15,6 +15,22 @@ This table is the current state. Sections below the "Historical phase records" b
 | P6 Validation | Interoperability, independent reader, loopback latency, archive scale, and idle demo peak memory of 22.2 MiB (one run, macOS arm64) | Developer study; install time for a person and keyboard completion unmeasured |
 | P7 Judge-ready | Public repo, Apache 2.0, releases through v0.9.0 (Homebrew, Scoop, deb, rpm, apk, install scripts), judge deploy kit with share smoke test | New demo video for v0.9.0 and its YouTube upload, a deployed judge host, entrant declarations |
 
+## Reconnect recovery (23 November 2026)
+
+`TestMeasure_ReconnectRecovery` (task 7.7) stops the IRC fixture and later the NNTP fixture, then restarts each on the same address (`lab.StartIRCAt`, `lab.StartNewsAt`). It times three things from the restart: IRC online again, NNTP online again, and the arrival on the server of a decision that was saved while NNTP was down. The decision is read back with an independent NNTP reader. The test checks that exactly one article exists for it and that it was not shown as saved while queued.
+
+Machine: Apple M1 Pro, macOS 26.2, darwin/arm64, 8 CPUs, go1.26.4. Loopback lab fixtures. `go test -count=3 -v -run TestMeasure_ReconnectRecovery ./internal/measure`, three runs:
+
+| Run | IRC online | NNTP online | Queued decision saved |
+| --- | --- | --- | --- |
+| 1 | 2,966 ms | 3,005 ms | 3,014 ms |
+| 2 | 2,986 ms | 3,017 ms | 3,018 ms |
+| 3 | 2,983 ms | 2,986 ms | 3,008 ms |
+
+All three numbers come from the gateway's 3 s refresh tick, because the fixtures restarted before the next retry and no connect attempt failed. A longer outage adds the IRC backoff: 3 s ±20% after the first failed attempt, doubling up to 1 minute. Real networks add their own delay, and the IRC backoff decides when the first retry after a failed attempt happens.
+
+Writing the test exposed a defect in the measure test helper `openWS`, not in product code. `workspace.Open` ties its background loop to the context it is given, and `openWS` cancelled that context on return, so the workspace never reconnected. `cmd/spindle` passes a context that lives as long as the process. The helper now cancels its context at test cleanup.
+
 ## Archive sync speed (22 November 2026)
 
 From the [product review](product-review.md). A CPU profile of `TestMeasure_ArchiveScale` showed two causes of slow full sync:
