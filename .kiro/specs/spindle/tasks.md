@@ -82,7 +82,8 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [ ] 7.10 Dry run of the study with one uncounted person. Req 19.2 · Proof: notes and any wording changes in `docs/developer-study-plan.md`. Owner task.
 - [ ] 7.11 The 3-5 person developer study, including first-install time for a person. Req 19.2-19.3, 19.5 · Proof: report in `docs/evidence/`. Owner task.
 - [ ] 7.12 Check that browser and terminal show the same identities for one decision. Req 19.6 · Proof: a journey test comparing `/api/state` with TUI-rendered IDs.
-- [ ] 7.13 Fix the test helpers that cancel `workspace.Open`'s context on return: `openWorkspace` in `internal/workspace/outbox_test.go` and the helper in `internal/web/server_test.go`. Found in task 7.7; with that context gone the background loop stops, so a reconnect or retry test there checks less than it seems. Req 18.1 · Proof: a test there that needs the background loop (for example NNTP down, then back) fails before the fix and passes after.
+- [x] 7.13 Fix the test helpers that cancel `workspace.Open`'s context on return: `openWorkspace` in `internal/workspace/outbox_test.go` and `openTestServer` in `internal/web/server_test.go`. Req 18.1 · Proof: `TestQueuedDecisionIsPostedOnceByBackgroundLoop` and `TestHandler_QueuedResurrectIsSavedByBackgroundLoop` failed before the fix (pending=1 after 10 s) and pass after (Kiro session 38).
+- [ ] 7.14 Same helper fix for `openRecWorkspace` in `internal/web/recording_test.go` and the helpers in `cmd/spindle/sample_test.go` and `cmd/spindle/testhelpers_test.go`, found in task 7.13. Req 18.1 · Proof: each helper keeps the context until cleanup, and one test per file shows the background loop running.
 
 ## P7 — Distribution, hosting and judge materials
 
@@ -101,7 +102,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 
 ## Order for the open tasks
 
-1. 7.13, 7.8, 7.12 (Kiro: test helpers, measurement and journey tests).
+1. 7.14, 7.8, 7.12 (Kiro: test helpers, measurement and journey tests).
 2. 2.8 (Kiro: a correctness review of P2 code that finds and fixes a real defect, or records that none was found).
 3. 4.5, then 5.10, then 5.9 (Kiro, in that order; cut 5.9 first if time is short).
 4. 8.9 (Kiro, needs owner approval to publish).
