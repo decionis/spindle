@@ -32,20 +32,32 @@ import (
 // httptest.Server backed by the web handler. It is closed on test cleanup.
 func openTestServer(t *testing.T) (*httptest.Server, *workspace.Workspace) {
 	t.Helper()
+	srv, w, _, _ := openTestServerWithNews(t)
+	return srv, w
+}
+
+// openTestServerWithNews is openTestServer that also returns the news fixture
+// and its store path so a test can stop and restart the archive.
+func openTestServerWithNews(t *testing.T) (*httptest.Server, *workspace.Workspace, *lab.News, string) {
+	t.Helper()
 	dir := t.TempDir()
 	irc, err := lab.StartIRC()
 	if err != nil {
 		t.Fatal("start IRC:", err)
 	}
 	t.Cleanup(irc.Close)
-	news, err := lab.StartNews(filepath.Join(dir, "news.json"))
+	newsPath := filepath.Join(dir, "news.json")
+	news, err := lab.StartNews(newsPath)
 	if err != nil {
 		t.Fatal("start NNTP:", err)
 	}
 	t.Cleanup(news.Close)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
-	defer cancel()
+	// Open ties the background reconnect, refresh and retry loop to ctx, so
+	// ctx must live as long as the test. cancel is registered before w.Close
+	// so it runs after Close (cleanups run last-in, first-out).
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel) // runs after w.Close
 	w, err := workspace.Open(ctx, workspace.Config{
 		WorkspaceID: "web-test",
 		IRC:         irc.Endpoint(),
@@ -63,7 +75,7 @@ func openTestServer(t *testing.T) (*httptest.Server, *workspace.Workspace) {
 
 	srv := httptest.NewServer(web.Handler(w))
 	t.Cleanup(srv.Close)
-	return srv, w
+	return srv, w, news, newsPath
 }
 
 // do performs an authenticated request and returns the response.
@@ -306,5 +318,69 @@ func TestHandler_EventsSSE(t *testing.T) {
 	n, _ := resp.Body.Read(buf)
 	if n == 0 || !bytes.Contains(buf[:n], []byte("event:")) {
 		t.Error("first SSE frame must arrive immediately")
+	}
+}
+
+// ── Background loop posts a decision queued through the API ──────────────────
+
+func TestHandler_QueuedResurrectIsSavedByBackgroundLoop(t *testing.T) {
+	srv, w, news, newsPath := openTestServerWithNews(t)
+	newsAddr := strings.TrimPrefix(news.Endpoint(), "nntp://")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	msg, err := w.Send(ctx, "source for the queued API decision", domain.NewID())
+	cancel()
+	if err != nil {
+		t.Fatal("Send:", err)
+	}
+	news.Close()
+
+	opID := domain.NewID()
+	raw, _ := json.Marshal(map[string]any{
+		"operation_id": opID,
+		"message_ids":  []string{msg.ID},
+		"title":        "Queued over HTTP",
+		"summary":      "Saved by the background loop.",
+	})
+	resp := do(t, "POST", srv.URL+"/api/resurrect", string(raw))
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 202 {
+		t.Fatalf("POST /api/resurrect while NNTP is down: want 202, got %d", resp.StatusCode)
+	}
+
+	news2, err := lab.StartNewsAt(newsPath, newsAddr)
+	if err != nil {
+		t.Fatal("restart news on the same address:", err)
+	}
+	t.Cleanup(news2.Close)
+
+	// Only GET /api/state is called: the background loop must do the post.
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		resp := do(t, "GET", srv.URL+"/api/state", "")
+		var state struct {
+			Threads []struct {
+				Root struct {
+					Subject string `json:"subject"`
+				} `json:"root"`
+			} `json:"threads"`
+			Pending []json.RawMessage `json:"pending_operations"`
+		}
+		readJSON(t, resp.Body, &state)
+		resp.Body.Close()
+		saved := 0
+		for _, th := range state.Threads {
+			if th.Root.Subject == "Queued over HTTP" {
+				saved++
+			}
+		}
+		if saved == 1 && len(state.Pending) == 0 {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("background loop did not save the queued decision within 10 s: saved=%d pending=%d", saved, len(state.Pending))
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
 }
