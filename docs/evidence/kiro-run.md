@@ -497,3 +497,7 @@ Kiro version 3.5.0, same surface and setup. These are repair tasks under `.kiro/
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
 | 48 | Flaky `TestFrameRateAtMost20PerSecond` | The old test ran 1 s of real time and required at least 5 frames, so it depended on scheduling. It now drives the fake clock one frame interval per step and checks exactly one frame per interval and at most 21 in 1 s. The new test passed 300 of 300 under load. The old test also passed 300 runs under load, so the failure was not reproduced; the cause comes from reading the code. The upper bound is unchanged and the hub was not changed. | Re-ran 30 times with `-race`. | `b54b408` (PR #79) |
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 49 | Recording list race | Found from PR #75 CI, where "Escape run" was listed twice. Cause: the attach dialog checked only `dialog.open` after awaiting `/api/recordings`, so after Esc and a reopen a slow response from the closed dialog filled the new one too. A per-open sequence number now lets only the newest open fill the list. The new test delays the first response; it failed with 2 entries first, then passed. The full browser suite passed 67 of 67. Kiro also listed the older escaped `innerHTML` sites (new task 3.10). | Ran `node --check`. Re-ran #75's failed job, and it passed. | `be2d56d` (PR #80) |

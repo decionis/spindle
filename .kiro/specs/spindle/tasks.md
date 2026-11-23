@@ -41,6 +41,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 3.5 Browser workspace and website from shared tokens; dialogs with focus return; four widths; 44 px targets; axe. Req 10 · Proof: `integration_tests/browser/*.spec.mjs`.
 - [x] 3.6 Loading, empty, offline, failed, saved, retry states; no-gateway hint. Req 11 · Proof: browser specs, `internal/tui/nogateway_test.go`.
 - [x] 3.7 CLI help and errors [U12]; terminal-required message. Req 21.5-21.6 · Proof: `cmd/spindle/main_test.go`, `needterminal_test.go`.
+- [ ] 3.10 Replace the older templated `innerHTML` in `app.js`, `media.js` and `telegram.js` (about 18 sites, each escaped with `esc()`) with `createElement`/`textContent`, one view at a time, keeping every browser journey and axe check green. Found during the 23 November PR patrol. Req 10, tech steering · Proof: a grep for `innerHTML`, `outerHTML` and `insertAdjacentHTML` in `internal/web/static` finds none, and the full browser suite passes.
 - [ ] 3.8 Evidence: a walkthrough by someone who did not build Spindle. Req 19.4 · Proof: dated record in `docs/evidence/`. Owner task.
 - [ ] 3.9 Evidence: a manual screen-reader pass of the browser workspace. Req 19.4 · Proof: dated record with reader and browser versions. Owner task.
 
