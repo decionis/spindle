@@ -425,3 +425,11 @@ Kiro version 3.5.0, same surface and setup, on branch `kiro/7.13-test-helper-con
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
 | 38 | 7.13 | Fixed `openWorkspace` (`internal/workspace`) and `openTestServer` (`internal/web`) so the context lives until cleanup. Two new tests need the background loop: a decision queued while NNTP is down must be posted exactly once after the server restarts, with no manual refresh, checked directly and through the HTTP API. Both failed first with `pending=1` after 10 s. Kiro listed all 21 `workspace.Open` calls in tests. Three more helpers have the same defect (`internal/web/recording_test.go`, `cmd/spindle/sample_test.go`, `cmd/spindle/testhelpers_test.go`); they are left for task 7.14. No existing test depended on the dead loop, and no product defect was found. | Read the diff. Re-ran gofmt, `go vet`, and both new tests with `-race -count=2`. | see `git log` |
+
+## Record: task 7.14 more test helper contexts (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/7.14-more-helper-contexts` from `master`, task 7.14 (Requirement 18.1). Kiro did not commit. From this session on, ticks and records go in the `kiro/bookkeeping` PR, not the task PR.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 39 | 7.14 | Fixed `openRecWorkspace`, `startGateway` and `startDemo` the same way as task 7.13. It added one test per file that needs the background loop: two check that a decision queued while NNTP is down is posted exactly once after the restart, and one checks that IRC reconnects after a restart (`lab.StartIRCAt`). Each failed first (`copies=0 pending=1`, `copies=0`, and "IRC did not reconnect through the background loop"). No existing test failed after the fix, and no product code changed. | Read the diff. Re-ran gofmt, `go vet`, and the three new tests with `-race -count=2`. | `dd44757` (PR #68) |
