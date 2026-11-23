@@ -26,8 +26,8 @@ Scope: the merged `master` at `3e645b0` (PR #21), the v0.2.0 release run, and th
 | H3 | **Common first-run errors are raw.** A busy port prints `listen tcp 127.0.0.1:7331: bind: address already in use`. `snapshot` with no gateway prints `dial tcp … connection refused`. Neither says what to do next. D13 asks error text to explain how to recover. | first-run walk | D13, D14 |
 | H4 | **Start output is a JSON blob.** `spindle demo` prints a JSON map, not "Open http://127.0.0.1:7331/app". There is no `--open` to launch the browser. | first-run walk | D08A |
 | H5 | **Unsigned binaries.** A browser-downloaded macOS tarball is blocked by Gatekeeper, because only the cask and `install.sh` clear quarantine. Windows SmartScreen warns. | `docs/install.md` | D17 |
-| H6 | **Terminal sharing (D11) is not built.** D15 allowed the cut. You asked for a spec, which is in `.kiro/specs/terminal-sharing/`. | — | D11 |
-| H7 | **Human evidence is still missing:** developer study, physical phone, screen-reader pass, and a P2 Kiro session with a finding and fix. | `.kiro/specs/resurrection/tasks.md` | D02, D15, D16 |
+| H6 | **Terminal sharing (D11) is not built.** D15 allowed the cut. You asked for a spec, which is in `docs/history/specs/terminal-sharing/`. | — | D11 |
+| H7 | **Human evidence is still missing:** developer study, physical phone, screen-reader pass, and a P2 Kiro session with a finding and fix. | `docs/history/specs/resurrection/tasks.md` | D02, D15, D16 |
 
 ### Medium
 
@@ -77,7 +77,7 @@ Each phase needs your approval before work starts. "Owner" means only you can do
 | 3 | Change the website command to the install script plus `spindle demo --tui`, and keep the source command as a secondary option. | Code | small | B3 |
 | 4 | First-run fixes: default `--data` to the OS user data folder (`os.UserConfigDir()/spindle/<mode>`), and keep `--data` as an override. Give `demo` its own flag set. Print "Open http://…/app" and add `--open`. Turn the bind and connection-refused errors into a sentence with the fix (`--addr 127.0.0.1:0`, or start `spindle demo`). | Code | medium | H2, H3, H4 |
 | 5 | Deletion and retention (D14). Add R17: delete a decision's local copy and its images, stating that NNTP copies and Telegram messages stay. Add R18: a source-journal retention setting (days) with a visible count. API, TUI and browser, with tests that the archive on NNTP is untouched. | Spec, then code | medium | H1 |
-| 6 | Terminal sharing by Kiro, using the spec in `.kiro/specs/terminal-sharing/`. Stage A is local recording, private review, attach to a decision, and safe playback. Stage B is a live read-only stream, only if A is solid by 28 November. | Kiro | large | H6, and a strong D16 record |
+| 6 | Terminal sharing by Kiro, using the spec in `docs/history/specs/terminal-sharing/`. Stage A is local recording, private review, attach to a decision, and safe playback. Stage B is a live read-only stream, only if A is solid by 28 November. | Kiro | large | H6, and a strong D16 record |
 | 7 | Move the archive cache from the JSON file into the existing SQLite store, keyed by Message-ID, with an incremental write per page. Re-run `TestMeasure_ArchiveScale` and add an RSS sample from a host where `ps` is allowed. | Code | medium | M1 |
 | 8 | Deploy the judge host, then run `smoke.sh` against it. | Owner | an hour | B4 |
 | 9 | Observed sessions: 3 to 5 developers with clean install, first decision, transcript versus Spindle, a physical phone and a screen-reader pass. | Owner | 1-2 days | H7, R16 |

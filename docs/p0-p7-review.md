@@ -2,7 +2,7 @@
 
 Reviewed 21 November 2026 on branch `codex/apache-license-kiro-evidence`. No code was changed. This report proposes work and waits for approval.
 
-**How this was checked.** I read `brief.implement.md` (exit and evidence lines for each phase), `docs/implementation-status.md`, `docs/remaining-work.md`, `.kiro/specs/resurrection/`, `internal/measure/measure.go`, `internal/media/`, and the CI workflow. I did not rerun the full test suite for this report. Earlier in this session I ran the two lost-acknowledgement tests, and PR 18's CI passed (Go race, vet, 17 browser journeys, PTY, Ergo/INN2). The repository has 126 Go test functions.
+**How this was checked.** I read `brief.implement.md` (exit and evidence lines for each phase), `docs/implementation-status.md`, `docs/remaining-work.md`, `docs/history/specs/resurrection/`, `internal/measure/measure.go`, `internal/media/`, and the CI workflow. I did not rerun the full test suite for this report. Earlier in this session I ran the two lost-acknowledgement tests, and PR 18's CI passed (Go race, vet, 17 browser journeys, PTY, Ergo/INN2). The repository has 126 Go test functions.
 
 ## 1. Verdict per phase
 
@@ -32,7 +32,7 @@ Ranked by risk to the submission. Items marked **You** need a human.
 | G5 | No physical-phone run. No sanitized provider receipts. | P4 | D09 | You |
 | G6 | No manual screen-reader review. | P3 | D14 | You |
 | G7 | `docs/implementation-status.md` contradicts itself. Its P1 to P7 sections, written earlier in this project, say storage is JSON, SASL is missing and P3 gaps are open. Newer sections say the opposite. A judge reading top to bottom sees both. | All | D17 | Doc fix |
-| G8 | `.kiro/specs/resurrection/tasks.md` has every phase unchecked, and its header says "no Kiro session is claimed". It does not match the evidence now on hand. | All | D16 | Doc fix |
+| G8 | `docs/history/specs/resurrection/tasks.md` has every phase unchecked, and its header says "no Kiro session is claimed". It does not match the evidence now on hand. | All | D16 | Doc fix |
 | G9 | The spec is thin. `requirements.md` has R1 to R9. It has nothing on auth, hosted sessions, archive scale, Telegram pairing, attachments or performance. `design.md` is 9 lines. | All | D04-D10 | Spec work |
 | G10 | Three open limits are documented but not bounded: source journal and images have no retention control, and the offline cache keeps the whole archive. | P2, P5 | D06, D10 | Code, optional |
 
@@ -63,7 +63,7 @@ These need an observer. They are the same sessions as the developer study (G4), 
 
 ## 5. Proposed spec enhancements
 
-Text below is a proposal for `.kiro/specs/resurrection/requirements.md`. Numbering continues after R9. Each line is testable.
+Text below is a proposal for `docs/history/specs/resurrection/requirements.md`. Numbering continues after R9. Each line is testable.
 
 | ID | Proposed requirement | Proof |
 |---|---|---|

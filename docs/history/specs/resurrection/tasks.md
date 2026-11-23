@@ -1,6 +1,6 @@
 # Tasks
 
-Phase gates close only when both the code exit and the required evidence are observed. Each phase below is split in two. The 21 November 2026 review ([P0-P7 review](../../../docs/p0-p7-review.md)) set the boxes from the evidence on hand. Kiro evidence is limited to what `docs/evidence/kiro-run.md` records.
+Phase gates close only when both the code exit and the required evidence are observed. Each phase below is split in two. The 21 November 2026 review ([P0-P7 review](../../../../docs/p0-p7-review.md)) set the boxes from the evidence on hand. Kiro evidence is limited to what `docs/evidence/kiro-run.md` records.
 
 - [x] P0: Review the completed design package and record the implementation baseline.
 - P1: Authenticated IRC/NNTP adapters and durable cache/outbox.

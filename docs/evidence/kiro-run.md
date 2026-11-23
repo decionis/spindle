@@ -22,7 +22,7 @@ Scope rule: only Kiro work counts. Changes made with Codex, KiroCrew sub-agents 
 - **Task run, 21 November 2026 (Kiro CLI 3.5.0, `--v3 --no-interactive`, read-only tools):** Kiro reviewed the uncertain NNTP acknowledgement path in `internal/workspace/outbox.go` and `internal/wire/nntp.go`. It found **no defect**: every attempt looks up the Message-ID before `Post`, a failed lookup queues instead of posting, and only a 430 reply counts as "not found". It named two minor risks, a 441 rejection with a 430 lookup marked failed, and an exact-match false conflict if a server rewrites MIME. Neither posts twice. It also found that `requirements.md` has no explicit lost-acknowledgement requirement. Kiro's shell tool was denied in non-interactive mode, so it only read files and ran no tests. No code was changed, and no change was accepted or rejected.
 - **My check, separate from Kiro:** I read the `outbox.go` code and it matches Kiro's account. `go test -race` passed for `TestLostACKIsVerifiedAfterRestartWithoutReposting` and `TestConflictingArchiveContentIsNotAcknowledged`. Those tests existed before this review.
 - I did not capture hook output in this session, so the `Stop` hook is evidenced only by the earlier run.
-- Follow-up: R9 now states the lost-acknowledgement requirement in `.kiro/specs/resurrection/requirements.md`. Still open: the first-person record (step 6) and the public-docs update (step 7).
+- Follow-up: R9 now states the lost-acknowledgement requirement in `docs/history/specs/resurrection/requirements.md`. Still open: the first-person record (step 6) and the public-docs update (step 7).
 
 The Kiro Crew line above records an installed Kiro Crew version only. It is not a Kiro IDE or CLI version, and it is not evidence that a Kiro spec, steering file or hook ran. Report the surface exactly as observed, for example "Kiro Crew 0.12.2", and do not relabel it as Kiro IDE.
 
@@ -36,7 +36,7 @@ The Kiro Crew line above records an installed Kiro Crew version only. It is not 
 
 Use the task the submission draft already suggests: an **uncertain NNTP acknowledgement**. Spindle must look up the intended Message-ID before it reposts.
 
-1. In the spec, find or add one requirement for it in `.kiro/specs/resurrection/requirements.md`.
+1. In the spec, find or add one requirement for it in `docs/history/specs/resurrection/requirements.md`.
 2. Ask Kiro to check the current code against that requirement. The code is in `internal/workspace/outbox.go` and `internal/wire/nntp.go`.
 3. If Kiro finds a real defect, keep the failing test first. If it finds none, record that result honestly. A review with no change is still valid evidence.
 4. Accept or reject each change yourself. Record which you accepted.
@@ -94,7 +94,7 @@ These are the Kiro runs observed so far. Each row says what Kiro did and what so
 | Version | `kiro-cli 3.5.0` |
 | Task 1 | Read-only review of the uncertain NNTP acknowledgement path. Kiro found no defect and noted the spec had no explicit requirement. That led to R9, which was written by hand. |
 | Task 2 | Requirement R10: name the transport, cause and setting when credentials or TLS fail, and leak no credential. |
-| Spec or steering used | The prompt named `.kiro/specs/resurrection/requirements.md`, and Kiro read it. Kiro's log shows a steering lookup, but it lists no file names. Steering loading is not shown. |
+| Spec or steering used | The prompt named `docs/history/specs/resurrection/requirements.md`, and Kiro read it. Kiro's log shows a steering lookup, but it lists no file names. Steering loading is not shown. |
 | Hook | `Stop` fired in a probe session. It ran the `verify-go.json` command, which exited 0 with 14 `ok` packages, all cached. In the R10 session the log shows `hooks.reload.loaded {"read":1,"registered":1}`. It shows no hook run or exit status, so that run is unconfirmed. |
 | Accepted change | Commit `ba69a96`. Kiro edited `internal/wire/transport.go`, `irc.go` and `nntp.go` and added `transport_errors_test.go`. I accepted it without edits. |
 | Kiro's own validation | Kiro reported that the new tests failed before the fix, and that targeted tests, `go test -race ./internal/wire`, `go vet` and `gofmt` passed after it. |
@@ -111,7 +111,7 @@ The author needs to confirm this before it goes into `docs/kiro-development.md` 
 
 ## Record: terminal sharing and secret scan (21 November 2026, afternoon)
 
-Kiro CLI 3.5.0, `--v3 --no-interactive --trust-tools=fs_read,fs_write,execute_bash,grep,glob`, on branch `codex/kiro-terminal-sharing` in its own git worktree. One task per session, from `.kiro/specs/terminal-sharing/tasks.md`. Kiro did not commit. A person reviewed each diff, ran the tests again and committed it with Kiro named in the message.
+Kiro CLI 3.5.0, `--v3 --no-interactive --trust-tools=fs_read,fs_write,execute_bash,grep,glob`, on branch `codex/kiro-terminal-sharing` in its own git worktree. One task per session, from `docs/history/specs/terminal-sharing/tasks.md`. Kiro did not commit. A person reviewed each diff, ran the tests again and committed it with Kiro named in the message.
 
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
@@ -260,7 +260,7 @@ Same surface and setup, on branch `codex/kiro-t16`.
 |---|---|---|---|---|
 | 21 | T16 | `deploy/judge/smoke-share.sh`: owner sign-in, a share, two viewers watching live, a reused-code refusal, a third viewer, the viewer cookie path, viewer refusal on owner routes, both viewers reading "The command exited." within 2 s, nothing recorded. Added to the `judge-stack` CI job. Docker is not on this Mac, so Kiro wrote a hosted TLS test fixture to run it locally. It showed a pass, and a failure when the stop reason was removed. No product bug found. | Re-ran the script against the fixture: PASS. Also `go vet`, `sh -n` and `actionlint`. | `66d2c4b` |
 
-All Stage A and Stage B tasks of `.kiro/specs/terminal-sharing/tasks.md` are now ticked.
+All Stage A and Stage B tasks of `docs/history/specs/terminal-sharing/tasks.md` are now ticked.
 
 ## Record: share fixes T17-T21 (22 November 2026)
 
@@ -308,7 +308,7 @@ Not run: anything against Azure, GitHub or a live VM, or a real Docker daemon.
 
 ## Record: terminal UX task K1 (22 November 2026)
 
-Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k1-editing-keys` from `ux-review`, task K1 (requirement U05) from `.kiro/specs/terminal-ux/tasks.md`. Kiro did not commit; Claude Code reviewed and committed.
+Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k1-editing-keys` from `ux-review`, task K1 (requirement U05) from `docs/history/specs/terminal-ux/tasks.md`. Kiro did not commit; Claude Code reviewed and committed.
 
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
@@ -318,7 +318,7 @@ Lesson: a Ctrl or Alt key reaches the editor as a key name such as `ctrl+w`, not
 
 ## Record: terminal UX task K2 (22 November 2026)
 
-Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k2-live-search` from `master`, task K2 (requirement U04) from `.kiro/specs/terminal-ux/tasks.md`. Kiro did not commit; Claude Code reviewed and committed.
+Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k2-live-search` from `master`, task K2 (requirement U04) from `docs/history/specs/terminal-ux/tasks.md`. Kiro did not commit; Claude Code reviewed and committed.
 
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
@@ -328,7 +328,7 @@ Lesson: a test that sets `NO_COLOR` cannot see colour defects. Text styling and 
 
 ## Record: terminal UX task K3 (22 November 2026)
 
-Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k3-draft-marker` from `kiro/ux-k2-live-search` (K2 is not merged), task K3 (requirement U07) from `.kiro/specs/terminal-ux/tasks.md`. **Kiro did not commit; Claude Code reviewed and committed.**
+Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k3-draft-marker` from `kiro/ux-k2-live-search` (K2 is not merged), task K3 (requirement U07) from `docs/history/specs/terminal-ux/tasks.md`. **Kiro did not commit; Claude Code reviewed and committed.**
 
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
@@ -338,7 +338,7 @@ Limits: in the 14-cell rail a reply row shows about 5 characters of the decision
 
 ## Record: terminal UX task K4 (22 November 2026)
 
-Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k4-compose-jump` from `kiro/ux-k3-draft-marker` (K3 is in PR #56, not merged), task K4 (requirement U08) from `.kiro/specs/terminal-ux/tasks.md`. **Kiro did not commit; this work is not committed.**
+Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k4-compose-jump` from `kiro/ux-k3-draft-marker` (K3 is in PR #56, not merged), task K4 (requirement U08) from `docs/history/specs/terminal-ux/tasks.md`. **Kiro did not commit; this work is not committed.**
 
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
@@ -350,7 +350,7 @@ CI follow-up to session 30: `TestComposeJumpKeepsSelectionCueOnScreen` failed in
 
 ## Record: terminal UX task K9 (22 November 2026)
 
-Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k9-live-rows` from `kiro/ux-k4-compose-jump` (K4 is in PR #57, not merged), task K9 (requirement U13) from `.kiro/specs/terminal-ux/tasks.md`. **Kiro did not commit; this work is not committed.**
+Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k9-live-rows` from `kiro/ux-k4-compose-jump` (K4 is in PR #57, not merged), task K9 (requirement U13) from `docs/history/specs/terminal-ux/tasks.md`. **Kiro did not commit; this work is not committed.**
 
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
@@ -360,7 +360,7 @@ Limits: the pane still shows one blank separator row after the last message when
 
 ## Record: terminal UX task K5 (22 November 2026)
 
-Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k5-keys-help` from `master` (K1-K4 and K9 are in it), task K5 (requirement U09) from `.kiro/specs/terminal-ux/tasks.md`. **Kiro did not commit; this work is not committed.**
+Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k5-keys-help` from `master` (K1-K4 and K9 are in it), task K5 (requirement U09) from `docs/history/specs/terminal-ux/tasks.md`. **Kiro did not commit; this work is not committed.**
 
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
@@ -380,7 +380,7 @@ Limits: the footer's `d decisions` shows only when no draft or other notice repl
 
 ## Record: terminal UX task K8 (22 November 2026)
 
-Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k8-cli-help` from `master`, task K8 (requirement U12) from `.kiro/specs/terminal-ux/tasks.md`. **Kiro did not commit; this work is not committed.**
+Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k8-cli-help` from `master`, task K8 (requirement U12) from `docs/history/specs/terminal-ux/tasks.md`. **Kiro did not commit; this work is not committed.**
 
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
@@ -390,7 +390,7 @@ Limits: `--help` options still go to stderr, where the flag package writes them 
 
 ## Record: terminal UX task K6 (22 November 2026)
 
-Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k6-sources-view` from `master` (K1-K5 and K9 are in it; K8 is in PR #60), task K6 (requirement U10) from `.kiro/specs/terminal-ux/tasks.md`. **Kiro did not commit; this work is not committed.**
+Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k6-sources-view` from `master` (K1-K5 and K9 are in it; K8 is in PR #60), task K6 (requirement U10) from `docs/history/specs/terminal-ux/tasks.md`. **Kiro did not commit; this work is not committed.**
 
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
@@ -400,7 +400,7 @@ Limits: the body-only path assumes the article's UTC date; a source written befo
 
 ## Record: terminal UX task K7 (23 November 2026)
 
-Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k7-visual-fixes` from `master` (K1-K6, K8 and K9 are in it), task K7 (requirement U11) from `.kiro/specs/terminal-ux/tasks.md`. **Kiro did not commit; this work is not committed.**
+Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k7-visual-fixes` from `master` (K1-K6, K8 and K9 are in it), task K7 (requirement U11) from `docs/history/specs/terminal-ux/tasks.md`. **Kiro did not commit; this work is not committed.**
 
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
