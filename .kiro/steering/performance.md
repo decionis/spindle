@@ -29,6 +29,7 @@ A change that breaks a budget is a regression. Do not raise a limit to make a te
 | Archive sync, 10,000 articles | 1.5 s manual, 3.3 s background | `docs/implementation-status.md` |
 | Installed binary to first decision | 0.5 s | `scripts/measure-install.sh` |
 | Binary size | 19 MB | `docs/product-review.md` |
+| Reconnect recovery (IRC, NNTP, queued decision saved) | about 3.0 s each, three runs | `docs/implementation-status.md` |
 
 ## Rules
 

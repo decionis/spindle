@@ -409,3 +409,11 @@ Kiro version 3.5.0, same surface and setup, on branch `kiro/ux-k7-visual-fixes` 
 Limits: with `SPINDLE_DEBUG` set, the size shows in the header's top-right as before. In ASCII mode, a draft name containing `·` still becomes `|`. The overlay footer drops the scroll hint when the lines fit the pane sized with the shorter footer.
 
 Lesson from session 36: a guard test that uses `strings.Contains` cannot catch duplicated text; footers and labels need exact comparisons. Ask Kiro to confirm test-first order in its summary.
+
+## Record: task 7.7 reconnect recovery (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/7.7-reconnect-recovery` from `master`, task 7.7 (Requirement 20.1) from `.kiro/specs/spindle/tasks.md`. Kiro did not commit.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 37 | 7.7 | Added `lab.StartIRCAt` and `StartNewsAt`, which accept loopback addresses only, so a fixture can restart on the same address. `TestMeasure_ReconnectRecovery` now times recovery from an IRC outage, and from an NNTP outage with a decision queued during it. It checks that exactly one article exists afterwards. The test failed first to build. After the lab change it still timed out on reconnect. **Finding:** the `openWS` test helper cancelled the context that `workspace.Open` ties its background loop to, so no measure test ever reconnected. Kiro found it with a goroutine dump and fixed it. Product code was not affected. Result: about 3.0 s for each outage in three runs, set by the 3 s refresh tick. | Re-ran gofmt, `go vet`, `-race` on `internal/lab`, two more `-v` runs (2,971 to 3,012 ms) and the `-short` skip. Read the diff. The same pattern of cancelling on return exists in the `openWorkspace` helper of `internal/workspace/outbox_test.go` and in `internal/web/server_test.go`; it is not fixed here. | see `git log` |
