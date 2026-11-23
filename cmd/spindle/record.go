@@ -109,8 +109,8 @@ func runRecord(env stdio, args []string) error {
 		}
 		return uploadKept(env, *base, urlGiven, *upload, *caption)
 	}
-	if !recordSupported {
-		return errUnsupportedRecording()
+	if err := record.Available(); err != nil {
+		return err // S12: the text is record's own
 	}
 	if i := len(args) - len(command) - 1; len(command) > 0 && (i < 0 || args[i] != "--") {
 		return errors.New("put the command after --, for example: spindle record -- make test")
@@ -250,6 +250,9 @@ func runInRawMode(env stdio, ctx context.Context, cfg record.Config) (res record
 		restore = func() { once.Do(func() { _ = undo() }) }
 	}
 	defer restore()
+	if env.OutTerm != nil {
+		defer vtOutput(env.OutTerm)()
+	}
 	run := env.Record
 	if run == nil {
 		run = record.Record
