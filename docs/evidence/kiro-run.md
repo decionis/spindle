@@ -458,3 +458,11 @@ Kiro version 3.5.0, same surface and setup, on branch `kiro/8.9-winget-manifest`
 | Session | Task | What Kiro found or did | Independent check | Commit |
 |---|---|---|---|---|
 | 43 | 8.9 (prepare) | Wrote a static winget manifest for `Decionis.Spindle` 0.11.0 (schema 1.12.0): a zip containing a portable `spindle.exe`, for x64 and arm64, with SHA-256 values from the release's `checksums.txt`. GoReleaser's `winget:` publisher was not used, because v0.11.0 is already published. It validated the manifest offline against the official JSON schemas; a deliberately bad entry was rejected. It also added a "not yet published" note to `docs/install.md`. | Downloaded the amd64 zip and checked that its SHA-256 matches and that `spindle.exe` is at the zip root. Changed `LicenseUrl` to point at the LICENSE file. The task stays open until the manifest is submitted and installs. | `1bac440` (PR #73) |
+
+## Record: task 2.8 P2 correctness review (23 November 2026)
+
+Kiro version 3.5.0, same surface and setup, on branch `kiro/2.8-p2-correctness` from `master`. Kiro did not commit.
+
+| Session | Task | What Kiro found or did | Independent check | Commit |
+|---|---|---|---|---|
+| 44 | 2.8 | Probed seven P2 properties with adversarial tests. **Finding:** a decision title that looks like an RFC 2047 encoded word (for example `=?utf-8?q?x?=`) was posted raw and read back decoded. After a refresh, a restart or a lost acknowledgement, the gateway saw different content under its own Message-ID, so a correctly stored decision could fail as a conflict. Fix: `encodeSubject` in `internal/wire/nntp.go` sends such titles as base64 encoded words, split on rune boundaries. It failed first in `TestDecisionBodyWithProtocolLookalikesIsStoredExactly` and in three article-fidelity cases. Five other probes passed and are kept as regression tests: concurrency, payload sameness, restart states, replies and Message-IDs. Kiro also noted a spec gap: replies attach only to the root (new task 2.9). | Read the fix, including the rune-boundary split and RFC 2047 folding. Re-ran `go vet` and `-race` on `internal/wire`. CI's interoperability job checks the encoding against real INN2. | `52f8f01` (PR #74) |

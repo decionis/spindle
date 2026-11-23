@@ -28,7 +28,9 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 2.5 Archive result and IRC announcement reported separately. Req 6.8 · Proof: workspace tests.
 - [x] 2.6 Replies keep References; replayed update gives one reply; orphan replies shown. Req 7 · Proof: journey and Telegram tests.
 - [x] 2.7 Restart recovery, Markdown export, `spindle recover`. Req 8 · Proof: `integration_tests/recovery_test.go`, export tests.
-- [ ] 2.8 Evidence: a Kiro correctness session on P2 code with a concrete finding and fix. Req 24.1 · Proof: a row in `docs/evidence/kiro-run.md`. Kiro's earlier P2 review found no defect; that does not close this task.
+- [x] 2.8 Evidence: a Kiro correctness session on P2 code with a concrete finding and fix. Req 24.1 · Proof: Kiro session 44 (PR #74). Finding: a title that looks like an RFC 2047 encoded word came back decoded from the archive, so a correctly stored decision could fail as a conflict after a lost acknowledgement; fixed in `internal/wire` `encodeSubject`, proved by `TestDecisionBodyWithProtocolLookalikesIsStoredExactly`.
+
+- [ ] 2.9 Decide whether a reply may answer another reply. Today `Reply` takes only a root and refuses a reply to a reply, so `References` is always `[root]`; Requirement 7.1 says root and parent. Either allow nested replies with full `References`, or change 7.1 to say replies attach to the root. Found in task 2.8. Req 7.1 · Proof: the requirement and code agree, with a test. Owner decides.
 
 ## P3 — Terminal and browser
 
@@ -102,7 +104,6 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 
 ## Order for the open tasks
 
-1. 2.8 (Kiro: a correctness review of P2 code that finds and fixes a real defect, or records that none was found).
-2. 5.10, then 5.9 (Kiro, in that order; cut 5.9 first if time is short).
-3. 8.9 (Kiro prepares; the owner publishes).
-4. Owner tasks: 3.8, 3.9, 4.4, 7.9-7.11, 8.8, 8.10-8.12.
+1. 5.10, then 5.9 (Kiro, in that order; cut 5.9 first if time is short).
+2. 8.9 (Kiro prepares; the owner publishes).
+3. Owner tasks: 3.8, 3.9, 4.4, 7.9-7.11, 8.8, 8.10-8.12.
