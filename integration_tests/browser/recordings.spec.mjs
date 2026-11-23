@@ -329,7 +329,7 @@ for (const width of [390, 1280]) {
   });
 }
 
-test("the phone page shows recording cards without a player", async ({page, appURL}) => {
+test("the phone simulator shows the recording card with a player", async ({page, appURL}) => {
   await upload(page, appURL, "Phone run", plainCast());
   await openEditor(page);
   const {dialog} = await openAttach(page);
@@ -342,6 +342,6 @@ test("the phone page shows recording cards without a player", async ({page, appU
   const card = phone.locator("#phone-context .recording-card");
   await expect(card).toContainText("Phone run");
   await expect(card).toContainText("0:12");
-  await expect(card.getByRole("button")).toHaveCount(0);
-  await expect(phone.locator(".rec-screen")).toHaveCount(0);
+  await expect(card.getByRole("button", {name: "Play", exact: true})).toBeVisible();
+  await expect(phone.locator(".rec-screen")).toHaveCount(1);
 });
