@@ -34,6 +34,6 @@ End with a short report:
 ## Commit and record (for the reviewer)
 
 - Commit message starts with `Kiro:` and names the task ID.
-- Each task gets its own PR from `kiro/<task>`, branched from `origin/master`. Do not wait for one PR to merge before sending the next task.
+- Each task gets its own PR from `kiro/<task>`. Sync `master` before each new task (`git fetch origin`, then `git pull --ff-only origin master` in the main checkout) and branch from the fresh `origin/master`. Do not wait for one PR to merge before sending the next task.
 - Ticks in `tasks.md`, rows in `docs/evidence/kiro-run.md` and entries in `docs/implementation-status.md` go into the `kiro/bookkeeping` PR, not the task PR (see `pr-monitoring.md`).
 - Check every open Kiro PR for merge conflicts and CI failures as `pr-monitoring.md` says.
