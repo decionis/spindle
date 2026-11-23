@@ -83,8 +83,11 @@ func startDemo(t *testing.T, data string) (*workspace.Workspace, *lab.IRC) {
 		t.Fatal(err)
 	}
 	t.Cleanup(news.Close)
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	// Open ties the background reconnect, refresh and retry loop to ctx, so ctx
+	// must live as long as the test. Cancel it after w.Close (cleanups run
+	// last-in, first-out).
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
 	w, err := workspace.Open(ctx, workspace.Config{WorkspaceID: "spindle-local", IRC: irc.Endpoint(), NNTP: news.Endpoint(), Nick: "you",
 		Cache: filepath.Join(data, "workspace.json"), Store: filepath.Join(data, "outbox.db"), Lab: true})
 	if err != nil {
@@ -281,5 +284,24 @@ func TestSampleDecisionsListNewestFirstInReverseTableOrder(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestDemoWorkspaceReconnectsIRCByBackgroundLoop(t *testing.T) {
+	w, irc := startDemo(t, t.TempDir())
+	waitUntil(t, func() bool { return w.Snapshot().IRCOnline })
+	addr := strings.TrimPrefix(irc.Endpoint(), "irc://")
+	irc.Close()
+	waitUntil(t, func() bool { return !w.Snapshot().IRCOnline })
+	irc2, err := lab.StartIRCAt(addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(irc2.Close)
+	// Only the background loop can reconnect; nothing here calls Refresh.
+	for deadline := time.Now().Add(10 * time.Second); !w.Snapshot().IRCOnline; time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("IRC did not reconnect through the background loop")
+		}
 	}
 }
