@@ -62,3 +62,21 @@ test("Telegram confirmation and uncertain-delivery retry stay explicit and acces
   await page.locator("#close-telegram").click();
   await expect(page.locator("#telegram-handoff")).toBeFocused();
 });
+
+test("no static script builds markup from strings", async ({page,appURL}) => {
+  // Task 3.10: new and old browser code alike builds DOM with createElement and textContent.
+  const forbidden = /innerHTML|outerHTML|insertAdjacentHTML/;
+  const sources = new Set();
+  await page.goto(appURL);
+  await createDecision(page,"No markup strings");
+  for (const src of await page.locator("script[src]").evaluateAll(list => list.map(s => s.getAttribute("src")))) sources.add(src);
+  await page.goto(new URL("/phone?ticket=none",appURL).href);
+  for (const src of await page.locator("script[src]").evaluateAll(list => list.map(s => s.getAttribute("src")))) sources.add(src);
+  expect(sources.size).toBeGreaterThan(5);
+  const offenders = [];
+  for (const src of sources) {
+    const body = await (await page.request.get(new URL(src,appURL).href)).text();
+    if (forbidden.test(body)) offenders.push(src);
+  }
+  expect(offenders).toEqual([]);
+});
