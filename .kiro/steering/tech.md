@@ -38,5 +38,5 @@ Details are in `brief.design.md` D04-D06 and `docs/starter/protocol-contracts.md
 - Never log, print or return a credential, token or cookie value. Error text names the transport, the cause and the setting to check.
 - Bound every input: bytes, pixels, rows, columns, durations, queue lengths, request rates.
 - Never write captured terminal bytes to a terminal or into HTML. Render through the emulator and an attribute allowlist.
-- New browser code builds DOM with `textContent` and `createElement`. No new `innerHTML`, `insertAdjacentHTML`, `eval` or `new Function`. Older templated `innerHTML` remains in `app.js`, `media.js` and `telegram.js`, with every value passed through `esc()`; task 3.10 tracks replacing it. Do not add to it.
+- Browser code builds DOM with `textContent`, `createElement` and the `el()` helper in `app.js`. No `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `eval` or `new Function`; a guard test in `accessibility.spec.mjs` enforces this (task 3.10).
 - Secrets live in environment variables or `deploy/judge/.env` (mode 600) on the host, never in the repository. `gitleaks` runs in CI.
