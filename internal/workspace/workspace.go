@@ -498,7 +498,7 @@ func (w *Workspace) phoneReply(ctx context.Context, ticket, text, requestID, ori
 	if handoff.ID == "" || handoff.Status == "revoked" || time.Since(handoff.Time) > 24*time.Hour {
 		return domain.Article{}, errors.New("handoff expired or unavailable")
 	}
-	return w.reply(ctx, handoff.ThreadID, text, requestID, origin, ticket)
+	return w.reply(ctx, handoff.ThreadID, handoff.ThreadID, text, requestID, origin, ticket)
 }
 
 func (w *Workspace) Revoke(ticket string) error {

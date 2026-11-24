@@ -44,7 +44,7 @@ func asciiText(text string) string {
 	if !asciiMode() {
 		return text
 	}
-	return strings.NewReplacer("·", "|", "×", "x", "…", "...", "↗", "^", "→", ">", "↵", "<", "–", "-", "“", "\"", "”", "\"", "✎", "*").Replace(text)
+	return strings.NewReplacer("·", "|", "×", "x", "…", "...", "↗", "^", "→", ">", "↵", "<", "–", "-", "“", "\"", "”", "\"", "✎", "*", "↳", ">").Replace(text)
 }
 func wrap(text string, width int) string {
 	return lipgloss.NewStyle().Width(max(1, width)).Render(asciiText(strings.ReplaceAll(domain.Clean(text), "\t", "  ")))
@@ -260,7 +260,17 @@ func (m model) editorRows() []string {
 		if m.mode == "phone" && m.overlayTitle != "" {
 			title = m.overlayTitle
 		}
-		rows = append(rows, tone(plainClip("To: "+title, width), memoryColor))
+		to := "To: " + title
+		if m.mode == "reply" && m.replyParent != "" {
+			for _, thread := range m.state.Threads {
+				for _, reply := range thread.Replies {
+					if thread.Root.ID == m.replyTarget && reply.ID == m.replyParent {
+						to = "Reply to " + domain.Clean(reply.Author) + ": " + firstWords(reply.Body, 8)
+					}
+				}
+			}
+		}
+		rows = append(rows, tone(plainClip(to, width), memoryColor))
 	}
 	value := domain.Clean(m.buffer)
 	position := max(0, min(m.inputCursor, len(value)))
@@ -609,16 +619,9 @@ func (m model) memory(width, height int) string {
 	if m.showSources {
 		rows = append(rows, m.sourceRows(thread.Root, inner)...)
 	} else {
-		decision, _, _ := strings.Cut(thread.Root.Body, "\n\n--- Context from ")
-		rows = append(rows, m.highlight(decision, inner, ""), "", tone(plural(len(thread.Root.SourceIDs), "source")+" · "+plural(len(thread.Replies), "reply"), mutedColor))
-		rows = append(rows, attachmentRows(thread.Root.Attachments, inner)...)
-		if thread.Root.MediaWarning {
-			rows = append(rows, "Attachment metadata unavailable; text kept.")
-		}
-		for _, reply := range thread.Replies {
-			rows = append(rows, "", tone(domain.Clean(reply.Author+" / "+reply.Origin), memoryColor), m.highlight(reply.Body, inner, ""))
-			rows = append(rows, attachmentRows(reply.Attachments, inner)...)
-		}
+		var body []string
+		body, _ = m.threadRows(thread, inner, len(rows))
+		rows = append(rows, body...)
 	}
 	if thread.MissingRoot {
 		rows = append(rows, "", tone("Original not received. Replies are kept.", amber))
@@ -632,6 +635,12 @@ func (m model) memory(width, height int) string {
 		heading = append(heading, "")
 	}
 	hint := "a reply · h handoff · s sources · e export"
+	if len(thread.Replies) > 0 {
+		hint = "a reply · [ and ] pick one · h handoff"
+	}
+	if picked, ok := m.pickedReply(&thread); ok {
+		hint = "a answers " + domain.Clean(picked.Author) + " · [ and ] move"
+	}
 	if m.showSources {
 		hint = "s returns · PgUp/PgDn reads sources"
 	}
@@ -640,6 +649,67 @@ func (m model) memory(width, height int) string {
 	}
 	heading = append(heading, tone(plainClip(hint, inner), mutedColor))
 	return strings.Join(heading, "\n")
+}
+
+// threadRows lays out the decision body and its replies. replyRow[i] is the
+// row, counted from the first of all memory rows (offset is the number of rows
+// already above these), where reply i starts.
+func (m model) threadRows(thread domain.Thread, inner, offset int) (rows []string, replyRow []int) {
+	decision, _, _ := strings.Cut(thread.Root.Body, "\n\n--- Context from ")
+	rows = append(rows, m.highlight(decision, inner, ""), "", tone(plural(len(thread.Root.SourceIDs), "source")+" · "+plural(len(thread.Replies), "reply"), mutedColor))
+	rows = append(rows, attachmentRows(thread.Root.Attachments, inner)...)
+	if thread.Root.MediaWarning {
+		rows = append(rows, "Attachment metadata unavailable; text kept.")
+	}
+	picked, _ := m.pickedReply(&thread)
+	for _, reply := range thread.Replies {
+		rows = append(rows, "")
+		replyRow = append(replyRow, offset+len(rows))
+		name := domain.Clean(reply.Author + " / " + reply.Origin)
+		if picked.ID != "" && reply.ID == picked.ID {
+			rows = append(rows, tone(asciiText("> ")+name, living))
+		} else {
+			rows = append(rows, tone(name, memoryColor))
+		}
+		if parent, ok := answeredReply(thread, reply); ok {
+			rows = append(rows, tone(plainClip(asciiText("↳ to "+domain.Clean(parent.Author)), inner), mutedColor))
+		}
+		rows = append(rows, m.highlight(reply.Body, inner, ""))
+		rows = append(rows, attachmentRows(reply.Attachments, inner)...)
+	}
+	return rows, replyRow
+}
+
+// answeredReply returns the reply that `reply` answers, when that is another
+// reply in the thread. Replies to the decision, and orphans whose parent was
+// never received, have none.
+func answeredReply(thread domain.Thread, reply domain.Article) (domain.Article, bool) {
+	parent := reply.Parent
+	if parent == "" {
+		parent = reply.ParentID()
+	}
+	if parent == "" || parent == thread.Root.ID || parent == reply.ID {
+		return domain.Article{}, false
+	}
+	for _, other := range thread.Replies {
+		if other.ID == parent {
+			return other, true
+		}
+	}
+	return domain.Article{}, false
+}
+
+// pickedReply is the reply marked with [ and ] in this thread, if any.
+func (m model) pickedReply(thread *domain.Thread) (domain.Article, bool) {
+	if m.replyPick == "" || thread == nil {
+		return domain.Article{}, false
+	}
+	for _, reply := range thread.Replies {
+		if reply.ID == m.replyPick {
+			return reply, true
+		}
+	}
+	return domain.Article{}, false
 }
 
 // helpRow is one line of the keyboard guide. A row with no keys is a heading
@@ -655,7 +725,8 @@ var helpRows = []helpRow{
 	{"PgUp / PgDn", "Scroll the focused pane"},
 	{"c", "Write a chat message"},
 	{"r", "Resurrect selected messages into a decision"},
-	{"a", "Reply to the selected decision"},
+	{"a", "Reply to the decision, or to the marked reply"},
+	{"[ / ]", "Mark the previous / next reply to answer"},
 	{"/", "Search titles, text and replies"},
 	{"s / e", "Read sources / export Markdown"},
 	{"m", "Inspect images, play terminal recordings"},
@@ -832,4 +903,14 @@ func attachmentRows(refs []domain.MediaRef, inner int) []string {
 		}
 	}
 	return rows
+}
+
+// firstWords is the start of text on one line: at most n words, marked with an
+// ellipsis when cut.
+func firstWords(text string, n int) string {
+	words := strings.Fields(domain.Clean(text))
+	if len(words) <= n {
+		return strings.Join(words, " ")
+	}
+	return strings.Join(words[:n], " ") + asciiText("…")
 }

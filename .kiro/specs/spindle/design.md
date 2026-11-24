@@ -70,7 +70,8 @@ Identity rules:
 
 - A live message is identified by `(network, msgid)`; the gateway also assigns a stable event ID used in sources.
 - A decision's Message-ID is derived from its operation ID in the workspace's namespace; display text never enters it.
-- A reply's `References` lists the root and its parent.
+- A reply's `References` is its parent's `References` followed by the parent's Message-ID: root first, direct parent last. The parent is the root or any visible reply of the same thread; the first Message-ID always names the thread. Past 20 Message-IDs the root and the 19 most recent stay (RFC 5537 section 3.4.4).
+- The operation hash covers the root, text and, for a reply to a reply, the parent, so one operation ID with another parent is a conflict. `POST /api/replies` takes an optional `parent` (default: the root); `GET /api/state` gives each reply a derived `parent` (an uncached parent shows as the root). Phone and Telegram replies answer the root.
 
 ## 4. Operation state machine (Req 6, 8)
 
