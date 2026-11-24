@@ -1,0 +1,171 @@
+name: winget
+# Publishes one existing release to microsoft/winget-pkgs. Two entry points:
+#   - release.yml calls it after goreleaser (workflow_call, input: tag).
+#   - Manual, for a release that already exists, without cutting a new one:
+#       gh workflow run winget.yml --ref master -f version=v0.12.0
+# It runs only for a published release (not a draft, not a pre-release such as
+# -rc), and only when the WINGET_TOKEN secret is set. It never fails a release
+# for a missing token. A Microsoft reviewer still has to merge the pull request
+# it opens.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: 'Release tag to publish, for example v0.12.0'
+        required: true
+        type: string
+    secrets:
+      WINGET_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Existing release tag to publish, for example v0.12.0'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: winget-${{ inputs.tag || inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  winget:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ inputs.tag || inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      WINGET_CREATE_VERSION: v1.28.1.0
+      # SHA-256 of wingetcreate.exe in that release. Microsoft publishes no
+      # checksum file; this is the digest GitHub shows for the asset, and it
+      # was confirmed by downloading the file. Update both together.
+      WINGET_CREATE_SHA256: 63d980ba79e97042395bd6eb5992c2db9e01e9e7a8a22958a95c288f27310413
+    steps:
+      # The workflow's own ref, not the tag: an older tag (v0.12.0) does not
+      # contain scripts/winget_manifest.py or the template.
+      - uses: actions/checkout@v4
+      - id: gate
+        name: Decide whether to publish to winget
+        shell: pwsh
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:TAG -notmatch '^v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "Version must look like v1.2.3, got: $env:TAG" }
+          $version = $env:TAG.TrimStart('v')
+          gh release view $env:TAG --repo $env:GITHUB_REPOSITORY --json isDraft,isPrerelease,assets > "$env:RUNNER_TEMP/rel.json"
+          if ($LASTEXITCODE -ne 0) { throw "Release $env:TAG does not exist in $env:GITHUB_REPOSITORY. Check the tag with: gh release list" }
+          $rel = Get-Content "$env:RUNNER_TEMP/rel.json" -Raw | ConvertFrom-Json
+          $skip = $null
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { $skip = "$env:TAG is a pre-release version" }
+          elseif ($rel.isDraft -or $rel.isPrerelease) { $skip = "release $env:TAG is a draft or pre-release" }
+          elseif (-not $env:WINGET_TOKEN) { $skip = 'secret WINGET_TOKEN is not set. Add it with: gh secret set WINGET_TOKEN -R decionis/spindle' }
+          if ($skip) {
+            Write-Host "::notice title=winget skipped::$skip"
+            "publish=false" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
+            exit 0
+          }
+          # The assets must exist before anything is generated; a manual run
+          # can name any tag.
+          $names = @($rel.assets | ForEach-Object { $_.name })
+          $need = @("spindle_${version}_windows_amd64.zip", "spindle_${version}_windows_arm64.zip", 'checksums.txt')
+          $missing = @($need | Where-Object { $names -notcontains $_ })
+          if ($missing.Count -gt 0) {
+            throw "Release $env:TAG has no asset(s): $($missing -join ', '). The release must contain the Windows zips and checksums.txt. Nothing was submitted."
+          }
+          "publish=true" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
+          "version=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
+      - name: Install wingetcreate (pinned, SHA-256 checked)
+        if: steps.gate.outputs.publish == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = Join-Path $env:RUNNER_TEMP 'wingetcreate.exe'
+          Invoke-WebRequest "https://github.com/microsoft/winget-create/releases/download/$env:WINGET_CREATE_VERSION/wingetcreate.exe" -OutFile $exe
+          $got = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne $env:WINGET_CREATE_SHA256) { throw "wingetcreate.exe SHA-256 is $got, expected $env:WINGET_CREATE_SHA256" }
+          & $exe --info
+      - id: gen
+        name: Generate the manifests
+        if: steps.gate.outputs.publish == 'true'
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.gate.outputs.version }}
+          # wingetcreate reads this variable itself, so the token never appears
+          # on a command line. It is used to read winget-pkgs and release data.
+          WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $wgc = Join-Path $env:RUNNER_TEMP 'wingetcreate.exe'
+          $out = Join-Path $env:RUNNER_TEMP 'winget-manifests'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $base = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$env:TAG"
+          $x64 = "$base/spindle_${env:VERSION}_windows_amd64.zip"
+          $arm = "$base/spindle_${env:VERSION}_windows_arm64.zip"
+          # Does the package exist in winget-pkgs? 200 = yes, 404 = first submission.
+          $api = 'https://api.github.com/repos/microsoft/winget-pkgs/contents/manifests/d/Decionis/Spindle'
+          $hdr = @{ Authorization = "Bearer $env:GH_TOKEN"; 'X-GitHub-Api-Version' = '2022-11-28' }
+          $pkg = Invoke-WebRequest $api -Headers $hdr -SkipHttpErrorCheck
+          if ($pkg.StatusCode -eq 200) {
+            if ((($pkg.Content | ConvertFrom-Json).name) -contains $env:VERSION) {
+              Write-Host "::notice title=winget skipped::version $env:VERSION is already in winget-pkgs"
+              "mode=none" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
+              exit 0
+            }
+            Write-Host 'Package exists upstream: wingetcreate update'
+            & $wgc update Decionis.Spindle --version $env:VERSION --urls $x64 $arm --out $out
+            if ($LASTEXITCODE -ne 0) { throw "wingetcreate update failed with exit code $LASTEXITCODE" }
+            "mode=update" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
+          } elseif ($pkg.StatusCode -eq 404) {
+            Write-Host 'Package is not in winget-pkgs yet: first submission from the template'
+            gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern checksums.txt --dir $env:RUNNER_TEMP --clobber
+            if ($LASTEXITCODE -ne 0) { throw 'could not download checksums.txt' }
+            python scripts/winget_manifest.py render --version $env:VERSION --checksums (Join-Path $env:RUNNER_TEMP 'checksums.txt') --out $out
+            if ($LASTEXITCODE -ne 0) { throw 'manifest rendering failed' }
+            "mode=first" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
+          } else {
+            throw "winget-pkgs lookup returned HTTP $($pkg.StatusCode); not guessing"
+          }
+          "dir=$out" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
+      - name: Upload the manifests
+        if: steps.gen.outputs.mode == 'update' || steps.gen.outputs.mode == 'first'
+        uses: actions/upload-artifact@v4
+        with:
+          name: winget-manifests-${{ env.TAG }}
+          path: ${{ steps.gen.outputs.dir }}
+          retention-days: 30
+      - name: Validate the manifests
+        if: steps.gen.outputs.mode == 'update' || steps.gen.outputs.mode == 'first'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Hosted Windows runners do not always have the winget client.
+          # Use it when present; wingetcreate also validates again on submit.
+          if (Get-Command winget -ErrorAction SilentlyContinue) {
+            winget validate --manifest '${{ steps.gen.outputs.dir }}'
+            if ($LASTEXITCODE -ne 0) { throw "winget validate failed with exit code $LASTEXITCODE" }
+          } else {
+            Write-Host '::notice title=winget validate::winget client not on this runner; relying on wingetcreate validation at submit'
+          }
+          # The first submission is rendered by us, so also check the schemas.
+          if ('${{ steps.gen.outputs.mode }}' -eq 'first') {
+            python -m pip install --quiet jsonschema pyyaml
+            python scripts/winget_manifest.py validate '${{ steps.gen.outputs.dir }}'
+            if ($LASTEXITCODE -ne 0) { throw 'schema validation failed' }
+          }
+      - name: Submit to microsoft/winget-pkgs
+        if: steps.gen.outputs.mode == 'update' || steps.gen.outputs.mode == 'first'
+        shell: pwsh
+        env:
+          # wingetcreate reads WINGET_CREATE_GITHUB_TOKEN; passing --token would
+          # put the secret on the command line, where the tool may log it.
+          WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          VERSION: ${{ steps.gate.outputs.version }}
+          MODE: ${{ steps.gen.outputs.mode }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $kind = if ($env:MODE -eq 'first') { 'New package' } else { 'New version' }
+          & (Join-Path $env:RUNNER_TEMP 'wingetcreate.exe') submit --prtitle "${kind}: Decionis.Spindle version $env:VERSION" --no-open '${{ steps.gen.outputs.dir }}'
+          if ($LASTEXITCODE -ne 0) { throw "wingetcreate submit failed with exit code $LASTEXITCODE" }
