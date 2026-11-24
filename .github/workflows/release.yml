@@ -92,3 +92,16 @@ jobs:
           # built but not pushed. A fine-grained token with contents:write
           # on decionis/packages only.
           PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+
+  winget:
+    # Submits the new version to microsoft/winget-pkgs after goreleaser
+    # succeeded. See winget.yml for the gates; a missing secret only skips it.
+    needs: [tag, goreleaser]
+    if: always() && needs.goreleaser.result == 'success'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/winget.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag || github.ref_name }}
+    secrets:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}

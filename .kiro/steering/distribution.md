@@ -14,6 +14,7 @@ fileMatchPattern: "{.github/**,.goreleaser.yaml,Dockerfile,deploy/**,scripts/ins
 | Homebrew | cask pushed to `decionis/packages`; `brew install --cask decionis/packages/spindle` | `homebrew-cask` |
 | Scoop | manifest pushed to `decionis/packages` | — |
 | Linux packages | deb, rpm, apk from GoReleaser | `deb-install`, `rpm-install` |
+| winget | `winget.yml` (called by `release.yml`, or run by hand for an existing tag) runs `wingetcreate submit` after a published release when `WINGET_TOKEN` is set; first version rendered from `packaging/winget/template` | `winget-manifests` |
 | Archives | tar.gz (macOS, Linux), zip (Windows), amd64 and arm64 | `snapshot` |
 | Source | `go build -o bin/spindle ./cmd/spindle` | `test` |
 | Hosted | `https://spindle.decionis.com` on one Azure VM | `deploy-cloud` smoke test |
@@ -36,4 +37,4 @@ fileMatchPattern: "{.github/**,.goreleaser.yaml,Dockerfile,deploy/**,scripts/ins
 
 ## Known gaps
 
-Unsigned binaries (Gatekeeper and SmartScreen warn), and winget is prepared but not published. On Windows, `spindle record` and `share` need build 17763 or later.
+Unsigned binaries (Gatekeeper and SmartScreen warn), and winget is wired but unproven: the `winget` job has never run, needs the `WINGET_TOKEN` secret (owner), and the first pull request needs a Microsoft reviewer. On Windows, `spindle record` and `share` need build 17763 or later.

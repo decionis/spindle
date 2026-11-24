@@ -197,7 +197,7 @@ CI workflows: `test.yml` (`test`, `interoperability`), `secrets.yml` (`gitleaks`
 
 **Build:** GoReleaser, `CGO_ENABLED=0`, `-trimpath`, version via `-ldflags -X main.version`. Targets: darwin, linux, windows × amd64, arm64. Archives: tar.gz and zip. Packages: deb, rpm, apk. Homebrew cask and Scoop manifest pushed to `decionis/packages`. `checksums.txt` for every artifact.
 
-**Release:** `release.yml` is dispatched on `master` with a version; the `tag` job refuses unless `Tests` passed on that commit; `goreleaser` publishes.
+**Release:** `release.yml` is dispatched on `master` with a version; the `tag` job refuses unless `Tests` passed on that commit; `goreleaser` publishes. After it, `release.yml` calls `winget.yml` (also `workflow_dispatch` with a `version` for an existing release; fails if the Windows zips or `checksums.txt` are missing), whose job (windows-latest) runs only for a published, non-`-rc` release and only when `WINGET_TOKEN` is set (otherwise a notice, not a failure). It checks `microsoft/winget-pkgs` for `Decionis.Spindle`: if present it runs `wingetcreate update`; if absent (first submission) it renders `packaging/winget/template` with `scripts/winget_manifest.py`. It uploads the manifests as an artifact, validates them (`winget validate` when the client exists, JSON schemas for rendered files), then `wingetcreate submit`. `wingetcreate.exe` is pinned by version and SHA-256, and the token is passed only as `WINGET_CREATE_GITHUB_TOKEN`. The `Packaging` check `winget-manifests` renders a fake version and validates it on pull requests.
 
 **Hosting:**
 
@@ -218,5 +218,5 @@ CI workflows: `test.yml` (`test`, `interoperability`), `secrets.yml` (`gitleaks`
 | Recording and sharing on Windows | 15.10 | Needs ConPTY; today the commands say "not available" |
 | Recording player on the phone page | 15, 12 | Phone page shows a card only; frames route refuses devices |
 | Signed binaries | 22 | Needs paid certificates (owner) |
-| winget | 22.2 | Not published |
+| winget | 22.2 | Pipeline written, never run. Needs the `WINGET_TOKEN` secret (owner) and a Microsoft reviewer for the first pull request |
 | Telegram webhook when hosted | 12.3 | Decided (task 4.5): keep long polling when hosted. It needs no inbound route or new secret, and its restart and duplicate handling is tested. See §7 for the condition that would reopen it |
