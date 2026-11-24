@@ -44,7 +44,12 @@ async function renderTelegram() {
   const signature = JSON.stringify(deliveries);
   if (signature !== telegramSignature) {
     telegramSignature = signature;
-    $("#telegram-deliveries").innerHTML = deliveries.map(d => `<article class="telegram-delivery"><p><strong>${esc(({uncertain:"Delivery uncertain",failed:"Delivery failed",sent:"Delivered",posting:"Sending",revoked:"Handoff ended",queued:"Waiting to send"}[d.state] || d.state))}</strong> · ${esc(d.text.split("\n")[0])}</p>${d.state === "uncertain" ? `<p>Telegram may have accepted this message. Check the bot chat first.</p><label><input type="checkbox" data-duplicate="${esc(d.id)}"> I accept that retrying could send a duplicate.</label>` : ""}${["failed","uncertain"].includes(d.state) ? `<button type="button" class="button secondary" data-telegram-retry="${esc(d.id)}">Retry delivery</button>` : ""}${d.state !== "revoked" ? `<button type="button" class="text-button" data-telegram-revoke="${esc(d.ticket_id)}">End this handoff</button>` : ""}</article>`).join("");
+    const labels = {uncertain: "Delivery uncertain", failed: "Delivery failed", sent: "Delivered", posting: "Sending", revoked: "Handoff ended", queued: "Waiting to send"};
+    $("#telegram-deliveries").replaceChildren(...deliveries.map(d => el("article", {class: "telegram-delivery"},
+      el("p", {}, el("strong", {}, labels[d.state] || d.state), ` · ${d.text.split("\n")[0]}`),
+      d.state === "uncertain" ? [el("p", {}, "Telegram may have accepted this message. Check the bot chat first."), el("label", {}, el("input", {type: "checkbox", "data-duplicate": d.id}), " I accept that retrying could send a duplicate.")] : null,
+      ["failed", "uncertain"].includes(d.state) ? el("button", {type: "button", class: "button secondary", "data-telegram-retry": d.id}, "Retry delivery") : null,
+      d.state !== "revoked" ? el("button", {type: "button", class: "text-button", "data-telegram-revoke": d.ticket_id}, "End this handoff") : null)));
   }
 }
 async function telegramAction(action) {
@@ -66,7 +71,7 @@ $("#close-telegram").addEventListener("click",()=>$("#telegram-dialog").close())
 $("#telegram-dialog").addEventListener("close",()=>document.getElementById(telegramReturnFocus)?.focus());
 $("#telegram-pair").addEventListener("click",()=>telegramAction(async()=>{
   const value = await post("/api/telegram/pair",{});
-  $("#telegram-pair-link").innerHTML = `<a href="${esc(value.url)}" target="_blank" rel="noopener noreferrer">Open @${esc(telegramState.bot)} and press Start</a>. Then confirm the destination here. The countdown above shows when this one-use link expires.`;
+  $("#telegram-pair-link").replaceChildren(el("a", {href: value.url, target: "_blank", rel: "noopener noreferrer"}, `Open @${telegramState.bot} and press Start`), ". Then confirm the destination here. The countdown above shows when this one-use link expires.");
   $("#telegram-pair-link").hidden = false;
 }));
 $("#telegram-confirm").addEventListener("click",()=>telegramAction(async()=>{ await post("/api/telegram/confirm",{id:telegramState.pending.id}); $("#telegram-pair-link").hidden = true; }));
