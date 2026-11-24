@@ -30,7 +30,9 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 2.7 Restart recovery, Markdown export, `spindle recover`. Req 8 · Proof: `integration_tests/recovery_test.go`, export tests.
 - [x] 2.8 Evidence: a Kiro correctness session on P2 code with a concrete finding and fix. Req 24.1 · Proof: Kiro session 44 (PR #74). Finding: a title that looks like an RFC 2047 encoded word came back decoded from the archive, so a correctly stored decision could fail as a conflict after a lost acknowledgement; fixed in `internal/wire` `encodeSubject`, proved by `TestDecisionBodyWithProtocolLookalikesIsStoredExactly`.
 
-- [ ] 2.9 A reply may answer another reply (owner decided, 24 November 2026). `References` lists the root first and the direct parent last; the TUI can answer a selected reply. Req 7.1 · Proof: workspace, web, domain and TUI tests and an independent NNTP read (Kiro, in progress). The browser part follows after task 3.10 merges.
+- [ ] 2.9 A reply may answer another reply (owner decided, 24 November 2026). `References` lists the root first and the direct parent last; the TUI can answer a selected reply. Req 7.1 · Proof: workspace, web, domain and TUI tests and an independent NNTP read (Kiro session 52, PR #84). Still open: the browser can show and send `parent` (task 2.10).
+
+- [ ] 2.10 Browser: show which reply a nested reply answers, and let the user answer a specific reply, using `parent` from `/api/state` and `POST /api/replies`. Needs PR #82 (no innerHTML) and PR #84. Req 7.1, 10 · Proof: a browser spec at 390 and 1280 px, with axe.
 
 ## P3 — Terminal and browser
 
