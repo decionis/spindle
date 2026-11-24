@@ -318,6 +318,9 @@ func (m model) submitInput() (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		body := map[string]any{"thread_id": m.replyTarget, "text": m.buffer, "request_id": m.requestID}
+		if m.replyParent != "" && m.replyParent != m.replyTarget {
+			body["parent"] = m.replyParent
+		}
 		if len(m.attachments) > 0 {
 			body["attachment_ids"] = m.attachmentIDs()
 		}

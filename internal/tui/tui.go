@@ -29,6 +29,7 @@ type model struct {
 	busy                                           bool
 	drafts                                         map[string]inputDraft
 	draftKey, replyTarget                          string
+	replyPick, replyParent                         string // reply marked in the thread; the reply being answered
 	pendingActive                                  string
 	sourceIDs                                      []string
 	sourceEvents                                   bool
@@ -258,7 +259,7 @@ func (m *model) keepDraft() {
 
 func (m *model) input(mode string) {
 	m.returnPane = m.pane
-	m.draftKey, m.replyTarget = mode, ""
+	m.draftKey, m.replyTarget, m.replyParent = mode, "", ""
 	m.title, m.summary, m.sourceContext = "", "", nil
 	m.sourceIDs = nil
 	m.sourceEvents = false
@@ -267,6 +268,10 @@ func (m *model) input(mode string) {
 		if thread := m.active(); thread != nil {
 			m.replyTarget = thread.Root.ID
 			m.draftKey += ":" + m.replyTarget
+			if picked, ok := m.pickedReply(thread); ok {
+				m.replyParent = picked.ID
+				m.draftKey += "#" + picked.ID
+			}
 		}
 	}
 	if mode == "phone" {

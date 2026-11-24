@@ -191,7 +191,7 @@ func TestReplyReplayAndRemovedDecision(t *testing.T) {
 		t.Fatalf("References = %v; want [%s]", r1.References, root.ID)
 	}
 	if _, err = w.Reply(t.Context(), r1.ID, "reply to a reply", domain.NewID()); err == nil {
-		t.Fatal("replying to a reply must be refused: the API has no parent")
+		t.Fatal("Reply names a root; a reply ID as the root must be refused (use ReplyTo)")
 	}
 	if _, err = w.Reply(t.Context(), root.ID, "changed", rid); !errors.Is(err, workspace.ErrConflict) {
 		t.Fatalf("want conflict, got %v", err)

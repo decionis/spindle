@@ -63,6 +63,7 @@ Ordinary letters type while an editor is open. Navigation shortcuts apply when t
 | Tab | Switch live/decisions; switch title/body inside a decision editor |
 | d | Go to the decisions pane (with no editor open; Tab still switches back). D removes a decision, after asking |
 | c / r / a | Write a chat message / resurrect selected messages into a decision (Enter saves it) / reply to the current decision |
+| [ / ] | Mark the previous / next reply to answer. a then replies to the marked reply; with none marked it replies to the decision. Replies to a reply show "↳ to <author>" ("> to <author>" with `SPINDLE_ASCII=1`) |
 | Enter; Ctrl+J | Submit the current field; insert a newline. Shift+Enter also works in terminals that support it |
 | Arrows, Home, End, Backspace, Delete | Edit at the cursor while composing |
 | PageUp / PageDown | Scroll the focused conversation, thread or selected context |

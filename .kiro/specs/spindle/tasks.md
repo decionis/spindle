@@ -30,7 +30,9 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 2.7 Restart recovery, Markdown export, `spindle recover`. Req 8 · Proof: `integration_tests/recovery_test.go`, export tests.
 - [x] 2.8 Evidence: a Kiro correctness session on P2 code with a concrete finding and fix. Req 24.1 · Proof: Kiro session 44 (PR #74). Finding: a title that looks like an RFC 2047 encoded word came back decoded from the archive, so a correctly stored decision could fail as a conflict after a lost acknowledgement; fixed in `internal/wire` `encodeSubject`, proved by `TestDecisionBodyWithProtocolLookalikesIsStoredExactly`.
 
-- [ ] 2.9 Decide whether a reply may answer another reply. Today `Reply` takes only a root and refuses a reply to a reply, so `References` is always `[root]`; Requirement 7.1 says root and parent. Either allow nested replies with full `References`, or change 7.1 to say replies attach to the root. Found in task 2.8. Req 7.1 · Proof: the requirement and code agree, with a test. Owner decides.
+- [ ] 2.9 A reply may answer another reply (owner decided, 24 November 2026). `References` lists the root first and the direct parent last; the TUI can answer a selected reply. Req 7.1 · Proof: workspace, web, domain and TUI tests and an independent NNTP read (Kiro session 52, PR #84). Still open: the browser can show and send `parent` (task 2.10).
+
+- [ ] 2.10 Browser: show which reply a nested reply answers, and let the user answer a specific reply, using `parent` from `/api/state` and `POST /api/replies`. Needs PR #82 (no innerHTML) and PR #84. Req 7.1, 10 · Proof: a browser spec at 390 and 1280 px, with axe.
 
 ## P3 — Terminal and browser
 
@@ -41,7 +43,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 3.5 Browser workspace and website from shared tokens; dialogs with focus return; four widths; 44 px targets; axe. Req 10 · Proof: `integration_tests/browser/*.spec.mjs`.
 - [x] 3.6 Loading, empty, offline, failed, saved, retry states; no-gateway hint. Req 11 · Proof: browser specs, `internal/tui/nogateway_test.go`.
 - [x] 3.7 CLI help and errors [U12]; terminal-required message. Req 21.5-21.6 · Proof: `cmd/spindle/main_test.go`, `needterminal_test.go`.
-- [ ] 3.10 Replace the older templated `innerHTML` in `app.js`, `media.js` and `telegram.js` (about 18 sites, each escaped with `esc()`) with `createElement`/`textContent`, one view at a time, keeping every browser journey and axe check green. Found during the 23 November PR patrol. Req 10, tech steering · Proof: a grep for `innerHTML`, `outerHTML` and `insertAdjacentHTML` in `internal/web/static` finds none, and the full browser suite passes.
+- [x] 3.10 Replace the older templated `innerHTML` in `app.js`, `media.js` and `telegram.js` with `createElement`/`textContent`. Req 10 · Proof: the guard test in `accessibility.spec.mjs` finds no `innerHTML`, `outerHTML` or `insertAdjacentHTML` in `/static/*.js`; full browser suite 68/68 (Kiro session 51, PR #82).
 - [ ] 3.8 Evidence: a walkthrough by someone who did not build Spindle. Req 19.4 · Proof: dated record in `docs/evidence/`. Owner task.
 - [ ] 3.9 Evidence: a manual screen-reader pass of the browser workspace. Req 19.4 · Proof: dated record with reader and browser versions. Owner task.
 
@@ -98,7 +100,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 8.6 Azure infra, images, migrations, deploy, OIDC, data disk. Req 23.2-23.4 · Proof: `deploy.yml` run on `b78641c` succeeded; `https://spindle.decionis.com/api/health` answered 200 on 23 November 2026.
 - [x] 8.7 Public repository with Apache-2.0 license and `.kiro/`. Req 24.3 · Proof: `LICENSE`, GitHub license API reports Apache-2.0.
 - [ ] 8.8 Signed binaries for macOS and Windows. Req 22 · Proof: notarized cask and signed zip. Owner task (paid certificates).
-- [ ] 8.9 winget manifest. Req 22.2 · Proof: a merged manifest and an install check.
+- [ ] 8.9 winget manifest and publishing. Req 22.2 · Done so far: 0.11.0 manifest (session 43, PR #73) and the `winget.yml` pipeline (session 50, PR #81). Proof still needed: the owner adds `WINGET_TOKEN`, runs `gh workflow run winget.yml --ref master -f version=v0.12.0`, the upstream PR merges, and `winget install Decionis.Spindle` works.
 - [ ] 8.10 New demo video under three minutes, following the 150-second story in `brief.implement.md`, and its YouTube upload. Req 24.3 · Proof: link in `brief.submission.md`. Owner task.
 - [ ] 8.11 Kiro writeup built only from `docs/evidence/kiro-run.md`. Req 24.1-24.2 · Proof: `docs/kiro-development.md` reviewed by the owner.
 - [ ] 8.12 Entrant declarations, current rules and eligibility checked; submission sent. Req 24.5 · Proof: owner confirmation. Owner task.

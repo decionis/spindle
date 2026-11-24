@@ -6,7 +6,17 @@ let ticketID = new URLSearchParams(location.search).get("ticket") || "";
 let pairingCode = new URLSearchParams(location.hash.slice(1)).get("pair") || "";
 if (pairingCode) history.replaceState(null, "", location.pathname);
 let hosted = false, csrf = "", sessionReady = false, sessionLoading, currentHandoff = "";
-const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
+// el(tag, attrs, ...children) builds DOM without markup strings. An attribute
+// value of false, null or undefined is omitted; true sets an empty attribute.
+// Children may be nodes, strings (text), nested arrays, or null/false (skipped).
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attrs || {})) {
+    if (value !== false && value !== null && value !== undefined) node.setAttribute(name, value === true ? "" : String(value));
+  }
+  node.append(...children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false));
+  return node;
+}
 const clock = (value) => new Date(value).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
 const sourceKey = message => message.event_id || message.id;
 function sourcePayload(draft) {
@@ -37,7 +47,8 @@ function rememberedSources() {
   }
   return result;
 }
-const archiveEmpty = $("#decision-content")?.innerHTML || "";
+// The empty-state markup the page ships with, kept as nodes to restore later.
+const archiveEmpty = [...($("#decision-content")?.childNodes || [])].map((n) => n.cloneNode(true));
 let state, selected = new Set(), activeID = "", currentFilter = "";
 let archiveVisible = 50;
 let liveSignature = "", archiveSignature = "", phoneSignature = "";
@@ -270,10 +281,14 @@ function renderApp() {
   const failed = outstanding.filter((op) => op.state === "failed" && !op.needs_original);
   const deliveries = state.pending_deliveries || 0;
   $("#pending-status").hidden = !outstanding.length && !deliveries;
-  $("#pending-status").innerHTML = (pending.length ? `<p><strong>${pending.length} queued decision${pending.length === 1 ? "" : "s"} or repl${pending.length === 1 ? "y" : "ies"}.</strong> Kept on this device; saving will resume when the archive connects. ${pending.map((op) => esc(op.subject || "Earlier draft")).join(" · ")}</p>` : "") + (deliveries ? `<p><strong>Saved; ${deliveries} live-room announcement${deliveries === 1 ? "" : "s"} pending.</strong> The archive already has your work.</p>` : "");
-  $("#pending-status").innerHTML += failed.map((op) => `<p><strong>Not saved: ${esc(op.subject || "Earlier draft")}.</strong> The submitted draft is kept on this device. <button type="button" class="button secondary small" data-retry-operation="${esc(op.id)}">Retry saved draft</button></p>`).join("");
-  $("#pending-status").innerHTML += legacy.map(op => `<p><strong>Original article needed.</strong> This older operation did not store its full draft. <a href="/api/operations/template?id=${encodeURIComponent(op.id)}" download>Download recovery template</a>, fill it with the exact original title, body and context, then <button type="button" class="button secondary small" data-recover-original="${esc(op.id)}">Restore original article</button>. The stored hash must match; missing text cannot be recreated.</p>`).join("");
-  $("#trace-lines").innerHTML = state.trace.slice(-14).map((t) => `<div class="trace-line"><span>${esc(clock(t.time))}</span><span class="protocol ${t.protocol === "NNTP" ? "nntp" : "irc"}">${esc(t.protocol)}</span><span class="detail">${t.direction === "out" ? "→" : "←"} ${esc(t.detail)}</span></div>`).join("");
+  const plural = (n, one, many) => n === 1 ? one : many;
+  $("#pending-status").replaceChildren(
+    pending.length ? el("p", {}, el("strong", {}, `${pending.length} queued decision${plural(pending.length, "", "s")} or repl${plural(pending.length, "y", "ies")}.`), ` Kept on this device; saving will resume when the archive connects. ${pending.map((op) => op.subject || "Earlier draft").join(" · ")}`) : null,
+    deliveries ? el("p", {}, el("strong", {}, `Saved; ${deliveries} live-room announcement${plural(deliveries, "", "s")} pending.`), " The archive already has your work.") : null,
+    failed.map((op) => el("p", {}, el("strong", {}, `Not saved: ${op.subject || "Earlier draft"}.`), " The submitted draft is kept on this device. ", el("button", {type: "button", class: "button secondary small", "data-retry-operation": op.id}, "Retry saved draft"))),
+    legacy.map((op) => el("p", {}, el("strong", {}, "Original article needed."), " This older operation did not store its full draft. ", el("a", {href: `/api/operations/template?id=${encodeURIComponent(op.id)}`, download: true}, "Download recovery template"), ", fill it with the exact original title, body and context, then ", el("button", {type: "button", class: "button secondary small", "data-recover-original": op.id}, "Restore original article"), ". The stored hash must match; missing text cannot be recreated.")),
+  );
+  $("#trace-lines").replaceChildren(...state.trace.slice(-14).map((t) => el("div", {class: "trace-line"}, el("span", {}, clock(t.time)), el("span", {class: `protocol ${t.protocol === "NNTP" ? "nntp" : "irc"}`}, t.protocol), el("span", {class: "detail"}, `${t.direction === "out" ? "→" : "←"} ${t.detail}`))));
 }
 function renderLive() {
   const signature = JSON.stringify([state.messages, [...selected], state.threads.map((t) => [t.missing_root,t.root.source_ids,t.root.sources])]);
@@ -283,7 +298,12 @@ function renderLive() {
     const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
     const remembered = rememberedSources();
     const previousCount = list.querySelectorAll("input").length;
-    list.innerHTML = state.messages.map((m) => `<label class="message-row ${selected.has(sourceKey(m)) ? "selected" : ""}"><input type="checkbox" data-message-id="${esc(sourceKey(m))}" aria-label="Select message from ${esc(m.author)}: ${esc(m.text)}" ${selected.has(sourceKey(m)) ? "checked" : ""}><span class="message-avatar ${m.author === state.nick ? "you" : ""}">${esc(m.author[0]?.toUpperCase())}</span><span><span class="message-meta"><span class="message-author">${esc(m.author)}</span><time class="message-time" datetime="${esc(m.time)}">${esc(clock(m.time))}</time>${remembered.has(sourceKey(m)) ? '<span class="message-origin">remembered</span>' : ""}${m.origin === "phone-simulator" ? '<span class="message-origin">phone reply</span>' : ""}</span><span class="message-text">${esc(m.text)}</span></span></label>`).join("") || '<p class="empty-note">The room is ready. Write a message below to start a conversation.</p>';
+    list.replaceChildren(...(state.messages.length ? state.messages.map((m) => el("label", {class: selected.has(sourceKey(m)) ? "message-row selected" : "message-row"},
+      el("input", {type: "checkbox", "data-message-id": sourceKey(m), "aria-label": `Select message from ${m.author}: ${m.text}`, checked: selected.has(sourceKey(m))}),
+      el("span", {class: m.author === state.nick ? "message-avatar you" : "message-avatar"}, m.author[0]?.toUpperCase()),
+      el("span", {},
+        el("span", {class: "message-meta"}, el("span", {class: "message-author"}, m.author), el("time", {class: "message-time", datetime: m.time}, clock(m.time)), remembered.has(sourceKey(m)) ? el("span", {class: "message-origin"}, "remembered") : null, m.origin === "phone-simulator" ? el("span", {class: "message-origin"}, "phone reply") : null),
+        el("span", {class: "message-text"}, m.text)))) : [el("p", {class: "empty-note"}, "The room is ready. Write a message below to start a conversation.")]));
     if (focusedID) [...list.querySelectorAll("input")].find((el) => el.dataset.messageId === focusedID)?.focus({preventScroll: true});
     if (nearBottom && !selected.size) list.scrollTop = list.scrollHeight;
     if (liveSignature && state.messages.length > previousCount) {
@@ -300,8 +320,8 @@ function bodyParts(root) {
   const at = root.body.lastIndexOf(marker);
   return at < 0 ? {decision: root.body, context: ""} : {decision: root.body.slice(0, at), context: root.body.slice(at + marker.length)};
 }
-function repliesHTML(replies) {
-  return (replies || []).map((reply) => `<article class="reply-item"><div class="message-meta"><span class="message-author">${esc(reply.author)}</span><span class="message-origin">${reply.origin === "phone-simulator" ? "phone simulator" : esc(reply.origin)}</span><time class="message-time">${esc(clock(reply.time))}</time></div><p>${esc(reply.body)}</p>${attachmentCards(reply)}</article>`).join("");
+function replyNodes(replies) {
+  return (replies || []).map((reply) => el("article", {class: "reply-item"}, el("div", {class: "message-meta"}, el("span", {class: "message-author"}, reply.author), el("span", {class: "message-origin"}, reply.origin === "phone-simulator" ? "phone simulator" : reply.origin), el("time", {class: "message-time"}, clock(reply.time))), el("p", {}, reply.body), attachmentCards(reply)));
 }
 function filteredThreads() {
   if (!state) return [];
@@ -347,19 +367,31 @@ function renderArchive() {
   const focusedArticle = focusedAttachment ? document.activeElement.getAttribute(articleAttr) : null;
   const openDetails = [...$("#decision-content").querySelectorAll("details")].map((el) => el.open);
   const previousThread = $("#decision-content").dataset.threadId;
-  $("#decision-tabs").innerHTML = filtered.slice(0, archiveVisible).map((t) => `<button type="button" class="decision-tab ${t.root.id === activeID ? "active" : ""}" data-thread-id="${esc(t.root.id)}" aria-pressed="${t.root.id === activeID}">${esc(t.root.subject)}</button>`).join("");
+  $("#decision-tabs").replaceChildren(...filtered.slice(0, archiveVisible).map((t) => el("button", {type: "button", class: t.root.id === activeID ? "decision-tab active" : "decision-tab", "data-thread-id": t.root.id, "aria-pressed": t.root.id === activeID}, t.root.subject)));
   if (focusedTab) [...$("#decision-tabs").children].find((el) => el.dataset.threadId === focusedTab)?.focus({preventScroll: true});
   if (!thread) {
-    $("#decision-content").innerHTML = currentFilter ? '<p class="empty-note">No decisions match that search. Clear the search to see all decisions.</p>' : archiveEmpty;
+    $("#decision-content").replaceChildren(...(currentFilter ? [el("p", {class: "empty-note"}, "No decisions match that search. Clear the search to see all decisions.")] : archiveEmpty.map((n) => n.cloneNode(true))));
     return;
   }
   if (thread.missing_root) {
-    $("#decision-content").innerHTML = `<article class="decision-card"><p class="eyebrow">ORIGINAL ARTICLE UNAVAILABLE</p><h3>${esc(thread.root.subject)}</h3><p>${esc(thread.root.body)}</p><p class="form-hint">Replying and sharing will become available when the original article is received.</p><pre>${esc(thread.root.id)}</pre>${repliesHTML(thread.replies)}</article>`;
+    $("#decision-content").replaceChildren(el("article", {class: "decision-card"}, el("p", {class: "eyebrow"}, "ORIGINAL ARTICLE UNAVAILABLE"), el("h3", {}, thread.root.subject), el("p", {}, thread.root.body), el("p", {class: "form-hint"}, "Replying and sharing will become available when the original article is received."), el("pre", {}, thread.root.id), replyNodes(thread.replies)));
     return;
   }
   const root = thread.root, parts = bodyParts(root), url = encodeURIComponent(root.id);
   $("#decision-content").dataset.threadId = root.id;
-  $("#decision-content").innerHTML = `<article class="decision-card"><p class="eyebrow">SAVED DECISION · ${esc(clock(root.time))}</p><h3 tabindex="-1">${esc(root.subject)}</h3><p class="decision-body">${esc(parts.decision)}</p>${attachmentCards(root)}${parts.context ? `<details class="source-details"><summary>Original conversation · ${(root.source_ids || []).length} messages</summary><pre>${esc(parts.context)}</pre></details>` : ""}<div class="decision-actions"><button type="button" class="button secondary small" id="handoff-button">${hosted ? "Continue on phone" : "Open phone simulator"} <span>↗</span></button><button type="button" class="button secondary small" id="telegram-handoff">Send to Telegram</button><a class="button ghost small" href="/api/export?id=${url}" download>Export .md <span>↓</span></a><button type="button" class="button ghost small" id="forget-button">Remove from workspace</button></div><details class="source-details"><summary>Article identity &amp; source</summary><pre>Message-ID: ${esc(root.id)}\nNewsgroup: ${esc(root.group)}\nSources: ${esc((root.source_ids || []).join(", "))}\n\n${esc(sourceIdentities(root))}</pre><a class="text-button" href="/api/article?id=${url}" target="_blank" rel="noopener">View the NNTP article</a></details>${thread.replies.length ? `<div class="reply-list">${repliesHTML(thread.replies)}</div>` : ""}</article>`;
+  $("#decision-content").replaceChildren(el("article", {class: "decision-card"},
+    el("p", {class: "eyebrow"}, `SAVED DECISION · ${clock(root.time)}`),
+    el("h3", {tabindex: "-1"}, root.subject),
+    el("p", {class: "decision-body"}, parts.decision),
+    attachmentCards(root),
+    parts.context ? el("details", {class: "source-details"}, el("summary", {}, `Original conversation · ${(root.source_ids || []).length} messages`), el("pre", {}, parts.context)) : null,
+    el("div", {class: "decision-actions"},
+      el("button", {type: "button", class: "button secondary small", id: "handoff-button"}, `${hosted ? "Continue on phone" : "Open phone simulator"} `, el("span", {}, "↗")),
+      el("button", {type: "button", class: "button secondary small", id: "telegram-handoff"}, "Send to Telegram"),
+      el("a", {class: "button ghost small", href: `/api/export?id=${url}`, download: true}, "Export .md ", el("span", {}, "↓")),
+      el("button", {type: "button", class: "button ghost small", id: "forget-button"}, "Remove from workspace")),
+    el("details", {class: "source-details"}, el("summary", {}, "Article identity & source"), el("pre", {}, `Message-ID: ${root.id}\nNewsgroup: ${root.group}\nSources: ${(root.source_ids || []).join(", ")}\n\n${sourceIdentities(root)}`), el("a", {class: "text-button", href: `/api/article?id=${url}`, target: "_blank", rel: "noopener"}, "View the NNTP article")),
+    thread.replies.length ? el("div", {class: "reply-list"}, replyNodes(thread.replies)) : null));
   if (previousThread === root.id) {
     $("#decision-content").querySelectorAll("details").forEach((el, i) => { el.open = openDetails[i] || false; });
     if (focusedAction) document.getElementById(focusedAction)?.focus({preventScroll: true});
@@ -395,7 +427,7 @@ function openResurrect() {
   $("#decision-title").value = draft.title;
   $("#decision-summary").value = draft.summary;
   $("#source-count").textContent = `${draft.sources.length} selected message${draft.sources.length === 1 ? "" : "s"} will stay attached as the original context.`;
-  $("#source-preview").innerHTML = draft.sources.map((m) => `<p class="source-preview-message"><strong>${esc(m.author)}</strong> · ${esc(clock(m.time))}<br>${esc(m.text)}</p>`).join("");
+  $("#source-preview").replaceChildren(...draft.sources.map((m) => el("p", {class: "source-preview-message"}, el("strong", {}, m.author), ` · ${clock(m.time)}`, el("br"), m.text)));
   showError("#decision-error", draft.uncertain ? "The last response was not confirmed. Retry this unchanged draft to check the result." : "");
   persistDrafts();
   updateControls();
@@ -411,7 +443,7 @@ function resultMessage(result, noun) {
 }
 
 // Workspace data (D14): remove a decision locally, undo it, and set how long
-// received chat messages are kept. Text is set with textContent or esc().
+// received chat messages are kept. Text is set with textContent or el().
 async function loadWorkspaceData() {
   try {
     const [retention, hidden] = await Promise.all(["/api/settings/retention", "/api/decisions/hidden"].map(async (path) => {
@@ -422,7 +454,7 @@ async function loadWorkspaceData() {
     $("#retention-days").value = String(retention.source_retention_days);
     $("#retention-status").textContent = `${retention.journal_messages} received messages kept here · ${retention.source_retention_days ? `older than ${retention.source_retention_days} days are removed` : "kept forever"}.`;
     const list = $("#hidden-decisions");
-    list.innerHTML = hidden.decisions.length ? hidden.decisions.map((d) => `<li><span>${esc(d.subject)}</span> <button type="button" class="text-button" data-restore="${esc(d.id)}">Restore</button></li>`).join("") : "<li>None.</li>";
+    list.replaceChildren(...(hidden.decisions.length ? hidden.decisions.map((d) => el("li", {}, el("span", {}, d.subject), " ", el("button", {type: "button", class: "text-button", "data-restore": d.id}, "Restore"))) : [el("li", {}, "None.")]));
   } catch {
     $("#retention-status").textContent = "Workspace data is unavailable right now.";
   }
@@ -652,7 +684,7 @@ function renderPhone() {
   if (!thread) {
     cancelMediaPreview("This handoff has ended. The preview is closed to new access.");
     unmountPhoneRecordings();
-    $("#phone-context").innerHTML = '<p class="empty-note">This handoff has ended or expired. Start another from the workspace.</p>';
+    $("#phone-context").replaceChildren(el("p", {class: "empty-note"}, "This handoff has ended or expired. Start another from the workspace."));
     $("#phone-proof").textContent = "Your saved decision stays in the archive.";
     updateControls();
     return;
@@ -660,7 +692,7 @@ function renderPhone() {
   const signature = JSON.stringify(thread);
   if (signature !== phoneSignature) {
     phoneSignature = signature;
-    $("#phone-context").innerHTML = `<p class="eyebrow">SAVED DECISION · ${esc(clock(thread.root.time))}</p><h2>${esc(thread.root.subject)}</h2><p class="decision-body">${esc(bodyParts(thread.root).decision)}</p>${attachmentCards(thread.root)}${repliesHTML(thread.replies)}`;
+    $("#phone-context").replaceChildren(el("p", {class: "eyebrow"}, `SAVED DECISION · ${clock(thread.root.time)}`), el("h2", {}, thread.root.subject), el("p", {class: "decision-body"}, bodyParts(thread.root).decision), ...attachmentCards(thread.root), ...replyNodes(thread.replies));
   }
   mountPhoneRecordings();
   updateControls();

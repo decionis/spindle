@@ -109,9 +109,9 @@ Phase P2 · Design D06, D14 · Replaces R2, R3, R9
 
 Phase P2 · Design D05, D06 · Replaces R4
 
-1. WHEN a reply is posted THE SYSTEM SHALL set `References` to the root and parent Message-IDs.
+1. WHEN a reply is posted THE SYSTEM SHALL accept as its parent the root or any visible reply of the same thread, SHALL set `References` to the parent's `References` followed by the parent's Message-ID (the root first, the direct parent last), and, WHEN that list would exceed 20 Message-IDs, SHALL keep the root and the 19 most recent and drop the ones between (RFC 5537 section 3.4.4). A reply with no stated parent answers the root. A parent from another thread, from a removed decision or that is unknown SHALL be refused with an error that names the parent, and the same operation ID with a different parent SHALL be a conflict. Replies received through a phone or Telegram answer the root.
 2. WHEN a provider update is replayed THE SYSTEM SHALL create exactly one reply.
-3. WHEN an article refers to a parent that is not cached THE SYSTEM SHALL show it as an orphan reply, not drop it.
+3. WHEN an article refers to a parent that is not cached THE SYSTEM SHALL show it as an orphan reply attached to the root, not drop it.
 
 ### Requirement 8: Recovery and export
 
