@@ -163,7 +163,15 @@ func (w *Workspace) Resurrect(ctx context.Context, operationID string, ids []str
 func (w *Workspace) Reply(ctx context.Context, rootID, text, requestID string, attachments ...domain.MediaRef) (domain.Article, error) {
 	w.op.Lock()
 	defer w.op.Unlock()
-	return w.reply(ctx, rootID, text, requestID, "terminal", "", attachments...)
+	return w.reply(ctx, rootID, rootID, text, requestID, "terminal", "", attachments...)
+}
+
+// ReplyTo answers parentID, which must be the root or a reply in the same
+// visible thread. Reply answers the root.
+func (w *Workspace) ReplyTo(ctx context.Context, rootID, parentID, text, requestID string, attachments ...domain.MediaRef) (domain.Article, error) {
+	w.op.Lock()
+	defer w.op.Unlock()
+	return w.reply(ctx, rootID, parentID, text, requestID, "terminal", "", attachments...)
 }
 
 // RetryOperation retries an immutable submitted draft by its original ID.
@@ -178,7 +186,7 @@ func (w *Workspace) RetryOperation(ctx context.Context, id string) (domain.Artic
 	return w.executeOperation(ctx, op)
 }
 
-func (w *Workspace) reply(ctx context.Context, rootID, text, requestID, origin, ticketID string, refs ...domain.MediaRef) (domain.Article, error) {
+func (w *Workspace) reply(ctx context.Context, rootID, parentID, text, requestID, origin, ticketID string, refs ...domain.MediaRef) (domain.Article, error) {
 	defer w.updatePending()
 	attachments, err := canonicalAttachments(refs)
 	if err != nil {
@@ -192,7 +200,16 @@ func (w *Workspace) reply(ctx context.Context, rootID, text, requestID, origin, 
 	}
 	text = strings.TrimSpace(text)
 	messageID := domain.ArticleID("reply:"+origin, w.config.WorkspaceID, requestID)
-	hash := withAttachmentHash(store.PayloadHash(messageID, rootID, text), attachments)
+	if parentID == "" {
+		parentID = rootID
+	}
+	hash := store.PayloadHash(messageID, rootID, text)
+	if parentID != rootID {
+		// Replies to the root keep their original hash, so saved operations
+		// from before nested replies still match on retry.
+		hash = store.PayloadHash(messageID, rootID, text, "parent-v1", parentID)
+	}
+	hash = withAttachmentHash(hash, attachments)
 	old, err := w.db.Get(ctx, w.config.WorkspaceID, requestID)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return domain.Article{}, err
@@ -209,9 +226,17 @@ func (w *Workspace) reply(ctx context.Context, rootID, text, requestID, origin, 
 	if !ok || len(root.References) != 0 {
 		return domain.Article{}, errors.New("decision not found")
 	}
+	references := []string{root.ID}
+	if parentID != rootID {
+		parent, ok := w.Article(parentID)
+		if !ok || len(parent.References) == 0 || parent.References[0] != root.ID {
+			return domain.Article{}, errors.New("parent not found in this thread")
+		}
+		references = domain.ReplyReferences(parent)
+	}
 	a := domain.Article{ID: messageID, Subject: "Re: " + root.Subject, Author: w.config.Nick,
 		Group: domain.Group, Time: time.Now().UTC().Truncate(time.Second), Body: text,
-		References: []string{root.ID}, Origin: origin, Attachments: attachments}
+		References: references, Origin: origin, Attachments: attachments}
 	return w.reserveArticle(ctx, requestID, hash, old, pendingArticle{Article: a, Origin: origin, TicketID: ticketID,
 		Announcement: "[" + origin + "] " + strings.ReplaceAll(text, "\n", " / ") + " · " + root.Subject})
 }

@@ -31,7 +31,7 @@ func (m model) keptDrafts() []keptDraft {
 		case key == "decision":
 			decision = append(decision, keptDraft{kind: "decision", frozen: d.frozen})
 		case strings.HasPrefix(key, "reply:"):
-			replies = append(replies, keptDraft{kind: "reply", title: m.threadTitle(strings.TrimPrefix(key, "reply:")), frozen: d.frozen})
+			replies = append(replies, keptDraft{kind: "reply", title: m.threadTitle(draftRoot(key)), frozen: d.frozen})
 		case strings.HasPrefix(key, "phone:"):
 			phones = append(phones, keptDraft{kind: "phone", title: key, frozen: d.frozen})
 		}
@@ -62,7 +62,22 @@ func (m model) threadIndex(title string) int {
 // hasReplyDraft reports whether the decision with this root ID has a kept
 // reply draft.
 func (m model) hasReplyDraft(id string) bool {
-	return m.mode == "" && m.drafts["reply:"+id].mode != ""
+	if m.mode != "" {
+		return false
+	}
+	for key, d := range m.drafts {
+		if d.mode != "" && strings.HasPrefix(key, "reply:") && draftRoot(key) == id {
+			return true
+		}
+	}
+	return false
+}
+
+// draftRoot is the decision a reply draft belongs to. A reply to a reply
+// keeps its own draft under "reply:<root>#<parent>".
+func draftRoot(key string) string {
+	root, _, _ := strings.Cut(strings.TrimPrefix(key, "reply:"), "#")
+	return root
 }
 
 // label is the short name used in the header and in notices.

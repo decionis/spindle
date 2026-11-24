@@ -78,6 +78,10 @@ type Article struct {
 	Origin       string     `json:"origin"`
 	Attachments  []MediaRef `json:"attachments,omitempty"`
 	MediaWarning bool       `json:"media_warning,omitempty"`
+
+	// Parent is the Message-ID this reply answers. Threads fills it for views
+	// and the API; it is never stored or sent to NNTP (References carries it).
+	Parent string `json:"parent,omitempty"`
 }
 
 type Thread struct {
@@ -178,13 +182,46 @@ func RootID(ids []string) string {
 	return ArticleID("resurrect:"+Group, keys...)
 }
 
+// MaxReferences bounds the References header of one article.
+const MaxReferences = 20
+
+// ReplyReferences returns the References for an answer to parent: the parent's
+// own References followed by its Message-ID (RFC 5536: root first, direct
+// parent last). Past MaxReferences the middle is dropped and the root and the
+// most recent parents stay (RFC 5537 3.4.4).
+func ReplyReferences(parent Article) []string {
+	refs := append(append([]string(nil), parent.References...), parent.ID)
+	if len(refs) > MaxReferences {
+		refs = append([]string{refs[0]}, refs[len(refs)-(MaxReferences-1):]...)
+	}
+	return refs
+}
+
+// ParentID is the direct parent named by References, or "" for a root.
+func (a Article) ParentID() string {
+	if len(a.References) == 0 {
+		return ""
+	}
+	return a.References[len(a.References)-1]
+}
+
 func Threads(articles []Article) []Thread {
 	roots := map[string]Article{}
 	replies := map[string][]Article{}
+	known := map[string]bool{}
 	for _, a := range articles {
+		known[a.ID] = true
 		if len(a.References) == 0 {
 			roots[a.ID] = a
-		} else {
+		}
+	}
+	for _, a := range articles {
+		if len(a.References) > 0 {
+			// An answer whose parent is not cached still shows, under the root.
+			a.Parent = a.ParentID()
+			if !known[a.Parent] {
+				a.Parent = a.References[0]
+			}
 			replies[a.References[0]] = append(replies[a.References[0]], a)
 		}
 	}

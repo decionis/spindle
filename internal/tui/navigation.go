@@ -47,6 +47,7 @@ func (m *model) navigate(key string) {
 				m.threadCursor = max(0, len(m.filteredThreads())-1)
 			}
 			m.detailOffset = 0
+			m.replyPick = ""
 		}
 	case "pgdown", "pgup":
 		step := m.liveCapacity()
@@ -131,6 +132,8 @@ func (m model) navigationKey(key string) (tea.Model, tea.Cmd) {
 		} else {
 			m.notice = "Select an available decision before replying."
 		}
+	case "[", "]":
+		m.markReply(key == "]")
 	case "h":
 		if t := m.active(); t != nil && !t.MissingRoot {
 			m.overlay, m.overlayTarget, m.overlayTitle, m.overlayOffset = "handoff", t.Root.ID, t.Root.Subject, 0
@@ -260,4 +263,42 @@ func (m model) overlayKey(key string) (tea.Model, tea.Cmd) {
 		}
 	}
 	return m, nil
+}
+
+// markReply moves the reply mark inside the open thread. "a" then answers the
+// marked reply. Before the first reply the mark returns to the decision.
+func (m *model) markReply(next bool) {
+	thread := m.active()
+	if m.pane != 1 || thread == nil || m.showSources || len(thread.Replies) == 0 {
+		return
+	}
+	at := -1
+	for i, reply := range thread.Replies {
+		if reply.ID == m.replyPick {
+			at = i
+		}
+	}
+	if next {
+		at = min(at+1, len(thread.Replies)-1)
+	} else {
+		at--
+	}
+	m.replyPick = ""
+	if at >= 0 {
+		m.replyPick = thread.Replies[at].ID
+	}
+	// Scroll so the marked reply is on screen.
+	_, _, archive := m.paneWidths()
+	rows := 3 // heading rows above the thread body in memory()
+	if m.hasReplyDraft(thread.Root.ID) {
+		rows++
+	}
+	_, starts := m.threadRows(*thread, archive-4, rows)
+	capacity := max(1, m.panelHeight()-8)
+	switch {
+	case at < 0:
+		m.detailOffset = 0
+	case starts[at] < m.detailOffset || starts[at] >= m.detailOffset+capacity-2:
+		m.detailOffset = max(0, starts[at]-1)
+	}
 }

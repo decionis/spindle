@@ -124,6 +124,10 @@ func TestIndependentServers(t *testing.T) {
 	if err := n.Post(ctx, reply); err != nil {
 		t.Fatal("INN2 reply: ", err)
 	}
+	nested := domain.Article{ID: domain.ArticleID("independent-nested", domain.NewID()), Group: domain.Group, Subject: reply.Subject, Author: nick, Body: "A reply to the reply.", Time: root.Time, References: []string{root.ID, reply.ID}, Origin: "interop"}
+	if err := n.Post(ctx, nested); err != nil {
+		t.Fatal("INN2 nested reply: ", err)
+	}
 	for {
 		got, err := n.Article(ctx, reply.ID)
 		if err == nil {
@@ -200,6 +204,18 @@ func TestIndependentServers(t *testing.T) {
 	}
 	if strings.Contains(string(body), "asciicast") || strings.Contains(string(body), `"version": 2`) {
 		t.Fatal("recording bytes reached the NNTP article body")
+	}
+	// The reply to a reply keeps both Message-IDs, root first, parent last.
+	_ = reader.PrintfLine("ARTICLE %s", nested.ID)
+	if _, _, err := reader.ReadCodeLine(220); err != nil {
+		t.Fatal(err)
+	}
+	nestedArticle, err := mail.ReadMessage(reader.DotReader())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if refs := strings.Fields(nestedArticle.Header.Get("References")); len(refs) != 2 || refs[0] != root.ID || refs[1] != reply.ID {
+		t.Fatalf("INN2 changed the nested reply's References: %v", refs)
 	}
 	fmt.Println("Verified folded Unicode source/attachment envelopes (image and terminal recording on root and reply), Ergo authenticated actor + SASL + server msgid, INN2 AUTHINFO + Unicode POST/reply, independent NNTP reader, verified TLS")
 }

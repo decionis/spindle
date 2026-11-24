@@ -135,6 +135,7 @@ func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
 	mux.HandleFunc("POST /api/replies", func(rw http.ResponseWriter, r *http.Request) {
 		var in struct {
 			ThreadID      string   `json:"thread_id"`
+			Parent        string   `json:"parent"`
 			Text          string   `json:"text"`
 			RequestID     string   `json:"request_id"`
 			AttachmentIDs []string `json:"attachment_ids"`
@@ -149,7 +150,7 @@ func NewHandler(w *workspace.Workspace, config Config) (http.Handler, error) {
 			finish(rw, nil, err)
 			return
 		}
-		value, err := w.Reply(ctx, in.ThreadID, in.Text, in.RequestID, refs...)
+		value, err := w.ReplyTo(ctx, in.ThreadID, in.Parent, in.Text, in.RequestID, refs...)
 		finish(rw, value, err)
 	})
 	mux.HandleFunc("POST /api/operations/retry", func(rw http.ResponseWriter, r *http.Request) {
