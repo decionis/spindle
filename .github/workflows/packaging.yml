@@ -6,6 +6,11 @@ on:
     paths:
       - .goreleaser.yaml
       - .github/workflows/packaging.yml
+      - .github/workflows/release.yml
+      - .github/workflows/winget.yml
+      - packaging/winget/**
+      - scripts/winget_manifest.py
+      - scripts/test_winget_manifest.py
       - scripts/install.sh
       - scripts/install.ps1
       - scripts/measure-install.sh
@@ -177,3 +182,31 @@ jobs:
           Stop-Process -Id $p.Id
           if (-not $saved.id) { throw 'decision was not saved' }
           Write-Host "saved $($saved.id)"
+
+  winget-manifests:
+    # Renders the manifests for a made-up version from a made-up checksums.txt
+    # and validates them against the official winget JSON schemas. Nothing is
+    # submitted and no token is used. Schemas come from microsoft/winget-cli at
+    # the commit pinned in scripts/winget_manifest.py, checked by SHA-256.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --quiet jsonschema pyyaml
+      - name: Renderer tests (0.11.0 output equals the checked-in manifests)
+        run: python scripts/test_winget_manifest.py
+      - name: Render a fake version and validate it
+        run: |
+          set -eu
+          d="$RUNNER_TEMP/winget"; mkdir -p "$d"
+          {
+            printf '%s  spindle_9.9.9_windows_amd64.zip\n' "$(printf a | sha256sum | cut -d' ' -f1)"
+            printf '%s  spindle_9.9.9_windows_arm64.zip\n' "$(printf b | sha256sum | cut -d' ' -f1)"
+          } > "$d/checksums.txt"
+          python scripts/winget_manifest.py render --version 9.9.9 --checksums "$d/checksums.txt" --out "$d/out"
+          python scripts/winget_manifest.py validate "$d/out" --schema-dir "$d/schemas"
+          grep -q 'PackageVersion: 9.9.9' "$d/out/Decionis.Spindle.installer.yaml"
+      - name: The checked-in 0.11.0 example is valid
+        run: python scripts/winget_manifest.py validate packaging/winget/manifests/d/Decionis/Spindle/0.11.0 --schema-dir "$RUNNER_TEMP/winget/schemas"

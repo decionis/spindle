@@ -12,15 +12,24 @@ const recordingLine = ref => `Terminal recording · ${ref.alt_text} · ${recordi
 // The phone page gets caption and duration and an empty host, which
 // mountPhoneRecordings (mobile.js) fills with a player.
 function recordingCard(article, ref) {
-  const label = `Terminal recording: ${esc(ref.alt_text)}`;
-  if (ref.unavailable) return `<section class="attachment-card recording-card" aria-label="${label}"><strong>Terminal recording no longer available</strong><p>${esc(ref.alt_text)}</p><code class="recording-hash">SHA-256: ${esc(ref.hash)}</code></section>`;
-  if (page === "phone") return `<section class="attachment-card recording-card" aria-label="${label}"><strong>Terminal recording · ${esc(ref.alt_text)} · ${recordingClock(ref.duration_ms)}</strong><div class="rec-host" data-rec-article="${esc(article.id)}" data-rec-asset="${esc(ref.asset_id)}"></div></section>`;
-  return `<section class="attachment-card recording-card" aria-label="${label}"><strong>${esc(recordingLine(ref))}</strong><div class="attachment-actions"><button type="button" class="button secondary small" data-recording-play="${esc(ref.asset_id)}" data-recording-article="${esc(article.id)}" aria-label="Play recording: ${esc(ref.alt_text)}">Play</button></div><code class="recording-hash">SHA-256: ${esc(ref.hash)}</code></section>`;
+  const label = `Terminal recording: ${ref.alt_text}`;
+  const hash = el("code", {class: "recording-hash"}, `SHA-256: ${ref.hash}`);
+  if (ref.unavailable) return el("section", {class: "attachment-card recording-card", "aria-label": label}, el("strong", {}, "Terminal recording no longer available"), el("p", {}, ref.alt_text), hash);
+  if (page === "phone") return el("section", {class: "attachment-card recording-card", "aria-label": label}, el("strong", {}, `Terminal recording · ${ref.alt_text} · ${recordingClock(ref.duration_ms)}`), el("div", {class: "rec-host", "data-rec-article": article.id, "data-rec-asset": ref.asset_id}));
+  return el("section", {class: "attachment-card recording-card", "aria-label": label}, el("strong", {}, recordingLine(ref)), el("div", {class: "attachment-actions"}, el("button", {type: "button", class: "button secondary small", "data-recording-play": ref.asset_id, "data-recording-article": article.id, "aria-label": `Play recording: ${ref.alt_text}`}, "Play")), hash);
 }
 
+// Returns an array of nodes (a warning and one card per attachment).
 function attachmentCards(article) {
-  const warning = article.media_warning ? '<p class="form-hint">Some attachment metadata was invalid. The decision text is intact.</p>' : "";
-  return warning + (article.attachments || []).map(ref => ref.kind === "terminal-recording" ? recordingCard(article, ref) : `<section class="attachment-card" aria-label="Attachment: ${esc(ref.filename)}"><strong>${esc(ref.filename)}</strong><p>${esc(ref.alt_text)}</p><span class="form-hint">${esc(ref.mime_type)} · ${mediaSize(ref.bytes)} · ${ref.width} × ${ref.height}${ref.mime_type === "image/gif" ? " · First frame only" : ""}</span><div class="attachment-actions"><button type="button" class="button secondary small" data-media-preview="${esc(ref.asset_id)}" data-media-article="${esc(article.id)}" ${imageTypes.includes(ref.mime_type) ? "" : "disabled"}>Preview image</button><a class="button ghost small" href="${esc(mediaURL(article.id, ref.asset_id, true))}" download>Open authorized original</a></div><details><summary>Alt text and integrity</summary><p>${esc(ref.alt_text)}</p><code>SHA-256: ${esc(ref.hash)}</code><p>${esc(ref.scope)} · ${esc(ref.author_id)}</p></details></section>`).join("");
+  const warning = article.media_warning ? el("p", {class: "form-hint"}, "Some attachment metadata was invalid. The decision text is intact.") : null;
+  return [warning, ...(article.attachments || []).map(ref => ref.kind === "terminal-recording" ? recordingCard(article, ref) : el("section", {class: "attachment-card", "aria-label": `Attachment: ${ref.filename}`},
+    el("strong", {}, ref.filename),
+    el("p", {}, ref.alt_text),
+    el("span", {class: "form-hint"}, `${ref.mime_type} · ${mediaSize(ref.bytes)} · ${ref.width} × ${ref.height}${ref.mime_type === "image/gif" ? " · First frame only" : ""}`),
+    el("div", {class: "attachment-actions"},
+      el("button", {type: "button", class: "button secondary small", "data-media-preview": ref.asset_id, "data-media-article": article.id, disabled: !imageTypes.includes(ref.mime_type)}, "Preview image"),
+      el("a", {class: "button ghost small", href: mediaURL(article.id, ref.asset_id, true), download: true}, "Open authorized original")),
+    el("details", {}, el("summary", {}, "Alt text and integrity"), el("p", {}, ref.alt_text), el("code", {}, `SHA-256: ${ref.hash}`), el("p", {}, `${ref.scope} · ${ref.author_id}`))))];
 }
 
 function mediaURL(article, asset, original = false) {
@@ -80,8 +89,15 @@ function renderAttachmentDrafts() {
     const region = document.querySelector(`#${kind}-attachments`);
     if (!region) continue;
     const locked = Boolean(draft?.uncertain) || Boolean(region.closest("form")?.dataset.busy);
-    const html = (draft?.attachments || []).map(ref => `<p class="draft-attachment"><span>${ref.kind === "terminal-recording" ? esc(recordingLine(ref)) : `${esc(ref.filename)} · ${mediaSize(ref.bytes)}<br>${esc(ref.alt_text)}`}</span><button type="button" class="text-button" data-remove-attachment="${esc(ref.asset_id)}" data-attachment-kind="${kind}" aria-label="Remove ${ref.kind === "terminal-recording" ? "recording" : "image"}: ${esc(ref.alt_text)}" ${locked ? "disabled" : ""}>Remove</button></p>`).join("");
-    if (region.innerHTML !== html) region.innerHTML = html;
+    const refs = draft?.attachments || [];
+    // Redraw only when the visible data changes, so the live region is not re-announced.
+    const signature = refs.length ? JSON.stringify([locked, refs.map(r => [r.kind, r.filename, r.bytes, r.alt_text, r.asset_id, r.duration_ms, r.cols, r.rows])]) : "";
+    if ((region.dataset.signature || "") !== signature) {
+      region.dataset.signature = signature;
+      region.replaceChildren(...refs.map(ref => el("p", {class: "draft-attachment"},
+        el("span", {}, ...(ref.kind === "terminal-recording" ? [recordingLine(ref)] : [`${ref.filename} · ${mediaSize(ref.bytes)}`, el("br"), ref.alt_text])),
+        el("button", {type: "button", class: "text-button", "data-remove-attachment": ref.asset_id, "data-attachment-kind": kind, "aria-label": `Remove ${ref.kind === "terminal-recording" ? "recording" : "image"}: ${ref.alt_text}`, disabled: locked}, "Remove"))));
+    }
     const add = document.querySelector(`[data-add-attachment="${kind}"]`);
     if (add) add.disabled = locked || (draft?.attachments?.length || 0) >= 10;
     const addRecording = document.querySelector(`[data-add-recording="${kind}"]`);
@@ -101,7 +117,11 @@ function openAttachmentUpload(kind, button) {
 
 document.addEventListener("DOMContentLoaded", () => {
   if (!["app", "phone"].includes(page)) return;
-  document.body.insertAdjacentHTML("beforeend", `<dialog id="media-dialog" class="media-dialog" aria-labelledby="media-title"><div class="dialog-top"><h2 id="media-title">Image preview</h2><button type="button" class="icon-button" id="close-media" aria-label="Close image preview">×</button></div><p id="media-status" role="status"></p><img id="media-image" alt="" hidden><button type="button" id="cancel-media" class="button secondary">Cancel / close preview</button></dialog>`);
+  document.body.append(el("dialog", {id: "media-dialog", class: "media-dialog", "aria-labelledby": "media-title"},
+    el("div", {class: "dialog-top"}, el("h2", {id: "media-title"}, "Image preview"), el("button", {type: "button", class: "icon-button", id: "close-media", "aria-label": "Close image preview"}, "×")),
+    el("p", {id: "media-status", role: "status"}),
+    el("img", {id: "media-image", alt: "", hidden: true}),
+    el("button", {type: "button", id: "cancel-media", class: "button secondary"}, "Cancel / close preview")));
   document.addEventListener("click", event => {
     const preview = event.target.closest("[data-media-preview]");
     if (preview) openMediaPreview(preview);
