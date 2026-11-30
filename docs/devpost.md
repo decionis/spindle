@@ -8,7 +8,7 @@
 | Tagline | Resurrect decisions from IRC scrollback as threaded Usenet articles, with the original messages and the reasons attached. |
 | Hosted workspace | https://spindle.decionis.com/app |
 | Public test build for judges | https://github.com/decionis/spindle/releases/latest |
-| Public demo video | https://www.youtube.com/watch?v=PGz9E-0Erco |
+| Public demo video | https://www.youtube.com/watch?v=D_fnDNWHPCs |
 | Source | https://github.com/decionis/spindle |
 | Built with | Go, Bubble Tea, IRCv3, NNTP, SQLite, HTML, CSS, JavaScript, Telegram Bot API, Kiro, Kiro Crew, Claude Code, Codex, Playwright, axe-core, GitHub Actions |
 

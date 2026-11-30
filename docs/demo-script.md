@@ -30,7 +30,7 @@ The local Telegram fixture exercises Spindle’s production bridge without requi
 
 ## YouTube upload
 
-Decionis published the inset-window cut on 30 November 2026. The repository also contains the full-frame cut with the same narration and timing. [Public watch page](https://www.youtube.com/watch?v=PGz9E-0Erco) · [Full-frame MP4](../assets/demo/spindle-screen-recording.mp4)
+Decionis published the full-frame recording on 30 November 2026. The submitted Devpost project embeds this upload. [Public watch page](https://www.youtube.com/watch?v=D_fnDNWHPCs) · [Full-frame MP4](../assets/demo/spindle-screen-recording.mp4)
 
 ### Title
 
