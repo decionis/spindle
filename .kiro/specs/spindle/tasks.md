@@ -1,12 +1,12 @@
 # Spindle tasks
 
-Source of truth: `brief.implement.md`. Each task names its requirements (`requirements.md`) and the proof that closes it. `[x]` means the proof exists in the repository today (v0.11.0, 23 November 2026); `[ ]` means it does not. Tasks done under the earlier specs keep their original IDs in brackets, for example `[T12]`, so `docs/evidence/kiro-run.md` still matches.
+Source of truth: `docs/briefs/brief.implement.md`. Each task names its requirements (`requirements.md`) and the proof that closes it. `[x]` means the proof exists in the repository today (v0.11.0, 23 November 2026); `[ ]` means it does not. Tasks done under the earlier specs keep their original IDs in brackets, for example `[T12]`, so `docs/evidence/kiro-run.md` still matches.
 
 Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the failing run, run the boundary checks, report). Do not tick a box without its proof.
 
 ## P0 — Design baseline
 
-- [x] 0.1 Briefs, design source, brand tokens, mockups, diagrams and plan exist and match the palette. Req 24 · Proof: `brief.*.md`, `brief.design.pdf`, `assets/`.
+- [x] 0.1 Briefs, design source, brand tokens, mockups, diagrams and plan exist and match the palette. Req 24 · Proof: `docs/briefs/brief.*.md`, `docs/briefs/brief.design.pdf`, `assets/`.
 - [x] 0.2 Implementation status separates planning from working code. Req 24 · Proof: `docs/implementation-status.md`.
 
 ## P1 — Protocol foundation
@@ -39,7 +39,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 3.1 TUI modes, panes, selection count, separate IRC/NNTP status, NO_COLOR and ASCII. Req 9.1-9.5 · Proof: `internal/tui` tests, `scripts/test-terminal.py`.
 - [x] 3.2 Drafts: kept on Esc, shared across `demo --tui` and `tui`, editable while offline [U01, U02, U07]. Req 9.6-9.7 · Proof: `internal/tui` draft tests.
 - [x] 3.3 Live search with position and count [U04]; editing keys [U05]. Req 9.8-9.9 · Proof: `internal/tui` tests (Kiro sessions 27, 28).
-- [x] 3.4 One name per action; complete `?` guide [U09]; Sources view [U10]; visual fixes [U11]; live pane height [U13]; own messages not unread [U03]. Req 9.10-9.11, 21 · Proof: `internal/tui` tests, `works.ux-review.md`.
+- [x] 3.4 One name per action; complete `?` guide [U09]; Sources view [U10]; visual fixes [U11]; live pane height [U13]; own messages not unread [U03]. Req 9.10-9.11, 21 · Proof: `internal/tui` tests, `docs/briefs/works.ux-review.md`.
 - [x] 3.5 Browser workspace and website from shared tokens; dialogs with focus return; four widths; 44 px targets; axe. Req 10 · Proof: `integration_tests/browser/*.spec.mjs`.
 - [x] 3.6 Loading, empty, offline, failed, saved, retry states; no-gateway hint. Req 11 · Proof: browser specs, `internal/tui/nogateway_test.go`.
 - [x] 3.7 CLI help and errors [U12]; terminal-required message. Req 21.5-21.6 · Proof: `cmd/spindle/main_test.go`, `needterminal_test.go`.
@@ -101,7 +101,7 @@ Rules for every task: follow `.kiro/steering/workflow.md` (test first, show the 
 - [x] 8.7 Public repository with Apache-2.0 license and `.kiro/`. Req 24.3 · Proof: `LICENSE`, GitHub license API reports Apache-2.0.
 - [ ] 8.8 Signed binaries for macOS and Windows. Req 22 · Proof: notarized cask and signed zip. Owner task (paid certificates).
 - [ ] 8.9 winget manifest and publishing. Req 22.2 · Done so far: 0.11.0 manifest (session 43, PR #73) and the `winget.yml` pipeline (session 50, PR #81). Proof still needed: the owner adds `WINGET_TOKEN`, runs `gh workflow run winget.yml --ref master -f version=v0.12.0`, the upstream PR merges, and `winget install Decionis.Spindle` works.
-- [ ] 8.10 New demo video under three minutes, following the 150-second story in `brief.implement.md`, and its YouTube upload. Req 24.3 · Proof: link in `brief.submission.md`. Owner task.
+- [ ] 8.10 The [2:30 narrated screen recording](../../../assets/demo/README.md) is ready. Publish it as Public on YouTube and add the watch URL to Devpost. Req 24.3 · [Submission fields](../../../docs/submission-readiness.md#fields-for-the-entrant).
 - [ ] 8.11 Kiro writeup built only from `docs/evidence/kiro-run.md`. Req 24.1-24.2 · Proof: `docs/kiro-development.md` reviewed by the owner.
 - [ ] 8.12 Entrant declarations, current rules and eligibility checked; submission sent. Req 24.5 · Proof: owner confirmation. Owner task.
 

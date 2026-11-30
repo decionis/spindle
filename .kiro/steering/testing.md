@@ -4,7 +4,7 @@ inclusion: always
 
 # Testing and validation
 
-Test the properties in `brief.implement.md`: identity, retry and replay, MIME, restart, lost acknowledgement, independent-server interoperability, bounded input. Do not substitute markup snapshots for them.
+Test the properties in `docs/briefs/brief.implement.md`: identity, retry and replay, MIME, restart, lost acknowledgement, independent-server interoperability, bounded input. Do not substitute markup snapshots for them.
 
 ## Test layers
 

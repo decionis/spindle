@@ -1,6 +1,8 @@
-# Spindle — Devpost submission
+# Archived Devpost draft · 12 November 2026
 
-Updated 12 November 2026 from the implemented and verified project, including the terminal design alignment in PR #13. Submission materials and unresolved publication fields are tracked in [submission readiness](docs/submission-readiness.md).
+The current [Devpost copy](../devpost.md) and [submission readiness](../submission-readiness.md) supersede this draft.
+
+Updated 12 November 2026 from the implemented and verified project, including the terminal design alignment in PR #13. Submission materials and unresolved publication fields are tracked in [submission readiness](../submission-readiness.md).
 
 ## Project overview
 
@@ -106,13 +108,13 @@ Go, Bubble Tea, SQLite, IRCv3, NNTP, HTML, CSS, JavaScript, Telegram Bot API, Ki
 | --- | --- |
 | Project page | [Spindle on Devpost](https://devpost.com/software/spindle-irc-energy-usenet-memory) |
 | Code and setup | [decionis/spindle](https://github.com/decionis/spindle) — currently private; publication tracked separately |
-| Getting started | [README](README.md#quickstart) |
-| Cover | [Devpost cover PNG](assets/submission/cover.devpost.png) — original concept artwork |
-| Working terminal | [120×36 capture](assets/screenshots/terminal-120x36.png) |
-| Narrow decision editor | [80×24 capture](assets/screenshots/terminal-compose-80x24.png) |
-| Capture provenance | [Screenshot notes and test report](assets/screenshots/README.md) |
-| Captured terminal demo and Kiro report | [2:27 screen recording](assets/demo/spindle-screen-recording.mp4) · [captions and provenance](assets/demo/README.md) |
-| Recording guide | [Shot list and first-person Kiro captions](docs/demo-script.md) |
-| Required fields and evidence | [Submission readiness](docs/submission-readiness.md) |
+| Getting started | [README](../../README.md#quickstart) |
+| Cover | [Devpost cover PNG](../../assets/submission/cover.devpost.png) — original concept artwork |
+| Working terminal | [120×36 capture](../../assets/screenshots/terminal-120x36.png) |
+| Narrow decision editor | [80×24 capture](../../assets/screenshots/terminal-compose-80x24.png) |
+| Capture provenance | [Screenshot notes and test report](../../assets/screenshots/README.md) |
+| Captured terminal demo and Kiro report | [2:27 screen recording](https://github.com/decionis/spindle/blob/e060fff80b6061945bc45b72c730e5fbd2f28e1c/assets/demo/spindle-screen-recording.mp4) · [captions and provenance](https://github.com/decionis/spindle/blob/e060fff80b6061945bc45b72c730e5fbd2f28e1c/assets/demo/README.md) |
+| Recording guide | [Shot list and first-person Kiro captions](../demo-script.md) |
+| Required fields and evidence | [Submission readiness](../submission-readiness.md) |
 
 The project story, first-person Kiro report and feedback were saved and verified in the public About field. The Kiro report was also saved and verified in the technology-requirement answer for judges. Tagline, technology tags, repository link and both terminal screenshots were saved and verified. The video field remains empty until a real YouTube upload exists. Keep the readiness notes outside the public story.

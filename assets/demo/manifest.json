@@ -1,219 +1,817 @@
 {
-  "recorded_date": "2026-11-12",
-  "source_commit": "6672251471403b37ae9c9e261e67bc3fdf79c0b3",
-  "capture": "Live Chrome Page.screencastFrame capture of xterm.js/ttyd running the actual bin/spindle tui process; 120x36 terminal cells, 1840x1060 capture pixels. The closing 20 seconds capture the saved first-person Kiro report and feedback on the Devpost project page.",
-  "environment": "Isolated local IRC/NNTP demo with fictional seeded conversations. No external provider is enabled.",
-  "edits": "Straight cuts, shortened pauses, adjusted pacing and holds on captured frames. Captions are added below the interface. Product pixels are not reconstructed. The local simulator ticket is redacted.",
-  "timing": "Capture frames are ordered by sequence. Terminal edit pacing uses saved frame file times; original per-frame browser timestamps were not retained after the recording connection reset. The later Devpost report capture retains browser timestamps, recorded below.",
-  "audio": "No narration or desktop audio was captured. A silent AAC stereo track is included for MP4 compatibility.",
-  "scope": "Core terminal workflow, simulator continuation, observed offline-to-reconnected draft, and the author's written report of KiroCrew, agents, context, specs, steering and feedback. The report records the author's account; no physical phone or Kiro agent execution is depicted.",
-  "report_capture": {
-    "url": "https://devpost.com/software/spindle-irc-energy-usenet-memory",
-    "pixels": [
-      1840,
-      929
+  "recorded_date": "2026-11-30",
+  "source_commit": "aa90d0dd5d3c0ae0c9155c8776557300f9d5bd30",
+  "capture": {
+    "method": "macOS ScreenCaptureKit SCRecordingOutput, window-only H.264 MOV capture. Each terminal shot records a native Apple Terminal window by its exact CGWindow ID and bundle identifier.",
+    "edit": "Straight cuts between the 13 original real-time native recordings. Each recorded window fills the 1920×1080 frame. The editor and Kiro test use a vertical pan to keep the active controls visible.",
+    "terminal_version": "Apple Terminal 2.15",
+    "terminal_cells": [
+      120,
+      36
     ],
-    "source_document": "../../docs/kiro-development.md",
-    "frames": [
+    "terminal_input": "Native keyboard events to the focused capture window. The Spindle executable ran as the foreground process on the OS TTY identified by Terminal.app. The native shell reads the actual article and Markdown file.",
+    "browser_viewport_css": {
+      "width": 1420,
+      "height": 776,
+      "device_scale": 2
+    },
+    "kiro_ide_version": "1.4.154",
+    "sources": [
       {
-        "file": "report-000000.jpg",
-        "sequence": 64,
-        "timestamp": 1794496081.043569,
-        "written_at": "2026-11-12T15:08:01.106Z"
+        "shot": "01-launch",
+        "native_app": "Terminal",
+        "bundle_id": "com.apple.Terminal",
+        "start_seconds": 0,
+        "end_seconds": 10,
+        "source_duration_seconds": 11.391667,
+        "source_frames": 334,
+        "source_pixels": [
+          2048,
+          1348
+        ],
+        "window_points": [
+          1220,
+          803
+        ],
+        "native_mov_sha256": "ff0e41bbf92b76af531ab1271cca3d648702dd0918908df179b7b27f6e554641",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
       },
       {
-        "file": "report-000001.jpg",
-        "sequence": 66,
-        "timestamp": 1794496106.279484,
-        "written_at": "2026-11-12T15:08:27.017Z"
+        "shot": "02-website",
+        "native_app": "Google Chrome",
+        "bundle_id": "com.google.Chrome",
+        "start_seconds": 10,
+        "end_seconds": 20,
+        "source_duration_seconds": 11.411667,
+        "source_frames": 335,
+        "source_pixels": [
+          2048,
+          1244
+        ],
+        "window_points": [
+          1420,
+          863
+        ],
+        "native_mov_sha256": "1d2c627fc0f6dbad33ebafe83a5033540b92c80cbe3cec6ca3d06dede07de757",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
       },
       {
-        "file": "report-000002.jpg",
-        "sequence": 67,
-        "timestamp": 1794496106.360697,
-        "written_at": "2026-11-12T15:08:27.033Z"
+        "shot": "03-native-decision",
+        "native_app": "Terminal",
+        "bundle_id": "com.apple.Terminal",
+        "start_seconds": 20,
+        "end_seconds": 73.6,
+        "source_duration_seconds": 56.973333,
+        "source_frames": 1666,
+        "source_pixels": [
+          2048,
+          1348
+        ],
+        "window_points": [
+          1220,
+          803
+        ],
+        "native_mov_sha256": "2b99de0606f63394c4cedb43e01d932de703c4e9feb7d5157a1fa75872fa82f1",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152,
+          "move": {
+            "y_to": 196,
+            "from_seconds": 5.05,
+            "to_seconds": 6.75
+          }
+        }
       },
       {
-        "file": "report-000003.jpg",
-        "sequence": 68,
-        "timestamp": 1794496106.38578,
-        "written_at": "2026-11-12T15:08:27.057Z"
+        "shot": "04-wire-article",
+        "native_app": "Terminal",
+        "bundle_id": "com.apple.Terminal",
+        "start_seconds": 73.6,
+        "end_seconds": 78,
+        "source_duration_seconds": 5.44,
+        "source_frames": 159,
+        "source_pixels": [
+          2048,
+          1348
+        ],
+        "window_points": [
+          1220,
+          803
+        ],
+        "native_mov_sha256": "34d905ff6cdf6c9efd4b109c1ca673b2c2822e452dcb60a2bf2d368e002fe475",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
       },
       {
-        "file": "report-000004.jpg",
-        "sequence": 69,
-        "timestamp": 1794496107.034785,
-        "written_at": "2026-11-12T15:08:27.098Z"
+        "shot": "05-native-export",
+        "native_app": "Terminal",
+        "bundle_id": "com.apple.Terminal",
+        "start_seconds": 78,
+        "end_seconds": 80.1,
+        "source_duration_seconds": 3.015,
+        "source_frames": 88,
+        "source_pixels": [
+          2048,
+          1348
+        ],
+        "window_points": [
+          1220,
+          803
+        ],
+        "native_mov_sha256": "f56b7ebff064627ba6b524d349642acd5bc72c20f1245b49e0d9e1eabe9e45a2",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
       },
       {
-        "file": "report-000005.jpg",
-        "sequence": 70,
-        "timestamp": 1794496107.077463,
-        "written_at": "2026-11-12T15:08:27.135Z"
+        "shot": "06-markdown",
+        "native_app": "Terminal",
+        "bundle_id": "com.apple.Terminal",
+        "start_seconds": 80.1,
+        "end_seconds": 86,
+        "source_duration_seconds": 6.903333,
+        "source_frames": 201,
+        "source_pixels": [
+          2048,
+          1348
+        ],
+        "window_points": [
+          1220,
+          803
+        ],
+        "native_mov_sha256": "2fe0d4d7f071af2a8777ac98c7cd6cc84f0c9e846f47a08cde26cf8a1a9cd07d",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
       },
       {
-        "file": "report-000006.jpg",
-        "sequence": 71,
-        "timestamp": 1794496107.094046,
-        "written_at": "2026-11-12T15:08:27.179Z"
+        "shot": "07-native-search",
+        "native_app": "Terminal",
+        "bundle_id": "com.apple.Terminal",
+        "start_seconds": 86,
+        "end_seconds": 91,
+        "source_duration_seconds": 6.016667,
+        "source_frames": 174,
+        "source_pixels": [
+          2048,
+          1348
+        ],
+        "window_points": [
+          1220,
+          803
+        ],
+        "native_mov_sha256": "92e693adc0119e3e7f70b60ce940e23fe3c596a9096ac10169ee0e28d0df9591",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 196,
+          "width": 2048,
+          "height": 1152
+        }
+      },
+      {
+        "shot": "08-browser-reply",
+        "native_app": "Google Chrome",
+        "bundle_id": "com.google.Chrome",
+        "start_seconds": 91,
+        "end_seconds": 98,
+        "source_duration_seconds": 8.248333,
+        "source_frames": 242,
+        "source_pixels": [
+          2048,
+          1244
+        ],
+        "window_points": [
+          1420,
+          863
+        ],
+        "native_mov_sha256": "7d6c2bc7d288b3e432e6f7c1ed9fb1fca82b239a87507ee72aeee1d472ae48ba",
+        "display_crop_pixels": {
+          "x": 32,
+          "y": 128,
+          "width": 1984,
+          "height": 1116
+        }
+      },
+      {
+        "shot": "09-native-handoff",
+        "native_app": "Terminal",
+        "bundle_id": "com.apple.Terminal",
+        "start_seconds": 98,
+        "end_seconds": 105.3,
+        "source_duration_seconds": 8.34,
+        "source_frames": 245,
+        "source_pixels": [
+          2048,
+          1348
+        ],
+        "window_points": [
+          1220,
+          803
+        ],
+        "native_mov_sha256": "26e1f54650ab2b7172b884f00b3a5db854c63b7fc5b40f0edc180a592213271b",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
+      },
+      {
+        "shot": "10-browser-telegram",
+        "native_app": "Google Chrome",
+        "bundle_id": "com.google.Chrome",
+        "start_seconds": 105.3,
+        "end_seconds": 114.6,
+        "source_duration_seconds": 10.093333,
+        "source_frames": 297,
+        "source_pixels": [
+          2048,
+          1244
+        ],
+        "window_points": [
+          1420,
+          863
+        ],
+        "native_mov_sha256": "8a5a189b1908f8cef63d638b0c2b04d9956918e7d31905193d248ca26dd1e564",
+        "display_crop_pixels": {
+          "x": 32,
+          "y": 128,
+          "width": 1984,
+          "height": 1116
+        }
+      },
+      {
+        "shot": "11-native-receipt",
+        "native_app": "Terminal",
+        "bundle_id": "com.apple.Terminal",
+        "start_seconds": 114.6,
+        "end_seconds": 118,
+        "source_duration_seconds": 4.4,
+        "source_frames": 129,
+        "source_pixels": [
+          2048,
+          1348
+        ],
+        "window_points": [
+          1220,
+          803
+        ],
+        "native_mov_sha256": "35e0b4aab7ee4fb0da937fe1a37bca5e7134971839c2cc183ef017700101caa7",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 196,
+          "width": 2048,
+          "height": 1152
+        }
+      },
+      {
+        "shot": "12-kiro",
+        "native_app": "Kiro IDE",
+        "bundle_id": "dev.kiro.desktop",
+        "start_seconds": 118,
+        "end_seconds": 144,
+        "source_duration_seconds": 29.661667,
+        "source_frames": 864,
+        "source_pixels": [
+          2048,
+          1198
+        ],
+        "window_points": [
+          1420,
+          830
+        ],
+        "native_mov_sha256": "dcd64d0265e762aa484a487ea31d52ab32766fd05f41f8a4cdc77ed064e76d4e",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152,
+          "move": {
+            "y_to": 46,
+            "from_seconds": 17.2,
+            "to_seconds": 18.55
+          }
+        }
+      },
+      {
+        "shot": "13-install",
+        "native_app": "Google Chrome",
+        "bundle_id": "com.google.Chrome",
+        "start_seconds": 144,
+        "end_seconds": 150,
+        "source_duration_seconds": 7.18,
+        "source_frames": 211,
+        "source_pixels": [
+          2048,
+          1244
+        ],
+        "window_points": [
+          1420,
+          863
+        ],
+        "native_mov_sha256": "3700aae97b9a7a83942c1a30cd516160310201e1e9c39f38fa50c96013f69b45",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
       }
-    ]
+    ],
+    "framing": {
+      "output_pixels": [
+        1920,
+        1080
+      ],
+      "sample_aspect_ratio": "1:1",
+      "coordinates": "Source pixels measured from the top left of each native window. Each 16:9 crop is scaled uniformly to the frame edges. Optional moves use smoothstep interpolation over seconds relative to the start of that shot."
+    }
   },
-  "duration_seconds": 147.0,
-  "captured_frames_used": 348,
-  "masked_frames": [
-    "frame-000223.jpg",
-    "frame-000224.jpg"
+  "environment": {
+    "workspace": "Local Spindle gateway with actual IRC and NNTP fixtures and fictional data. Browser and terminal connected to the same persisted archive.",
+    "telegram": "Production bridge with a labeled local Bot API provider fixture.",
+    "public_site": "https://spindle.decionis.com/",
+    "kiro": "Existing screen recording of the actual Kiro workspace, Stop hook, session log and uncached article regression."
+  },
+  "audio": {
+    "voice": "Kokoro Michael (am_michael), male, synthetic US English",
+    "words": 334,
+    "narrated_phrase_seconds": 137.217,
+    "words_per_minute_during_phrases": 146,
+    "words_per_minute_including_pauses": 133.6,
+    "captions": "English timed text embedded in the MP4, selectable and off by default. The same cues are supplied as SRT.",
+    "encoded_aac_sha256": "df7ff0253ea63f2d4e2efd8e51629ac8eed15d4a555703c484e3cf4730473763"
+  },
+  "chapters": [
+    {
+      "at_seconds": 0,
+      "title": "The lost decision"
+    },
+    {
+      "at_seconds": 10,
+      "title": "Resurrection"
+    },
+    {
+      "at_seconds": 20,
+      "title": "Choose the sources"
+    },
+    {
+      "at_seconds": 29,
+      "title": "Resurrect a decision"
+    },
+    {
+      "at_seconds": 41,
+      "title": "Attach the diagram"
+    },
+    {
+      "at_seconds": 50,
+      "title": "Publish to Usenet"
+    },
+    {
+      "at_seconds": 55,
+      "title": "Inspect the receipts"
+    },
+    {
+      "at_seconds": 64,
+      "title": "Answer a reply"
+    },
+    {
+      "at_seconds": 78,
+      "title": "Export the thread"
+    },
+    {
+      "at_seconds": 86,
+      "title": "Find it again"
+    },
+    {
+      "at_seconds": 91,
+      "title": "The same workspace"
+    },
+    {
+      "at_seconds": 100,
+      "title": "Choose a destination"
+    },
+    {
+      "at_seconds": 106,
+      "title": "Follow the reply"
+    },
+    {
+      "at_seconds": 118,
+      "title": "Build with Kiro"
+    },
+    {
+      "at_seconds": 128,
+      "title": "A hook changed the code"
+    },
+    {
+      "at_seconds": 136,
+      "title": "Verify the result"
+    },
+    {
+      "at_seconds": 143,
+      "title": "Try Spindle — spindle.decionis.com/app · Apache-2.0 · build master for nested replies"
+    }
   ],
-  "clips": [
+  "evidence": {
+    "root": "<eb317458e6a5ee49184944c05f631c4e8ef3adf2@spindle.local>",
+    "title": "Keep the retry key",
+    "sources": [
+      {
+        "author": "mira",
+        "event_id": "irc-event:5d1395a6648db442a89513d0c5ae4dcdd2ef450f26befc5a63b62b7099d3764f"
+      },
+      {
+        "author": "sol",
+        "event_id": "irc-event:3236c5e606b333a8da4e74b77561748ab7d2515a32071a75b4a0650630a9c11d"
+      },
+      {
+        "author": "mira",
+        "event_id": "irc-event:563d785327f7a6f1a506714e053b58e374a71681870f2bbd1f8bad984e19eb0e"
+      }
+    ],
+    "image_sha256": "b70b07fa87ac2103186ef61fdd72c04c57e7797b658ed63f3c3768ceab7c3ec4",
+    "replies": [
+      {
+        "id": "<6f0ada316a3074dbd76385577dc0fcd3a1454185@spindle.local>",
+        "origin": "terminal",
+        "references": [
+          "<eb317458e6a5ee49184944c05f631c4e8ef3adf2@spindle.local>"
+        ],
+        "body": "What should we test after a lost acknowledgement?"
+      },
+      {
+        "id": "<b53a3e463d15f2040723b23aedc9dec4211dd425@spindle.local>",
+        "origin": "terminal",
+        "references": [
+          "<eb317458e6a5ee49184944c05f631c4e8ef3adf2@spindle.local>",
+          "<6f0ada316a3074dbd76385577dc0fcd3a1454185@spindle.local>"
+        ],
+        "body": "Replay the timeout and assert one deploy."
+      },
+      {
+        "id": "<de9e1bd12ced0918e3188d636a631b95290536e2@spindle.local>",
+        "origin": "terminal",
+        "references": [
+          "<eb317458e6a5ee49184944c05f631c4e8ef3adf2@spindle.local>"
+        ],
+        "body": "I will add the replay to CI."
+      },
+      {
+        "id": "<2196247b659328ed957855b2804c215624baac3b@spindle.local>",
+        "origin": "telegram",
+        "references": [
+          "<eb317458e6a5ee49184944c05f631c4e8ef3adf2@spindle.local>"
+        ],
+        "body": "Canary verified. The retry kept the same key."
+      }
+    ],
+    "irc_receipt": [
+      {
+        "author": "you",
+        "text": "[telegram] Canary verified. The retry kept the same key. · Keep the retry key",
+        "id": "4d2ccf12797b1361811911cdf0e2c766"
+      }
+    ],
+    "terminal": {
+      "columns": 120,
+      "rows": 36,
+      "app": "Terminal.app",
+      "bundle_id": "com.apple.Terminal",
+      "processes": {
+        "workspace": {
+          "tty": "/dev/ttys008",
+          "process": "spindle",
+          "foreground": true,
+          "executable": "bin/spindle",
+          "sha256": "fca3ac06c2c0c743d13bad8ffa892f8b89f5825bec0b48be7f892e9116b01885"
+        },
+        "opening": {
+          "tty": "/dev/ttys006",
+          "process": "spindle",
+          "foreground": true,
+          "executable": "bin/spindle",
+          "sha256": "fca3ac06c2c0c743d13bad8ffa892f8b89f5825bec0b48be7f892e9116b01885"
+        },
+        "receipt": {
+          "tty": "/dev/ttys008",
+          "process": "spindle",
+          "foreground": true,
+          "executable": "bin/spindle",
+          "sha256": "fca3ac06c2c0c743d13bad8ffa892f8b89f5825bec0b48be7f892e9116b01885"
+        }
+      }
+    },
+    "browser": {
+      "width": 1420,
+      "height": 776,
+      "device_scale": 2
+    },
+    "browser_reply_note": "The browser submits the third reply using the shared local owner. Spindle stores that owner with origin “terminal”.",
+    "kiro_sessions_counted": 53,
+    "recorder_fix": "4d5a13f",
+    "nntp_subject_fix": "52f8f01"
+  },
+  "actions": [
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        0,
-        0
-      ],
-      "duration_seconds": 6,
-      "caption": "A second life for developer conversations.",
-      "detail": "Live 120 \u00d7 36 terminal capture \u00b7 fictional demo data"
+      "timeline_seconds": 0.14,
+      "window": "Terminal",
+      "action": "Type the native Spindle demo command"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        1,
-        8
-      ],
-      "duration_seconds": 7,
-      "caption": "Select the messages that explain the decision.",
-      "detail": "Space selects context. Three messages tell the story."
+      "timeline_seconds": 6.037,
+      "window": "Terminal",
+      "action": "Scroll through the fictional IRC discussion"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        9,
-        135
-      ],
-      "duration_seconds": 24,
-      "caption": "Write the conclusion with its original context in view.",
-      "detail": "A human-written decision, linked to the messages behind it."
+      "timeline_seconds": 8.523,
+      "window": "Terminal",
+      "action": "Jump to the latest IRC messages"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        136,
-        142
-      ],
-      "duration_seconds": 7,
-      "caption": "Save the decision as an NNTP article.",
-      "detail": "The draft stays visible until the archive confirms it."
+      "timeline_seconds": 10.151,
+      "window": "Google Chrome",
+      "action": "Open the public Spindle website"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        143,
-        143
-      ],
-      "duration_seconds": 7,
-      "caption": "Read the original conversation beside the decision.",
-      "detail": "The source context remains attached."
+      "timeline_seconds": 12.701,
+      "window": "Google Chrome",
+      "action": "Scroll the product walkthrough"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        144,
-        147
-      ],
-      "duration_seconds": 6,
-      "caption": "Export the decision and context as Markdown.",
-      "detail": "A readable file, saved on this device."
+      "timeline_seconds": 15.501,
+      "window": "Google Chrome",
+      "action": "Show the three workflow steps"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        148,
-        218
-      ],
-      "duration_seconds": 18,
-      "caption": "Add a follow-up to the same saved decision.",
-      "detail": "The terminal reply stays on the original thread."
+      "timeline_seconds": 18.15,
+      "window": "Google Chrome",
+      "action": "Return to the product introduction"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        219,
-        224
-      ],
-      "duration_seconds": 9,
-      "caption": "Review the destination before creating a handoff.",
-      "detail": "This recording uses the local phone simulator."
+      "timeline_seconds": 20.15,
+      "window": "Terminal",
+      "action": "Inspect the IRC discussion in the native Spindle process"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        225,
-        285
-      ],
-      "duration_seconds": 13,
-      "caption": "Continue the same discussion through the simulator.",
-      "detail": "The reply is explicitly attributed to phone-simulator."
+      "timeline_seconds": 22.2,
+      "window": "Terminal",
+      "action": "Select the first source"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        286,
-        287
-      ],
-      "duration_seconds": 6,
-      "caption": "One decision. Three sources. Two attributed replies.",
-      "detail": "IRC energy. Usenet memory."
+      "timeline_seconds": 24.451,
+      "window": "Terminal",
+      "action": "Select the second source"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        288,
-        339
-      ],
-      "duration_seconds": 16,
-      "caption": "Keep writing while the gateway is offline.",
-      "detail": "The confirmed discussion and your draft remain visible."
+      "timeline_seconds": 26.8,
+      "window": "Terminal",
+      "action": "Select the agreement"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        341,
-        341
-      ],
-      "duration_seconds": 8,
-      "caption": "Reconnect with the same draft and discussion intact.",
-      "detail": "Spindle \u00b7 A second life for developer conversations."
+      "timeline_seconds": 29.001,
+      "window": "Terminal",
+      "action": "Resurrect the decision"
     },
     {
-      "source_kind": "report",
-      "source_frames": [
-        0,
-        0
-      ],
-      "duration_seconds": 11,
-      "caption": "I used KiroCrew, agents and project context to guide the work.",
-      "detail": "I used specs and steering to make each task explicit. \u00b7 My report on Devpost"
+      "timeline_seconds": 30,
+      "window": "Terminal",
+      "action": "Type the decision title"
     },
     {
-      "source_kind": "report",
-      "source_frames": [
-        1,
-        6
-      ],
-      "duration_seconds": 9,
-      "caption": "I found Kiro extremely fast when it split work into sub-agents.",
-      "detail": "I want closer attention to my context and the tasks I assign."
+      "timeline_seconds": 33.1,
+      "window": "Terminal",
+      "action": "Type the rationale beside its sources"
+    },
+    {
+      "timeline_seconds": 41.001,
+      "window": "Terminal",
+      "action": "Open the attachment dialog"
+    },
+    {
+      "timeline_seconds": 42.1,
+      "window": "Terminal",
+      "action": "Select the PNG"
+    },
+    {
+      "timeline_seconds": 44.2,
+      "window": "Terminal",
+      "action": "Describe the diagram"
+    },
+    {
+      "timeline_seconds": 50.001,
+      "window": "Terminal",
+      "action": "Publish the article to NNTP"
+    },
+    {
+      "timeline_seconds": 52.601,
+      "window": "Terminal",
+      "action": "Focus the archived decision"
+    },
+    {
+      "timeline_seconds": 55,
+      "window": "Terminal",
+      "action": "Open its three archived sources"
+    },
+    {
+      "timeline_seconds": 57.901,
+      "window": "Terminal",
+      "action": "Inspect the source messages"
+    },
+    {
+      "timeline_seconds": 61.35,
+      "window": "Terminal",
+      "action": "Return to the start of the source view"
+    },
+    {
+      "timeline_seconds": 64,
+      "window": "Terminal",
+      "action": "Add a question"
+    },
+    {
+      "timeline_seconds": 68.45,
+      "window": "Terminal",
+      "action": "Mark the question and answer it"
+    },
+    {
+      "timeline_seconds": 73.75,
+      "window": "Terminal",
+      "action": "Read the actual wire article in the native shell"
+    },
+    {
+      "timeline_seconds": 78.14,
+      "window": "Terminal",
+      "action": "Export the decision from Spindle"
+    },
+    {
+      "timeline_seconds": 80.2,
+      "window": "Terminal",
+      "action": "Read the Markdown export from disk"
+    },
+    {
+      "timeline_seconds": 83.052,
+      "window": "Terminal",
+      "action": "Read the exported follow-up"
+    },
+    {
+      "timeline_seconds": 86.1,
+      "window": "Terminal",
+      "action": "Search the archive in the terminal"
+    },
+    {
+      "timeline_seconds": 88.05,
+      "window": "Terminal",
+      "action": "Narrow to the retry decision"
+    },
+    {
+      "timeline_seconds": 91.15,
+      "window": "Google Chrome",
+      "action": "Open the verified image in the browser"
+    },
+    {
+      "timeline_seconds": 93.501,
+      "window": "Google Chrome",
+      "action": "Add a browser reply to the same article"
+    },
+    {
+      "timeline_seconds": 98.07,
+      "window": "Terminal",
+      "action": "Read the browser reply in the native terminal"
+    },
+    {
+      "timeline_seconds": 100.05,
+      "window": "Terminal",
+      "action": "Inspect the native phone handoff preview"
+    },
+    {
+      "timeline_seconds": 105.451,
+      "window": "Google Chrome",
+      "action": "Review the paired destination in the fixture"
+    },
+    {
+      "timeline_seconds": 107.6,
+      "window": "Google Chrome",
+      "action": "Confirm delivery to the fixture"
+    },
+    {
+      "timeline_seconds": 109.7,
+      "window": "Google Chrome",
+      "action": "Return to the original article"
+    },
+    {
+      "timeline_seconds": 111,
+      "window": "Google Chrome",
+      "action": "Receive the fixture reply"
+    },
+    {
+      "timeline_seconds": 114.7,
+      "window": "Terminal",
+      "action": "Read the same reply in the actual Spindle IRC and NNTP panes"
+    },
+    {
+      "timeline_seconds": 119.451,
+      "window": "Kiro IDE",
+      "action": "Open the project steering file in the Kiro panel"
+    },
+    {
+      "timeline_seconds": 120.151,
+      "window": "Kiro IDE",
+      "action": "Read the resurrection workflow"
+    },
+    {
+      "timeline_seconds": 121.202,
+      "window": "Kiro IDE",
+      "action": "Open the 53-session development log"
+    },
+    {
+      "timeline_seconds": 123.901,
+      "window": "Kiro IDE",
+      "action": "Inspect the enabled Stop hook"
+    },
+    {
+      "timeline_seconds": 125.402,
+      "window": "Kiro IDE",
+      "action": "Select the actual tests and vet command"
+    },
+    {
+      "timeline_seconds": 128.052,
+      "window": "Kiro IDE",
+      "action": "Find the recorder cutoff in the session record"
+    },
+    {
+      "timeline_seconds": 131.152,
+      "window": "Kiro IDE",
+      "action": "Find the 50 millisecond fix in the same record"
+    },
+    {
+      "timeline_seconds": 134.65,
+      "window": "Kiro IDE",
+      "action": "Find the separate RFC 2047 regression in session 44"
+    },
+    {
+      "timeline_seconds": 136.552,
+      "window": "Kiro IDE",
+      "action": "Open the race regression in Kiro’s integrated terminal"
+    },
+    {
+      "timeline_seconds": 137.001,
+      "window": "Kiro IDE",
+      "action": "Execute the article-fidelity test with caching disabled"
+    },
+    {
+      "timeline_seconds": 140.375,
+      "window": "Kiro IDE",
+      "action": "Read the saved Playwright result"
+    },
+    {
+      "timeline_seconds": 141.554,
+      "window": "Kiro IDE",
+      "action": "Read the PTY result at both terminal sizes"
+    },
+    {
+      "timeline_seconds": 143.152,
+      "window": "Kiro IDE",
+      "action": "Keep the real results in view"
+    },
+    {
+      "timeline_seconds": 144.151,
+      "window": "Google Chrome",
+      "action": "Show the public installation commands"
+    },
+    {
+      "timeline_seconds": 146.45,
+      "window": "Google Chrome",
+      "action": "Select the terminal demo command"
     }
   ],
   "sha256": {
-    "README.md": "dd85044b6a72a3dfb9ce906f0f09d9c9eb012febaac6d7fc998cc677361905c0",
-    "contact-sheet.jpg": "495441c9dfb1d78c050946b7f87598c17173ffe0c808ab6ebe968d83586fdfc4",
-    "poster.jpg": "5fabd4401262d5a36c49e8f484d386743c9ec32214d4189352494f92ebf13b96",
-    "spindle-screen-recording.mp4": "607f2d40eb5d41b957508a22acd1df3bf48ed810d95b8376f4f5a9a21d25fe09",
-    "spindle-screen-recording.srt": "b491517e7f7842b03a813924e62b009e9db44caed8234061061ae74756a21823",
-    "transcript.md": "27230f3f33208354baabb21c8f23eb42bb841b55d92e6881aa82185544448467",
-    "verification.json": "6cf320d23eb9676eb8c3e3ff04d351e47b75f9130a59dbf525c5f77febb9fda0"
+    "README.md": "0a46cdd88516d66e5e438aaf7144123ecd6c44c26550b8ad53cbda34a3bbe4c9",
+    "contact-sheet.jpg": "b048825e8c37e177f999922d4f06e52f5046a0e2e660a2388b0ebc239a649bb6",
+    "poster.jpg": "a99d224748efa2fa2b7253abe6563198680910c7f70b10c27a5ca11090c1f594",
+    "spindle-screen-recording.mp4": "00378ea239d076b4c23c274dff4641377cf36e92480a1aa956df2decda2f197d",
+    "spindle-screen-recording.srt": "0da0da88299bc78ed319305a311e7c372b97e5e093349238bb02685cb8c28ea0",
+    "transcript.md": "381dca2b3444b3ff52b358dbd88ce851ed7defda1035aa5cc6c83224427e23c7",
+    "verification.json": "8a6a0bc4bf3d9160e0071aba9ce16724ffd8e0dbe1ea83c273b630820f536dcb"
   }
 }

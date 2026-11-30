@@ -1,6 +1,6 @@
 # Design package map
 
-The documentation baseline comes before application implementation. Start with brief.design.pdf for the visual review, brief.design.md for editable content, then brief.implement.md and brief.instruct.md. Existing application code is an unreviewed scaffold; see docs/implementation-status.md.
+The documentation baseline comes before application implementation. Start with the [design PDF](../briefs/brief.design.pdf) and [editable brief](../briefs/brief.design.md), followed by the [implementation plan](../briefs/brief.implement.md) and [working instructions](../briefs/brief.instruct.md). Existing application code is an unreviewed scaffold; see docs/implementation-status.md.
 
 | Requested item | Delivered location |
 | --- | --- |

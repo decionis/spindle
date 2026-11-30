@@ -1,31 +1,71 @@
-# Spindle screen recording transcript
+# Spindle demo transcript
 
-Caption-only screen recording; there is no spoken narration.
+[Watch the screen recording](spindle-screen-recording.mp4) · [Timed English captions](spindle-screen-recording.srt)
 
-00:00:00,000  A second life for developer conversations. Live 120 × 36 terminal capture · fictional demo data
+## 0:00–0:10 · The lost decision
 
-00:00:06,000  Select the messages that explain the decision. Space selects context. Three messages tell the story.
+The deploy worker timed out. Did we just ship twice? Someone answered that in chat yesterday. By morning, the answer is buried.
 
-00:00:13,000  Write the conclusion with its original context in view. A human-written decision, linked to the messages behind it.
+## 0:10–0:20 · Resurrection
 
-00:00:37,000  Save the decision as an NNTP article. The draft stays visible until the archive confirms it.
+For Kiroween, Spindle brings back two ideas from the eighties. IRC carries the conversation. Usenet gives the decision a lasting address.
 
-00:00:44,000  Read the original conversation beside the decision. The source context remains attached.
+## 0:20–0:29 · Choose the sources
 
-00:00:51,000  Export the decision and context as Markdown. A readable file, saved on this device.
+Mira asks about the timeout. Sol spots the retry key. In Spindle’s terminal, I select their three messages with Space.
 
-00:00:57,000  Add a follow-up to the same saved decision. The terminal reply stays on the original thread.
+## 0:29–0:41 · Resurrect a decision
 
-00:01:15,000  Review the destination before creating a handoff. This recording uses the local phone simulator.
+Press R to resurrect the decision. Those messages stay beside the editor. We’ll reuse the original key, back off between attempts, and stop after three. Here’s why.
 
-00:01:24,000  Continue the same discussion through the simulator. The reply is explicitly attributed to phone-simulator.
+## 0:41–0:50 · Attach the diagram
 
-00:01:37,000  One decision. Three sources. Two attributed replies. IRC energy. Usenet memory.
+Control O attaches the retry diagram. Its caption and hash travel with the article, so a reader can verify the original.
 
-00:01:43,000  Keep writing while the gateway is offline. The confirmed discussion and your draft remain visible.
+## 0:50–0:55 · Publish to Usenet
 
-00:01:59,000  Reconnect with the same draft and discussion intact. Spindle · A second life for developer conversations.
+Enter publishes it. Saved means the archive acknowledged the article.
 
-00:02:07,000  I used KiroCrew, agents and project context to guide the work. I used specs and steering to make each task explicit. · My report on Devpost
+## 0:55–1:04 · Inspect the receipts
 
-00:02:18,000  I found Kiro extremely fast when it split work into sub-agents. I want closer attention to my context and the tasks I assign.
+S reopens the original exchange, with each IRC message ID, its network, and the sender’s account when available.
+
+## 1:04–1:18 · Answer a reply
+
+What should we test? I add that question to the thread. With the bracket key, I mark the question and answer it directly. The References header links my answer to the decision and its parent.
+
+## 1:18–1:26 · Export the thread
+
+E exports Markdown. Here’s the file with the decision, sources, and follow-up. It can live beside the code.
+
+## 1:26–1:31 · Find it again
+
+Slash searches as I type. There’s the retry decision again.
+
+## 1:31–1:40 · The same workspace
+
+The browser opens the same decision, diagram and replies. I add a browser reply and it appears in the terminal.
+
+## 1:40–1:46 · Choose a destination
+
+H previews a phone handoff. The browser offers a paired Telegram destination.
+
+## 1:46–1:58 · Follow the reply
+
+Here the Telegram Bot API is a local fixture. Its reply lands on the decision and appears in IRC. We verified the provider separately with Telegram Desktop.
+
+## 1:58–2:08 · Build with Kiro
+
+Kiro CLI and Kiro Crew helped build Spindle across fifty-three logged sessions. Reviewers checked the changes. The Stop hook runs tests and vet.
+
+## 2:08–2:16 · A hook changed the code
+
+That hook caught a recorder filling early. Kiro traced it to one event per read and batched them over fifty milliseconds.
+
+## 2:16–2:23 · Verify the result
+
+A separate test caught a changing article title. The race, browser and terminal checks pass.
+
+## 2:23–2:30 · Try Spindle
+
+Try Spindle’s terminal demo. Resurrect the decision, and leave the next engineer the reason.

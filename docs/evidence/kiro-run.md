@@ -1,113 +1,8 @@
-# Kiro evidence: steps to run and record
+# Kiro development log
 
-Status: **not yet run**. No Kiro session, version or hook execution is recorded for this project. These steps are for the entrant to carry out. Fill in only what you observe. The [report template](README.md#kiro-capability-report) says how to write it up.
+**53 numbered sessions, 21–24 November 2026.** Kiro CLI 3.5.0 ran on the v3 engine. Kiro Crew 0.12.2 coordinated work. Some sessions have several task rows. Each row records the task, what Kiro observed, what a reviewer checked, and the commit. The initial CLI and hook probes and the R10 review are recorded [after the numbered sessions](#initial-cli-and-hook-observations).
 
-Scope rule: only Kiro work counts. Changes made with Codex, KiroCrew sub-agents or any other tool must be credited to that tool.
-
-## 1. Confirm Kiro is installed
-
-1. Open the Kiro app, or run `kiro --version` or `kiro-cli --version` in a terminal. At the last check on 12 November neither command was on the PATH.
-2. Record the surface (IDE or CLI) and the exact version string.
-3. Sign in. Note the account type, but do not record tokens.
-
-### Observed on 21 November 2026
-
-- `kirocrew --version` reports **kirocrew 0.12.2**. The app is `/Applications/KiroCrew.app`.
-- `kiro` and `kiro-cli` are **not on the PATH**. No separate Kiro IDE app was found in `/Applications`.
-- `~/.kiro/` holds Kiro Crew agent definitions and four session folders. Their contents were not inspected.
-
-- Later on 21 November the Kiro CLI was installed with the vendor script from `https://cli.kiro.dev/install`, run with `--no-modify-path`. `~/.local/bin/kiro-cli --version` reports **kiro-cli 3.5.0**. The directory `~/.local/bin` is not on the PATH, so call it by full path or add it yourself. `kiro-cli whoami` now reports a signed-in GitHub account.
-- **Hook run, 21 November 2026 (Kiro CLI 3.5.0, `--v3 --no-interactive`):** `Stop` is a valid trigger name. A temporary probe file with hooks on `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop` logged all five. `Stop` fired once, after the last answer. The default no-interactive engine did not fire hooks. Use `--v3`.
-- The Go checks then ran from a hook fired by Kiro. The command in `verify-go.json`, wrapped to write its output to a file, exited with `EXIT=0` and `ok` for all 14 test packages. All results were cached, so the checks passed but did not rerun the tests. The wrapper was a temporary second hook file, since removed. `verify-go.json` was disabled during that run to avoid a double run. It is now `enabled: true`.
-- **Task run, 21 November 2026 (Kiro CLI 3.5.0, `--v3 --no-interactive`, read-only tools):** Kiro reviewed the uncertain NNTP acknowledgement path in `internal/workspace/outbox.go` and `internal/wire/nntp.go`. It found **no defect**: every attempt looks up the Message-ID before `Post`, a failed lookup queues instead of posting, and only a 430 reply counts as "not found". It named two minor risks, a 441 rejection with a 430 lookup marked failed, and an exact-match false conflict if a server rewrites MIME. Neither posts twice. It also found that `requirements.md` has no explicit lost-acknowledgement requirement. Kiro's shell tool was denied in non-interactive mode, so it only read files and ran no tests. No code was changed, and no change was accepted or rejected.
-- **My check, separate from Kiro:** I read the `outbox.go` code and it matches Kiro's account. `go test -race` passed for `TestLostACKIsVerifiedAfterRestartWithoutReposting` and `TestConflictingArchiveContentIsNotAcknowledged`. Those tests existed before this review.
-- I did not capture hook output in this session, so the `Stop` hook is evidenced only by the earlier run.
-- Follow-up: R9 now states the lost-acknowledgement requirement in `docs/history/specs/resurrection/requirements.md`. Still open: the first-person record (step 6) and the public-docs update (step 7).
-
-The Kiro Crew line above records an installed Kiro Crew version only. It is not a Kiro IDE or CLI version, and it is not evidence that a Kiro spec, steering file or hook ran. Report the surface exactly as observed, for example "Kiro Crew 0.12.2", and do not relabel it as Kiro IDE.
-
-## 2. Open the project
-
-1. Open `/Users/bonus/develop/products/spindle` in Kiro.
-2. Check that Kiro lists the spec `resurrection` and the three steering files `product`, `tech` and `structure` from `.kiro/`.
-3. Take a screenshot showing them loaded. Note any file Kiro does not pick up.
-
-## 3. Pick one small, checkable task
-
-Use the task the submission draft already suggests: an **uncertain NNTP acknowledgement**. Spindle must look up the intended Message-ID before it reposts.
-
-1. In the spec, find or add one requirement for it in `docs/history/specs/resurrection/requirements.md`.
-2. Ask Kiro to check the current code against that requirement. The code is in `internal/workspace/outbox.go` and `internal/wire/nntp.go`.
-3. If Kiro finds a real defect, keep the failing test first. If it finds none, record that result honestly. A review with no change is still valid evidence.
-4. Accept or reject each change yourself. Record which you accepted.
-
-## 4. Run the hook for real
-
-The tracked hook `.kiro/hooks/verify-go.json` is now `enabled: true` (first fired 21 November 2026, see step 1). It only fires on the v3 engine.
-
-1. Check the hook schema and trigger names for your installed version: [Kiro hooks](https://kiro.dev/docs/hooks/), or run `kiro-cli` in the project and type `/guide`, then ask which trigger names hooks accept. The file uses trigger `Stop`. I could not confirm that name from the docs, so verify it. CLI 3.x loads standalone files from `.kiro/hooks/` when a session starts.
-2. Enable the hook in Kiro. Do this in a branch, not on `master`.
-3. Let Kiro finish a turn so the hook fires. Copy the hook output and exit status.
-4. If the hook does not fire, record that as a failure. Do not run the same Go commands by hand and call it a hook.
-
-## 5. Check the result yourself
-
-Run the checks from a terminal and keep the output:
-
-```sh
-go test -race ./... -count=1
-go vet ./...
-```
-
-## 6. Write the record
-
-Fill the first-person template in [README.md](README.md#kiro-capability-report). Use this checklist.
-
-| Field | What to capture |
-|---|---|
-| Date and surface | From step 1 |
-| Version | Exact string |
-| Task | The requirement from step 3 |
-| Spec or steering used | File names loaded in step 2 |
-| Hook | Trigger, output, exit status, or "did not fire" |
-| Accepted change | Commit hash, or "none" |
-| Validation | Output from step 5 |
-| Lesson or limit | One specific sentence |
-| Artifact | Screenshot or redacted transcript path under private storage |
-
-## 7. Then update the public record
-
-Do these only after steps 1 to 6 produced real results.
-
-1. Add the record to `docs/kiro-development.md` as a dated, separate section. Leave the existing first-person report as it is.
-2. Change `enabled` in `.kiro/hooks/verify-go.json` only if the hook fired and you want it on.
-3. Update the Kiro rows in `docs/submission-readiness.md` and the Kiro part of the Devpost write-up.
-4. Cut or reword any Kiro claim you could not back up.
-
-## Record: 21 November 2026
-
-These are the Kiro runs observed so far. Each row says what Kiro did and what someone else checked.
-
-| Field | Value |
-|---|---|
-| Date and surface | 21 November 2026, Kiro CLI on macOS arm64, `--v3 --no-interactive`. The work around it ran in Kiro Crew 0.12.2. |
-| Version | `kiro-cli 3.5.0` |
-| Task 1 | Read-only review of the uncertain NNTP acknowledgement path. Kiro found no defect and noted the spec had no explicit requirement. That led to R9, which was written by hand. |
-| Task 2 | Requirement R10: name the transport, cause and setting when credentials or TLS fail, and leak no credential. |
-| Spec or steering used | The prompt named `docs/history/specs/resurrection/requirements.md`, and Kiro read it. Kiro's log shows a steering lookup, but it lists no file names. Steering loading is not shown. |
-| Hook | `Stop` fired in a probe session. It ran the `verify-go.json` command, which exited 0 with 14 `ok` packages, all cached. In the R10 session the log shows `hooks.reload.loaded {"read":1,"registered":1}`. It shows no hook run or exit status, so that run is unconfirmed. |
-| Accepted change | Commit `ba69a96`. Kiro edited `internal/wire/transport.go`, `irc.go` and `nntp.go` and added `transport_errors_test.go`. I accepted it without edits. |
-| Kiro's own validation | Kiro reported that the new tests failed before the fix, and that targeted tests, `go test -race ./internal/wire`, `go vet` and `gofmt` passed after it. |
-| Independent check | The new tests were run against the old `irc.go`, `nntp.go` and `transport.go` and failed: `TestTLSFailureNamesTransportCauseAndSetting` and `TestAuthenticationRejectionNamesTransportAndSetting`. With Kiro's code, `go test -race` passed for `internal/wire`, `internal/workspace`, `integration_tests` and `cmd/spindle`, and `go vet` and `gofmt` were clean. No other code parses the raw TLS error. |
-| Lesson or limit | Non-interactive mode denies the shell tool unless you name it in `--trust-tools`. Hooks fire only with `--v3`. The no-interactive output does not print hook results, so capture them from the hook command itself. |
-| Not yet checked | The full suite, the browser and PTY suites, and Ergo/INN2 have not been run on `ba69a96`. CI will run them on the PR. |
-| Artifact | Kiro transcripts were saved to session scratch storage, which is temporary. Keep a redacted copy privately if you need it. Kiro's own logs are in `~/.kiro/logs/20261121T080409016-74504/`. |
-
-### Draft first-person sentence for the author
-
-The author needs to confirm this before it goes into `docs/kiro-development.md` or Devpost. It uses only the facts in the table above.
-
-> On 21 November 2026, I used Kiro CLI 3.5.0 (v3 engine, non-interactive) for requirement R10 in Spindle's resurrection spec. I gave it the requirement and the transport files, and let it edit only `internal/wire` and run Go tests. It found that TLS failures returned raw x509 errors with no transport or setting, wrote failing tests, then fixed them. I accepted commit `ba69a96` after checking that the tests fail on the old code and pass with `-race`. I learned that hooks only fire on the v3 engine, and that non-interactive output does not show hook results. Earlier that day, a read-only Kiro review of lost NNTP acknowledgements found no defect.
+Start with [session 8](#record-t3a-to-t4-21-november-2026-later-afternoon) for the Stop hook catching the recorder’s early cutoff, [session 44](#record-task-28-p2-correctness-review-23-november-2026) for a decision title that changed on the wire, or [sessions 50–53](#record-winget-pipeline-and-innerhtml-removal-24-november-2026) for nested replies and Windows CI. The [first-person report](../kiro-development.md) explains how the author reviewed the work.
 
 ## Record: terminal sharing and secret scan (21 November 2026, afternoon)
 
@@ -512,3 +407,37 @@ Kiro version 3.5.0, same surface and setup, each task on its own `kiro/` branch 
 | 51 | 3.10 | Replaced all 18 templated `innerHTML` and `insertAdjacentHTML` sites in `app.js`, `media.js` and `telegram.js` with an `el()` helper and `replaceChildren`, and removed `esc()`. A guard test failed first on the three files. The full browser suite passed 68 of 68, and 136 of 136 with `CI=1 --repeat-each=2`. Kiro's first phone render passed arrays to `replaceChildren` and broke 5 specs; Kiro found and fixed this itself. | Ran `node --check` on the three files, and the grep finds no site. | `f98d798` (PR #82) |
 | 52 | 2.9 | Added `Workspace.ReplyTo`. A reply may answer the root or a visible reply in the same thread. `References` lists the root first and the direct parent last, and is capped at 20 entries. The parent is part of the operation hash only when it is not the root, so older operations still match. `POST /api/replies` takes an optional `parent`, and `/api/state` shows each reply's parent. In the TUI, `[` and `]` mark a reply and `a` answers it, and nested replies show a "to <author>" cue. Failing tests came first, using a stub that ignored the parent (References, deep chain, conflict, refusal, restart, web 400, TUI cues). The PTY journey passed. Phone and Telegram replies still go to the root. | Re-ran gofmt, `go vet`, and the nested tests with `-race`. The interop check for nested replies runs only in CI, because Docker is not on this Mac. | `19f8c3c` (PR #84) |
 | 53 | Windows cleanup flake | Found from PR monitoring. The `windows` job failed on master (`ed6bd7a`) and on PR #82 because `t.TempDir` could not delete `outbox.db`. Cause: `modernc.org/sqlite` v1.37.1 never closed the rows of a query whose context was cancelled after its first row, so `Store.Close` left the file open, and Windows cannot delete an open file. The fix upgrades `modernc.org/sqlite` to v1.40.1 (the first release with the upstream fix) and `modernc.org/libc` to v1.66.10. A new store test failed 3 of 3 times on v1.37.1 and passes on v1.40.1. A temporary `lsof` probe also caught the handle still open after `Workspace.Close`, in 1 of 80 runs. | Read the `go.mod` change and ran `go mod tidy -diff`. Re-ran the new test with `-race`. Re-ran PR #82's Windows job, which passed. The Windows proof is CI on PR #85. | `7a5519d` (PR #85) |
+
+## Initial CLI and hook observations
+
+### Observed on 21 November 2026
+
+- `kirocrew --version` reports **kirocrew 0.12.2**. The app is `/Applications/KiroCrew.app`.
+- `kiro` and `kiro-cli` are **not on the PATH**. No separate Kiro IDE app was found in `/Applications`.
+- `~/.kiro/` holds Kiro Crew agent definitions and four session folders. Their contents were not inspected.
+
+- Later on 21 November the Kiro CLI was installed with the vendor script from `https://cli.kiro.dev/install`, run with `--no-modify-path`. `~/.local/bin/kiro-cli --version` reports **kiro-cli 3.5.0**. The directory `~/.local/bin` is not on the PATH, so call it by full path or add it yourself. `kiro-cli whoami` now reports a signed-in GitHub account.
+- **Hook run, 21 November 2026 (Kiro CLI 3.5.0, `--v3 --no-interactive`):** `Stop` is a valid trigger name. A temporary probe file with hooks on `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse` and `Stop` logged all five. `Stop` fired once, after the last answer. The default no-interactive engine did not fire hooks. Use `--v3`.
+- The Go checks then ran from a hook fired by Kiro. The command in `verify-go.json`, wrapped to write its output to a file, exited with `EXIT=0` and `ok` for all 14 test packages. All results were cached, so the checks passed but did not rerun the tests. The wrapper was a temporary second hook file, since removed. `verify-go.json` was disabled during that run to avoid a double run. It is now `enabled: true`.
+- **Task run, 21 November 2026 (Kiro CLI 3.5.0, `--v3 --no-interactive`, read-only tools):** Kiro reviewed the uncertain NNTP acknowledgement path in `internal/workspace/outbox.go` and `internal/wire/nntp.go`. It found **no defect**: every attempt looks up the Message-ID before `Post`, a failed lookup queues instead of posting, and only a 430 reply counts as "not found". It named two minor risks, a 441 rejection with a 430 lookup marked failed, and an exact-match false conflict if a server rewrites MIME. Neither posts twice. It also found that `requirements.md` has no explicit lost-acknowledgement requirement. Kiro's shell tool was denied in non-interactive mode, so it only read files and ran no tests. No code was changed, and no change was accepted or rejected.
+- **My check, separate from Kiro:** I read the `outbox.go` code and it matches Kiro's account. `go test -race` passed for `TestLostACKIsVerifiedAfterRestartWithoutReposting` and `TestConflictingArchiveContentIsNotAcknowledged`. Those tests existed before this review.
+- I did not capture hook output in this session, so the `Stop` hook is evidenced only by the earlier run.
+
+## Record: 21 November 2026
+
+These initial runs preceded the numbered sessions. Each row says what Kiro did and what someone else checked.
+
+| Field | Value |
+|---|---|
+| Date and surface | 21 November 2026, Kiro CLI on macOS arm64, `--v3 --no-interactive`. The work around it ran in Kiro Crew 0.12.2. |
+| Version | `kiro-cli 3.5.0` |
+| Task 1 | Read-only review of the uncertain NNTP acknowledgement path. Kiro found no defect and noted the spec had no explicit requirement. That led to R9, which was written by hand. |
+| Task 2 | Requirement R10: name the transport, cause and setting when credentials or TLS fail, and leak no credential. |
+| Spec or steering used | The prompt named `docs/history/specs/resurrection/requirements.md`, and Kiro read it. Kiro's log shows a steering lookup, but it lists no file names. Steering loading is not shown. |
+| Hook | `Stop` fired in a probe session. It ran the `verify-go.json` command, which exited 0 with 14 `ok` packages, all cached. In the R10 session the log shows `hooks.reload.loaded {"read":1,"registered":1}`. It shows no hook run or exit status, so that run is unconfirmed. |
+| Accepted change | Commit `ba69a96`. Kiro edited `internal/wire/transport.go`, `irc.go` and `nntp.go` and added `transport_errors_test.go`. I accepted it without edits. |
+| Kiro's own validation | Kiro reported that the new tests failed before the fix, and that targeted tests, `go test -race ./internal/wire`, `go vet` and `gofmt` passed after it. |
+| Independent check | The new tests were run against the old `irc.go`, `nntp.go` and `transport.go` and failed: `TestTLSFailureNamesTransportCauseAndSetting` and `TestAuthenticationRejectionNamesTransportAndSetting`. With Kiro's code, `go test -race` passed for `internal/wire`, `internal/workspace`, `integration_tests` and `cmd/spindle`, and `go vet` and `gofmt` were clean. No other code parses the raw TLS error. |
+| Lesson or limit | Non-interactive mode denies the shell tool unless you name it in `--trust-tools`. Hooks fire only with `--v3`. The no-interactive output does not print hook results, so capture them from the hook command itself. |
+| Not yet checked | The full suite, the browser and PTY suites, and Ergo/INN2 have not been run on `ba69a96`. CI will run them on the PR. |
+| Artifact | Kiro transcripts were saved to session scratch storage, which is temporary. Keep a redacted copy privately if you need it. Kiro's own logs are in `~/.kiro/logs/20261121T080409016-74504/`. |

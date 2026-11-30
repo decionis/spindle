@@ -1,25 +1,25 @@
-# Captured terminal demo and Kiro report
+# Resurrect a decision from IRC
 
-[Play the screen recording](spindle-screen-recording.mp4) — **2:27**, 1920×1080, 30 fps, H.264 MP4.
+[Play the 2:30 screen recording](spindle-screen-recording.mp4) · [English captions](spindle-screen-recording.srt) · [Transcript](transcript.md)
 
-[Captions](spindle-screen-recording.srt) · [Transcript](transcript.md) · [Contact sheet](contact-sheet.jpg) · [Manifest](manifest.json) · [Export verification](verification.json)
+![The running terminal after the NNTP archive acknowledges “Keep the retry key.”](poster.jpg)
 
-![A saved decision with its original sources and two replies](poster.jpg)
+## What happens on screen
 
-## What was captured
+A deploy worker times out. Mira and Sol agree on how to retry. In the terminal, three IRC messages become the sources for “Keep the retry key.” The recording follows that decision through a verified image attachment, a reply to a specific parent, its NNTP References header and a Markdown export. A browser reply then appears in the terminal. [Recording guide](../../docs/demo-script.md)
 
-The actual `bin/spindle tui` process, connected to an isolated `bin/spindle demo` gateway, ran in a local xterm.js terminal served by ttyd. Chrome's screencast captured the rendered terminal at **120×36 cells / 1840×1060 pixels**. This is a recording of the live interface; the product frames were not reconstructed from test output or replaced with mockups.
+The phone handoff uses a fictional paired account and a local Telegram Bot API fixture. The running Spindle bridge receives the fixture’s reply, posts it to the same NNTP thread and announces it in IRC. An earlier test verified the external provider with Telegram Desktop. [Provider test record](../../docs/telegram.md#observed-live-test--12-november-2026)
 
-The first 2:07 selects three IRC messages, writes and saves an NNTP decision, opens its sources, exports Markdown, adds a terminal reply, confirms a local simulator handoff and receives its reply. It finishes with a retained draft while the gateway is offline and the same draft after reconnection.
+In the closing segment, the Kiro IDE opens the actual spec, steering file, 53-session log and enabled Stop hook. The operator searches for the recorder’s early cutoff and the RFC 2047 subject defect, runs the article regression with the race detector in Kiro’s integrated terminal, then reads the saved browser and PTY results. [Kiro session log](../../docs/evidence/kiro-run.md) · [First-person report](../../docs/kiro-development.md)
 
-The final 20 seconds capture the saved [Devpost project page](https://devpost.com/software/spindle-irc-energy-usenet-memory). The author's first-person report describes using KiroCrew, agents, project context, specs and steering. It closes with feedback about Kiro's speed and the need for closer attention to context and assigned tasks. This is a screen recording of the written account, not a recording of Kiro executing those tools.
+## Recording and sound
 
-The workspace contains fictional seeded conversations. No real Telegram account or external provider was enabled for this capture. The simulator is labeled in the interface and captions; its local bearer ticket is redacted. The earlier real Telegram Desktop test is documented separately in [Telegram continuation](../../docs/telegram.md).
+On 30 November 2026, Apple Terminal ran the compiled Spindle binary in a 120×36 window. The opening shows the demo command being typed. A second native Terminal session runs `spindle tui` against the same gateway as the browser. A native shell reads the nested NNTP article and the exported Markdown from disk. The foreground process and executable were checked on the Terminal sessions’ own TTYs. The recorded build is `aa90d0d`. [Spindle CLI source](../../cmd/spindle/)
 
-## Editing and evidence
+macOS ScreenCaptureKit recorded the Terminal, Chrome and Kiro windows. The eight terminal scenes include typing, source selection, article creation, export, search and the arriving reply. Chrome shows the public website and browser workspace. The Kiro IDE segment runs from 1:58 to 2:24. Each clip plays at its original speed.
 
-The edit uses straight cuts, shorter pauses, adjusted pacing and holds on captured frames. Captions sit below the interface; the Kiro segment uses first-person language. There is no spoken narration or captured desktop audio; the MP4 includes a silent AAC track for compatibility. Terminal frame file times were retained, but the original browser timestamp list was lost when the recording connection reset. The later Devpost capture retains per-frame browser timestamps. The manifest describes these limits and records the exported file hashes.
+The recorded windows fill the 1920×1080 frame. The framing shifts down when the decision editor opens and when Kiro shows its test results. The MP4 plays at 30 fps and includes selectable English captions and chapter markers.
 
-Implementation source: master at `6672251`, including [PR #13](https://github.com/decionis/spindle/pull/13). Documentation changes do not alter the application used in the recording. The [terminal harness](../../docs/terminal-verification.md) supplies independent, repeatable checks for this journey.
+The stereo AAC soundtrack uses Michael, a synthetic US English male voice from Kokoro, at about 146 words per minute during speech.
 
-The [first-person Kiro report](../../docs/kiro-development.md), [recording guide](../../docs/demo-script.md) and [submission readiness record](../../docs/submission-readiness.md#kiro-evidence-and-attribution) describe the available evidence. Actual Kiro session/version footage and a public YouTube URL remain open.
+[Frames from the finished film](contact-sheet.jpg) · [Recording provenance and checksums](manifest.json) · [Export verification](verification.json)

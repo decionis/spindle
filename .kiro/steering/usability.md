@@ -5,7 +5,7 @@ fileMatchPattern: "{internal/tui/**,internal/web/static/**,cmd/spindle/**,integr
 
 # Usability and accessibility
 
-Design sources: `brief.design.md` D07, D08, D08A, D12, D13, D14; tokens in `assets/brand/tokens.css`; mockups in `assets/design/ui-*.svg`.
+Design sources: `docs/briefs/brief.design.md` D07, D08, D08A, D12, D13, D14; tokens in `assets/brand/tokens.css`; mockups in `assets/design/ui-*.svg`.
 
 ## Terminal UI
 

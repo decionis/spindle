@@ -1,69 +1,216 @@
 1
-00:00:00,000 --> 00:00:06,000
-A second life for developer conversations.
-Live 120 × 36 terminal capture · fictional demo data
+00:00:00,200 --> 00:00:02,346
+The deploy worker timed out.
 
 2
-00:00:06,000 --> 00:00:13,000
-Select the messages that explain the decision.
-Space selects context. Three messages tell the story.
+00:00:02,346 --> 00:00:03,725
+Did we just ship twice?
 
 3
-00:00:13,000 --> 00:00:37,000
-Write the conclusion with its original context in view.
-A human-written decision, linked to the messages behind it.
+00:00:04,015 --> 00:00:06,560
+Someone answered that in chat yesterday.
 
 4
-00:00:37,000 --> 00:00:44,000
-Save the decision as an NNTP article.
-The draft stays visible until the archive confirms it.
+00:00:06,560 --> 00:00:08,799
+By morning, the answer is buried.
 
 5
-00:00:44,000 --> 00:00:51,000
-Read the original conversation beside the decision.
-The source context remains attached.
+00:00:10,200 --> 00:00:14,240
+For Kiroween, Spindle brings
+back two ideas from the eighties.
 
 6
-00:00:51,000 --> 00:00:57,000
-Export the decision and context as Markdown.
-A readable file, saved on this device.
+00:00:14,240 --> 00:00:16,549
+IRC carries the conversation.
 
 7
-00:00:57,000 --> 00:01:15,000
-Add a follow-up to the same saved decision.
-The terminal reply stays on the original thread.
+00:00:16,549 --> 00:00:19,724
+Usenet gives the decision
+a lasting address.
 
 8
-00:01:15,000 --> 00:01:24,000
-Review the destination before creating a handoff.
-This recording uses the local phone simulator.
+00:00:20,200 --> 00:00:22,263
+Mira asks about the timeout.
 
 9
-00:01:24,000 --> 00:01:37,000
-Continue the same discussion through the simulator.
-The reply is explicitly attributed to phone-simulator.
+00:00:22,263 --> 00:00:23,943
+Sol spots the retry key.
 
 10
-00:01:37,000 --> 00:01:43,000
-One decision. Three sources. Two attributed replies.
-IRC energy. Usenet memory.
+00:00:23,943 --> 00:00:28,721
+In Spindle’s terminal, I select
+their three messages with Space.
 
 11
-00:01:43,000 --> 00:01:59,000
-Keep writing while the gateway is offline.
-The confirmed discussion and your draft remain visible.
+00:00:29,200 --> 00:00:31,760
+Press R to resurrect the decision.
 
 12
-00:01:59,000 --> 00:02:07,000
-Reconnect with the same draft and discussion intact.
-Spindle · A second life for developer conversations.
+00:00:31,760 --> 00:00:34,200
+Those messages stay beside the editor.
 
 13
-00:02:07,000 --> 00:02:18,000
-I used KiroCrew, agents and project context to guide the work.
-I used specs and steering to make each task explicit. · My report on Devpost
+00:00:34,490 --> 00:00:38,483
+We’ll reuse the original key,
+back off between attempts,
 
 14
-00:02:18,000 --> 00:02:27,000
-I found Kiro extremely fast when it split work into sub-agents.
-I want closer attention to my context and the tasks I assign.
+00:00:38,483 --> 00:00:39,510
+and stop after three.
+
+15
+00:00:39,510 --> 00:00:40,682
+Here’s why.
+
+16
+00:00:41,200 --> 00:00:44,480
+Control O attaches the retry diagram.
+
+17
+00:00:44,480 --> 00:00:47,280
+Its caption and hash
+travel with the article,
+
+18
+00:00:47,280 --> 00:00:49,736
+so a reader can verify the original.
+
+19
+00:00:50,200 --> 00:00:51,630
+Enter publishes it.
+
+20
+00:00:51,630 --> 00:00:54,722
+Saved means the archive
+acknowledged the article.
+
+21
+00:00:55,200 --> 00:00:59,846
+S reopens the original exchange,
+with each IRC message ID,
+
+22
+00:00:59,846 --> 00:01:03,723
+its network, and the sender’s
+account when available.
+
+23
+00:01:04,200 --> 00:01:04,712
+What should we test?
+
+24
+00:01:04,712 --> 00:01:07,646
+I add that question to the thread.
+
+25
+00:01:07,936 --> 00:01:12,004
+With the bracket key, I mark the
+question and answer it directly.
+
+26
+00:01:12,004 --> 00:01:16,631
+The References header links my answer
+to the decision and its parent.
+
+27
+00:01:18,200 --> 00:01:19,722
+E exports Markdown.
+
+28
+00:01:19,722 --> 00:01:23,920
+Here’s the file with the decision,
+sources, and follow-up.
+
+29
+00:01:23,920 --> 00:01:25,722
+It can live beside the code.
+
+30
+00:01:26,200 --> 00:01:28,240
+Slash searches as I type.
+
+31
+00:01:28,240 --> 00:01:30,323
+There’s the retry decision again.
+
+32
+00:01:31,200 --> 00:01:35,268
+The browser opens the same
+decision, diagram and replies.
+
+33
+00:01:35,268 --> 00:01:39,331
+I add a browser reply and
+it appears in the terminal.
+
+34
+00:01:40,200 --> 00:01:42,470
+H previews a phone handoff.
+
+35
+00:01:42,470 --> 00:01:45,717
+The browser offers a paired
+Telegram destination.
+
+36
+00:01:46,200 --> 00:01:49,805
+Here the Telegram Bot
+API is a local fixture.
+
+37
+00:01:49,805 --> 00:01:53,800
+Its reply lands on the
+decision and appears in IRC.
+
+38
+00:01:54,090 --> 00:01:57,728
+We verified the provider
+separately with Telegram Desktop.
+
+39
+00:01:58,200 --> 00:02:03,166
+Kiro CLI and Kiro Crew helped build
+Spindle across fifty-three logged
+
+40
+00:02:03,166 --> 00:02:03,646
+sessions.
+
+41
+00:02:03,646 --> 00:02:05,488
+Reviewers checked the changes.
+
+42
+00:02:05,778 --> 00:02:07,735
+The Stop hook runs tests and vet.
+
+43
+00:02:08,200 --> 00:02:10,970
+That hook caught a recorder filling early.
+
+44
+00:02:10,970 --> 00:02:13,324
+Kiro traced it to one event per read
+
+45
+00:02:13,324 --> 00:02:15,727
+and batched them over fifty milliseconds.
+
+46
+00:02:16,200 --> 00:02:19,554
+A separate test caught a
+changing article title.
+
+47
+00:02:19,554 --> 00:02:22,653
+The race, browser and
+terminal checks pass.
+
+48
+00:02:23,200 --> 00:02:25,520
+Try Spindle’s terminal demo.
+
+49
+00:02:25,520 --> 00:02:29,393
+Resurrect the decision, and leave
+the next engineer the reason.

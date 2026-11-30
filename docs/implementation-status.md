@@ -115,7 +115,7 @@ Updated 12 November 2026.
 
 ## Submission and README refresh
 
-The README now leads with the working product, a consistent `bin/spindle` quickstart, actual terminal captures and a [2:27 screen recording](../assets/demo/README.md). The revised Devpost story, 14 tags, repository link and two screenshots were saved and verified on the project page. The Kiro report describes the author's use of KiroCrew, agents, context, specs and steering in first-person language; the challenges and feedback use the same voice. The technology-requirement answer was also saved and verified in the judge-facing form.
+The README now leads with the working product, a consistent `bin/spindle` quickstart, actual terminal captures and a [2:27 screen recording](https://github.com/decionis/spindle/blob/e060fff80b6061945bc45b72c730e5fbd2f28e1c/assets/demo/README.md). The revised Devpost story, 14 tags, repository link and two screenshots were saved and verified on the project page. The Kiro report describes the author's use of KiroCrew, agents, context, specs and steering in first-person language; the challenges and feedback use the same voice. The technology-requirement answer was also saved and verified in the judge-facing form.
 
 The recording closes with a screen capture of that written report and feedback. The report is the author's account; it does not depict a Kiro tool invocation. [Submission readiness](submission-readiness.md) tracks supporting evidence, the private repository, missing license, empty YouTube field and remaining entrant declarations.
 
@@ -366,6 +366,6 @@ P6 user study requires human participants — run separately before submission.
 
 ## P7 submission materials (historical)
 
-The current [README](../README.md), [Devpost story](../brief.submission.md), [first-person Kiro report](kiro-development.md), [recording guide](demo-script.md) and [screenshot gallery](../assets/screenshots/README.md) document the project and available evidence. `bash scripts/demo.sh --headless` remains the reproducible smoke rehearsal.
+The current [README](../README.md), [Devpost story](devpost.md), [first-person Kiro report](kiro-development.md), [recording guide](demo-script.md) and [screenshot gallery](../assets/screenshots/README.md) document the project and available evidence. `bash scripts/demo.sh --headless` remains the reproducible smoke rehearsal.
 
 Public repository access, an explicit license, the YouTube demo, judge access and final entrant declarations remain outstanding. A physical-phone run, user study and manual accessibility assessment remain distinct from the observed Telegram Desktop and automated tests. See [submission readiness](submission-readiness.md) for current state.

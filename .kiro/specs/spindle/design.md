@@ -1,6 +1,6 @@
 # Spindle design
 
-Source of truth: `brief.implement.md`. Design IDs refer to `brief.design.md`. Requirement numbers refer to `requirements.md` in this folder. This document describes the system as built at v0.11.0 plus the parts still open; where code and this design differ, fix one of them in a task, do not leave both.
+Source of truth: `docs/briefs/brief.implement.md`. Design IDs refer to `docs/briefs/brief.design.md`. Requirement numbers refer to `requirements.md` in this folder. This document describes the system as built at v0.11.0 plus the parts still open; where code and this design differ, fix one of them in a task, do not leave both.
 
 ## 1. Overview
 

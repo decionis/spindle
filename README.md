@@ -1,16 +1,18 @@
 # Spindle
 
-**A second life for developer conversations.**
+**Resurrect engineering decisions from IRC scrollback.**
 
-Spindle uses **IRC** for live chat and **NNTP** (Usenet) for threaded decisions that last. It fixes the biggest weakness of IRC, lost history, and stays keyboard-driven and terminal-native.
+A deploy times out. The team agrees to reuse the retry key. By morning the conversation has moved on. In Spindle, select the messages with Space and press **r** to resurrect that agreement as a Usenet article. The original IRC messages travel with it, and the next reply can point to the exact argument it answers.
 
-[Quickstart](#quickstart) · [First decision](#your-first-decision) · [Terminal keys](#terminal-keys) · [Verification](#verification) · [Documentation](#documentation) · [Devpost story](brief.submission.md)
+[Open the hosted workspace](https://spindle.decionis.com/app) with the workspace owner’s token, or run the seeded demo locally with `spindle demo --tui`.
+
+[Quickstart](#quickstart) · [First decision](#your-first-decision) · [Terminal keys](#terminal-keys) · [Verification](#verification) · [Documentation](#documentation) · [Devpost story](docs/devpost.md)
 
 ![Spindle terminal: selected IRC sources beside a saved decision and its replies](assets/screenshots/terminal-120x36.png)
 
 *Actual 120×36 terminal output from the isolated demo: three sources, one decision with an image, two replies. [Capture details](assets/screenshots/README.md).*
 
-[Watch the terminal demo and Kiro report (2:27)](assets/demo/spindle-screen-recording.mp4) · [Captions and recording notes](assets/demo/README.md)
+[Watch the narrated Resurrection demo (2:30)](assets/demo/spindle-screen-recording.mp4) · [Captions and recording notes](assets/demo/README.md)
 
 ## Quickstart
 
@@ -21,7 +23,7 @@ curl -fsSL https://raw.githubusercontent.com/decionis/spindle/master/scripts/ins
 spindle demo --tui
 ```
 
-Homebrew, Linux packages, Windows and checksums are in [Installing Spindle](docs/install.md). To build from source instead (Go 1.26 or later):
+Homebrew, Linux packages, Windows and checksums are in [Installing Spindle](docs/install.md). The 2:30 film uses nested replies from `master`. The latest packaged release, v0.12.0, predates that feature. To follow the whole film, build the current source with Go 1.26 or later.
 
 ```sh
 git clone https://github.com/decionis/spindle.git
@@ -30,7 +32,7 @@ go build -o bin/spindle ./cmd/spindle
 bin/spindle demo --tui
 ```
 
-A hosted deployment for judges is in [deploy/judge](deploy/judge/README.md).
+The hosted workspace uses Ergo and INN2. Deployment and judge sign-in are documented in the [hosting guide](deploy/judge/README.md).
 
 The demo starts local IRC and NNTP fixtures with a fictional team conversation. It also serves the browser workspace at [localhost:7331/app](http://127.0.0.1:7331/app). No external account is needed. The workspace is kept in your user config folder, so `spindle demo` finds it again from any directory; `--data DIR` picks another.
 
@@ -129,7 +131,7 @@ A gitleaks secret scan (full history and working tree, redacted) runs in CI via 
 | Protocol and storage | Real loopback IRC/NNTP journeys, immutable retries, restart recovery, source provenance and reply identity |
 | Independent servers | Authenticated Ergo + INN2 round trip, Unicode articles and a separate NNTP reader |
 | Terminal | Actual 80×24/120×36 PTY journeys: editing, source/image previews, cancellation, private downloads, draft restart, handoff, export and reconnect |
-| Browser | 17 journeys covering onboarding, images, selected-thread mobile navigation, hosted sessions, Telegram confirmation/expiry and axe checks |
+| Browser | Playwright and axe journeys covering onboarding, images, selected-thread mobile navigation, hosted sessions, Telegram confirmation/expiry and axe checks |
 | Live Telegram | One observed Telegram Desktop → NNTP → IRC reply, followed by handoff revocation |
 
 [CI workflow](https://github.com/decionis/spindle/actions/workflows/test.yml) · [Recorded terminal/browser results](docs/terminal-verification.md) · [Implementation record](docs/implementation-status.md)
@@ -168,7 +170,7 @@ The normal test suites use isolated fixtures. The [verification guide](docs/term
 
 | Read this | For |
 | --- | --- |
-| [Design brief](brief.design.md) · [PDF](brief.design.pdf) | Product intent, visual system and interaction contracts |
+| [Design brief](docs/briefs/brief.design.md) · [PDF](docs/briefs/brief.design.pdf) | Product intent, visual system and interaction contracts |
 | [Terminal verification](docs/terminal-verification.md) | Interactive walkthrough, supported sizes, captures and acceptance checks |
 | [Revision 1 gap closure](docs/revision-one.md) · [Evidence templates](docs/evidence/README.md) | Requirement dispositions, verified results and observations still to collect |
 | [Images](docs/media.md) | Attachments, previews, access, cancellation and storage limits |
@@ -177,13 +179,13 @@ The normal test suites use isolated fixtures. The [verification guide](docs/term
 | [Telegram continuation](docs/telegram.md) | Explicit pairing, provider delivery and observed live evidence |
 | [Archive synchronization](docs/archive-sync.md) | Pagination, missing-parent reconciliation and cache boundaries |
 | [How I used Kiro](docs/kiro-development.md) | First-person report on KiroCrew, agents, context and feedback |
-| [Devpost story](brief.submission.md) · [Submission readiness](docs/submission-readiness.md) | Submission copy, links and outstanding materials |
-| [Screen recording](assets/demo/README.md) · [Recording guide](docs/demo-script.md) | The terminal workflow, Kiro report, captions and capture provenance |
+| [Devpost story](docs/devpost.md) · [Submission readiness](docs/submission-readiness.md) | Submission copy, links and outstanding materials |
+| [Screen recording](assets/demo/README.md) · [Recording guide](docs/demo-script.md) | The live terminal and browser workflow, Kiro IDE recording, captions and capture details |
 
-The code starts in [`cmd/spindle/`](cmd/spindle/). Protocol adapters live in [`internal/wire/`](internal/wire/), coordination and persistence in [`internal/workspace/`](internal/workspace/) and [`internal/store/`](internal/store/), and clients in [`internal/tui/`](internal/tui/) and [`internal/web/`](internal/web/). The tracked [`.kiro/`](.kiro/) directory contains the project specs, steering and prepared hook.
+The code starts in [`cmd/spindle/`](cmd/spindle/). Protocol adapters live in [`internal/wire/`](internal/wire/), coordination and persistence in [`internal/workspace/`](internal/workspace/) and [`internal/store/`](internal/store/), and clients in [`internal/tui/`](internal/tui/) and [`internal/web/`](internal/web/). The tracked [`.kiro/`](.kiro/) directory contains the project specs, steering and enabled Stop hook.
 
 ## Current boundaries
 
-The live Telegram observation used Desktop; a physical-phone run, manual screen-reader assessment and developer usability study remain to be completed. Native Kitty/Sixel output stays disabled without verified terminal support; built-in ASCII/TrueColor and optional Chafa cover the preview path. Received chat messages can be kept for a set number of days; images stay until their decision is removed. Terminal recording and live sharing need a pseudo-terminal, so `spindle record` and `spindle share` are not available on Windows in this release; playback works there. A live share does not survive a gateway restart.
+The live Telegram observation used Desktop; a physical-phone run, manual screen-reader assessment and developer usability study remain to be completed. Native Kitty/Sixel output stays disabled without verified terminal support; built-in ASCII/TrueColor and optional Chafa cover the preview path. Received chat messages can be kept for a set number of days; images stay until their decision is removed. Windows recording uses ConPTY on Windows 10 build 17763 or later. See the [platform notes](docs/install.md). A live share does not survive a gateway restart.
 
 Spindle is released under the [Apache License 2.0](LICENSE). [Submission readiness](docs/submission-readiness.md) tracks repository visibility and the public demo video.

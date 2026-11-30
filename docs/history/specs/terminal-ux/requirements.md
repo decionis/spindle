@@ -1,6 +1,6 @@
 # Terminal UX requirements
 
-Source: [brief.ux-review.md](../../../../brief.ux-review.md), a review of the real `spindle tui` running in a pseudo-terminal (PTY), made on 22 November 2026. Progress is tracked in [works.ux-review.md](../../../../works.ux-review.md). Requirement IDs U01–U12 match the finding IDs UX01–UX12.
+Source: [brief.ux-review.md](../../../briefs/brief.ux-review.md), a review of the real `spindle tui` running in a pseudo-terminal (PTY), made on 22 November 2026. Progress is tracked in [works.ux-review.md](../../../briefs/works.ux-review.md). Requirement IDs U01–U12 match the finding IDs UX01–UX12.
 
 U01, U02, U03 and U06 (P1) are being done by Claude Code on branch `ux-review`. The other requirements are for Kiro and start only after the P1 work is committed (see tasks.md).
 

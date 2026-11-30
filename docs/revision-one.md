@@ -1,6 +1,6 @@
 # Revision 1 gap closure
 
-Reviewed and implemented on 12 November 2026 from the supplied `brief.revision1.html`, against the current code and the [design brief](../brief.design.md). The user's partial source-identity and NNTP attachment changes were retained and completed through storage, APIs, clients and tests.
+Reviewed and implemented on 12 November 2026 from the supplied `brief.revision1.html`, against the current code and the [design brief](briefs/brief.design.md). The user's partial source-identity and NNTP attachment changes were retained and completed through storage, APIs, clients and tests.
 
 Source file SHA-256: `c5529cbdc07247dddaecb4222af5cab260580d30c3eb3e85a057a826f817c441`.
 
@@ -9,7 +9,7 @@ Source file SHA-256: `c5529cbdc07247dddaecb4222af5cab260580d30c3eb3e85a057a826f8
 | Contract | Result | Implementation or evidence |
 | --- | --- | --- |
 | D01: decision worth keeping | Verified | 1–12 selected messages, preserved source snapshots, decision and threaded replies; integration and PTY journeys |
-| D02: build evidence | Human evidence pending | The actual [2:27 screen recording](../assets/demo/README.md) already exists. YouTube publication, a physical-phone observation and the 3–5 developer study remain unrecorded |
+| D02: build evidence | Human evidence pending | The actual [2:27 screen recording](https://github.com/decionis/spindle/blob/e060fff80b6061945bc45b72c730e5fbd2f28e1c/assets/demo/README.md) already exists. YouTube publication, a physical-phone observation and the 3–5 developer study remain unrecorded |
 | D03/D04: stack and gateway | Verified | Go/Bubble Tea, browser clients and one IRC/NNTP/SQLite gateway; gateway survives a TUI restart |
 | D05: identity survives | Implemented | Stable network ID, opaque server ID, network-scoped event ID, negotiated authenticated account mapping, SQLite migration and portable NNTP provenance |
 | D06: saved means saved | Verified with new metadata | Immutable operation payloads and hashes include attachments; retries preserve identity, and altered references conflict |
