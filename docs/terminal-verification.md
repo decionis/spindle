@@ -1,6 +1,6 @@
 # Terminal and browser verification
 
-The terminal implementation is checked against [brief.design.pdf](../brief.design.pdf), especially D07 on page 8 and D12–D14 on pages 14–16. The same requirements are searchable in [brief.design.md](../brief.design.md). Actual terminal captures are compared with the PDF’s room rail, live conversation, decision pane, palette and compose contract.
+The terminal implementation is checked against [brief.design.pdf](briefs/brief.design.pdf), especially D07 on page 8 and D12–D14 on pages 14–16. The same requirements are searchable in [brief.design.md](briefs/brief.design.md). Actual terminal captures are compared with the PDF’s room rail, live conversation, decision pane, palette and compose contract.
 
 ## Run it interactively
 

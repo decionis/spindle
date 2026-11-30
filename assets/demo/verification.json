@@ -1,8 +1,8 @@
 {
   "ok": true,
   "file": "spindle-screen-recording.mp4",
-  "duration_seconds": 147.0,
-  "size_bytes": 4596485,
+  "duration_seconds": 150.0,
+  "size_bytes": 10907784,
   "width": 1920,
   "height": 1080,
   "fps": 30.0,
@@ -15,6 +15,89 @@
     "frame_rate_matches": true,
     "video_codec_h264": true,
     "audio_present": true,
-    "audio_codec_aac": true
-  }
+    "audio_codec_aac": true,
+    "strictly_under_three_minutes": true,
+    "duration_150_seconds": true,
+    "4500_frames": true,
+    "stereo_48khz": true,
+    "fast_start": true,
+    "full_video_and_audio_decode": true,
+    "caption_text_matches_narration_and_transcript": true,
+    "both_native_window_recordings_verified": true
+  },
+  "measurement": {
+    "integrated_loudness_lufs": -16.49,
+    "true_peak_dbtp": -4.27,
+    "caption_cues": 49,
+    "frames": 4500,
+    "audio_sample_rate_hz": 48000,
+    "audio_channels": 2
+  },
+  "native_window_motion": {
+    "method": "Compare quarter-second samples of each original window below its top toolbar at 480 × 240. An interval counts when eight or more pixels change luminance by over 12 levels.",
+    "samples": {
+      "scrolling_irc": {
+        "source": "Spindle",
+        "start_seconds": 4.7,
+        "samples": 12,
+        "changed_intervals": 11,
+        "comparison_intervals": 11
+      },
+      "typing_the_rationale": {
+        "source": "Spindle",
+        "start_seconds": 33.3,
+        "samples": 24,
+        "changed_intervals": 23,
+        "comparison_intervals": 23
+      },
+      "marking_three_sources": {
+        "source": "Spindle",
+        "start_seconds": 22,
+        "samples": 24,
+        "changed_intervals": 3,
+        "comparison_intervals": 23
+      },
+      "browser_reply": {
+        "source": "Spindle",
+        "start_seconds": 93.4,
+        "samples": 18,
+        "changed_intervals": 13,
+        "comparison_intervals": 17
+      },
+      "kiro_editor_find": {
+        "source": "Kiro IDE",
+        "start_seconds": 9.9,
+        "samples": 21,
+        "changed_intervals": 17,
+        "comparison_intervals": 20
+      },
+      "kiro_integrated_terminal": {
+        "source": "Kiro IDE",
+        "start_seconds": 19,
+        "samples": 22,
+        "changed_intervals": 9,
+        "comparison_intervals": 21
+      }
+    }
+  },
+  "export_to_native_window_checks": [
+    {
+      "window": "Spindle terminal",
+      "export_seconds": 53.8,
+      "source_seconds": 53.8,
+      "mean_absolute_luma_difference_on_0_255_scale": 0.16
+    },
+    {
+      "window": "Kiro IDE hook",
+      "export_seconds": 127.6,
+      "source_seconds": 9.6,
+      "mean_absolute_luma_difference_on_0_255_scale": 0.21
+    },
+    {
+      "window": "Public installation page",
+      "export_seconds": 148.2,
+      "source_seconds": 148.2,
+      "mean_absolute_luma_difference_on_0_255_scale": 0.13
+    }
+  ]
 }

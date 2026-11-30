@@ -16,9 +16,9 @@ Everything else (images, terminal recordings, live sharing) is optional and must
 
 ## Source of truth
 
-- `brief.implement.md` is the source of truth for scope, phases P0-P7, exits and evidence.
-- `brief.design.md` holds the stable design IDs D01-D17. Cite them; do not renumber them.
-- `.kiro/specs/spindle/` turns both into requirements, design and tasks. If the spec and `brief.implement.md` disagree, `brief.implement.md` wins and the spec is fixed.
+- `docs/briefs/brief.implement.md` is the source of truth for scope, phases P0-P7, exits and evidence.
+- `docs/briefs/brief.design.md` holds the stable design IDs D01-D17. Cite them; do not renumber them.
+- `.kiro/specs/spindle/` turns both into requirements, design and tasks. If the spec and `docs/briefs/brief.implement.md` disagree, `docs/briefs/brief.implement.md` wins and the spec is fixed.
 - `docs/implementation-status.md` records what actually works. Mockups, fixtures and prepared `.kiro` files are not proof that a feature works.
 
 ## Users

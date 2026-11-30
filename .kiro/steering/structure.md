@@ -8,8 +8,8 @@ inclusion: always
 
 | Path | Holds |
 | --- | --- |
-| `brief.implement.md` | Source of truth: phases P0-P7, exits, evidence, traceability |
-| `brief.concept.md`, `brief.design.md` / `.pdf` | Concept and stable design IDs D01-D17 |
+| `docs/briefs/brief.implement.md` | Source of truth: phases P0-P7, exits, evidence, traceability |
+| `docs/briefs/brief.concept.md`, `docs/briefs/brief.design.md` / `.pdf` | Concept and stable design IDs D01-D17 |
 | `.kiro/specs/spindle/` | The application spec: `requirements.md`, `design.md`, `tasks.md` |
 | `.kiro/steering/` | Rules Kiro reads on every task (this folder) |
 | `docs/implementation-status.md` | What actually works, with measurements |

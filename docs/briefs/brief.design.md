@@ -106,7 +106,7 @@ Start with a Go gateway, Bubble Tea TUI, semantic HTML/CSS and a small browser c
 
 Live messages and durable decisions have different delivery needs. A personal gateway coordinates them while each protocol retains its own identity and acknowledgement.
 
-![One gateway, two kinds of time  -  design illustration](assets/design/architecture.svg)
+![One gateway, two kinds of time  -  design illustration](../../assets/design/architecture.svg)
 
 ### Deployment boundary
 
@@ -148,7 +148,7 @@ Use tested MIME serialization for non-ASCII headers and text bodies, correct dot
 
 The UI reports a confirmed archive result, not just a button click or a successful cache write. Live-room and mobile announcements are separate deliveries.
 
-![Saved must mean saved  -  design illustration](assets/design/lifecycle.svg)
+![Saved must mean saved  -  design illustration](../../assets/design/lifecycle.svg)
 
 ### Reserve, post, confirm
 
@@ -170,7 +170,7 @@ If NNTP succeeds but an IRC announcement fails, say the decision is saved and th
 
 Make the primary task possible without leaving the keyboard. Distinguish navigation from typing, and keep selected context visible while writing a decision.
 
-![A quiet terminal workspace  -  design illustration](assets/design/ui-terminal.svg)
+![A quiet terminal workspace  -  design illustration](../../assets/design/ui-terminal.svg)
 
 ### Layout and focus
 
@@ -192,7 +192,7 @@ Support NO_COLOR, readable ASCII fallbacks and terminal resizing. Do not let net
 
 The website explains the promise; the workspace proves it. Use the same vocabulary, colors and source-first decision model across both.
 
-![A room with a memory  -  design illustration](assets/design/ui-workspace.svg)
+![A room with a memory  -  design illustration](../../assets/design/ui-workspace.svg)
 
 ### Website
 
@@ -208,7 +208,7 @@ Desktop uses two content columns and a narrow room rail. Tablet collapses the ra
 
 **Design note:** Design mockups are not application screenshots. Component and keyboard contracts are in D13. Standalone website and workspace SVGs are included as editable assets.
 
-![Website direction  -  design illustration](assets/design/ui-website.svg)
+![Website direction  -  design illustration](../../assets/design/ui-website.svg)
 
 
 <a id="d08a"></a>
@@ -216,7 +216,7 @@ Desktop uses two content columns and a narrow room rail. Tablet collapses the ra
 
 One promise, one primary action, and a concrete illustration of the transformation. The website introduces the product without requiring a visitor to understand its protocols first.
 
-![The first thirty seconds  -  design illustration](assets/design/ui-website.svg)
+![The first thirty seconds  -  design illustration](../../assets/design/ui-website.svg)
 
 ### Lead with the outcome
 
@@ -238,7 +238,7 @@ Follow the hero with talk, preserve, continue. Put technical architecture, hosti
 
 Handoff is deliberate. Show the selected decision and named destination before sharing; becoming idle only suggests the action.
 
-![Take only the thread you choose  -  design illustration](assets/design/ui-phone.svg)
+![Take only the thread you choose  -  design illustration](../../assets/design/ui-phone.svg)
 
 ### Pair and scope
 
@@ -260,7 +260,7 @@ Use a clearly labeled local simulator before real integration. A loopback view i
 
 Keep attachments lightweight and optional. The decision remains useful even when graphics or the media service are unavailable.
 
-![Media that respects the terminal  -  design illustration](assets/design/media-pipeline.svg)
+![Media that respects the terminal  -  design illustration](../../assets/design/media-pipeline.svg)
 
 ### Transfer separately
 
@@ -282,7 +282,7 @@ Text and alt text come first. Use requested TrueColor half blocks where appropri
 
 The most useful first share is a short terminal example that explains a decision. Start with a local recording, then add a scoped read-only stream if time allows.
 
-![Share the terminal, read-only  -  design illustration](assets/design/sharing-pipeline.svg)
+![Share the terminal, read-only  -  design illustration](../../assets/design/sharing-pipeline.svg)
 
 ### Explicit capture
 
@@ -304,7 +304,7 @@ Proposed scope: one publisher, five viewers, a five-minute session and a thirty-
 
 The brand is tactile and restrained: a thread tool, warm dark surfaces, living green for intent, and a soft violet for durable memory. Halloween character comes from resurrection, not reduced legibility.
 
-![A calm, living phosphor  -  design illustration](assets/brand/brand-board.svg)
+![A calm, living phosphor  -  design illustration](../../assets/brand/brand-board.svg)
 
 ### Mark and wordmark
 
@@ -474,8 +474,8 @@ docs/starter/protocol-contracts.md provides starter Go interfaces and wire examp
 
 - [Implementation phases](brief.implement.md)
 - [Kiro, Codex and Claude instructions](brief.instruct.md)
-- [Starter architecture and contracts](docs/starter/protocol-contracts.md)
-- [Mobile handoff setup](docs/design/mobile-handoff.md)
-- [Media and terminal-sharing pipelines](docs/design/media-and-sharing.md)
-- [Asset index](assets/README.md)
-- [Current implementation status](docs/implementation-status.md)
+- [Starter architecture and contracts](../starter/protocol-contracts.md)
+- [Mobile handoff setup](../design/mobile-handoff.md)
+- [Media and terminal-sharing pipelines](../design/media-and-sharing.md)
+- [Asset index](../../assets/README.md)
+- [Current implementation status](../implementation-status.md)

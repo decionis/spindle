@@ -1,6 +1,6 @@
 # Evidence still to collect
 
-Status on 12 November 2026: **no recorded physical-phone test, 3–5 developer study or Kiro session/hook execution results supplied**. These are observation templates, not completed reports. Keep raw personal identifiers and provider credentials in private storage; publish only consenting participants' anonymized observations.
+The [Kiro session log](kiro-run.md) contains 53 numbered sessions. The physical-phone observation, developer study and manual screen-reader assessment are still open. Publish only consenting participants’ anonymized observations.
 
 ## Physical-phone Telegram round trip
 
@@ -32,12 +32,6 @@ Record the revision, discussion fixtures, task wording, measurement method and l
 
 ## Kiro capability report
 
-Steps to run Kiro and capture the evidence are in [kiro-run.md](kiro-run.md).
+The [session log](kiro-run.md) records the CLI version, observed Stop hook and independently checked changes. The [first-person report](../kiro-development.md) describes the author's experience with Crew, specs, steering and review.
 
-Use this first-person template only after an actual Kiro interaction. The current revision was implemented and checked with Codex. A prepared spec/hook, a written report or a screen capture of that report is not evidence that a Kiro tool ran.
-
-> On **[date]**, I used **[Kiro surface and exact version]** for **[task]**. I supplied **[brief/spec/steering/context]** and used **[agent, KiroCrew, context, hook or other capability actually observed]**. I accepted **[change/commit]** after checking **[validation and result]**. I learned **[specific lesson or limitation]**. My supporting artifact is **[redacted session/tool-output reference]**.
-
-For a hook, also record its actual trigger, configuration, execution output, exit status and resulting change. The tracked [verification hook](../../.kiro/hooks/verify-go.json) is currently disabled. Enable and validate it in the installed Kiro surface before claiming an execution; running the same Go commands from another tool does not establish hook usage.
-
-Keep the existing [first-person report and feedback](../kiro-development.md) intact. Add factual records as supporting evidence when they exist. The [screen recording](../../assets/demo/README.md) is ready locally; its YouTube publication is a separate outstanding submission step.
+For a new session record the date, exact surface and version, task, named inputs, change accepted or rejected, independent check and commit. For a hook, distinguish a registered trigger from an observed invocation and captured output.

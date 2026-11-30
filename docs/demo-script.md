@@ -1,29 +1,45 @@
-# Spindle screen recording guide
+# Recording the Resurrection demo
 
-The [captured demo and Kiro report](../assets/demo/spindle-screen-recording.mp4) is **2 minutes 27 seconds**. The first 2:07 records the actual Bubble Tea application in a local xterm.js terminal: source selection, a decision, its original context, Markdown export, two replies and a draft retained through a gateway restart. The phone segment is explicitly the local simulator. The closing 20 seconds record the saved first-person Kiro report and feedback on Devpost. [Recording notes, transcript and verification](../assets/demo/README.md).
+The submission film runs **2:30**. Native macOS window recordings follow a fictional deploy decision from its IRC sources to the NNTP archive, then open the project in the Kiro IDE. Spoken narration and captions follow the actions. [Film and capture notes](../assets/demo/README.md) · [Timed transcript](../assets/demo/transcript.md)
 
-The Kiro segment describes the author's use of KiroCrew, agents, context, specs and steering. It shows the written account and does not depict a Kiro agent execution. Actual session/version evidence can be added when available, keeping the competition upload under three minutes. The recording contains no physical-phone footage.
+## Follow the recording
 
-## Prepare
+Build the current source with Go 1.26 or later. The v0.12.0 installer predates the terminal’s nested replies.
 
-Build with `go build -o bin/spindle ./cmd/spindle`. Rehearse the isolated journey with `bash scripts/demo.sh --headless` and the [terminal harness](terminal-verification.md). Use fictional conversation data and a 120×36 terminal.
+```sh
+git clone https://github.com/decionis/spindle.git
+cd spindle
+go build -o bin/spindle ./cmd/spindle
+bin/spindle demo --tui
+```
 
-For recording, start `bin/spindle demo --addr 127.0.0.1:7331 --data work/recording-demo`, then attach `bin/spindle tui --url http://127.0.0.1:7331`. Keeping the gateway in a separate terminal lets the recording show a restart without closing the client.
+Use a 120×36 terminal. Open the browser workspace at the address printed by the gateway. The opening scrollback is the separate `--sample retry` discussion. The main journey uses the default five-message seed.
 
-## Shot list
+| Time | Action on screen |
+| --- | --- |
+| 0:00–0:20 | Scroll through the retry discussion and open the public Spindle website. |
+| 0:20–0:55 | Use Space three times, press **r**, and write “Keep the retry key.” Attach the diagram with Ctrl+O and press Enter to save. |
+| 0:55–1:18 | Open Sources with **s**. Return to the decision, add a question, mark it with **]**, then answer with **a**. Read the nested article’s Message-ID and folded References header. |
+| 1:18–1:31 | Press **e** and read the Markdown file. Search with **/**. |
+| 1:31–1:46 | Preview the image in the browser. Send a browser reply and read it in the terminal. Press **h** to inspect the phone handoff. |
+| 1:46–1:58 | Send the selected decision to the paired Bot API fixture. Observe its reply on the same NNTP article and the corresponding IRC announcement. |
+| 1:58–2:16 | In the Kiro IDE, open the Spindle spec and product steering, select the 53-session record and inspect the enabled Stop hook. Find the recorder’s 476,823-byte cutoff and 50 ms fix in the session log. |
+| 2:16–2:30 | Find the separate RFC 2047 subject regression. Run its Go test with the race detector in Kiro’s integrated terminal, read the saved Playwright and PTY results, then return to the public install instructions. |
 
-| Time | Screen and action | Caption point |
-| --- | --- | --- |
-| 0:00–0:13 | Open the live deploy discussion and select three sources | A second life for developer conversations. |
-| 0:13–0:44 | Write the title and decision with selected context visible, then save | The draft stays visible until the archive confirms it. |
-| 0:44–0:57 | Open original context and export Markdown | The source context remains attached and can be exported. |
-| 0:57–1:37 | Add a terminal reply, review the local simulator handoff and receive its reply | Both replies stay on the same decision; the simulator is named explicitly. |
-| 1:37–2:07 | Show three sources and two replies, then keep a draft through gateway restart | The confirmed discussion and draft remain visible through recovery. |
-| 2:07–2:18 | Show “How I used Kiro” on the saved Devpost page | “I used KiroCrew, agents and project context to guide the work. I used specs and steering to make each task explicit.” |
-| 2:18–2:27 | Scroll to “My feedback on Kiro” | “I found Kiro extremely fast when it split work into sub-agents. I want closer attention to my context and the tasks I assign.” |
+The local Telegram fixture exercises Spindle’s production bridge without requiring a Telegram account. The [live provider record](telegram.md#observed-live-test--12-november-2026) describes the earlier Desktop test. The hosted gateway uses a private owner token. [Judge sign-in](https://spindle.decionis.com/app)
 
-The observed provider test used Telegram Desktop. A mobile-device segment needs its own real recording. Keep tokens, chat identifiers and unrelated conversations out of the frame. The screen recording and screenshot gallery use fictional test data.
+## YouTube upload
 
-## Delivery
+### Title
 
-Use the [first-person Kiro report](kiro-development.md) for the author's account and the [submission readiness notes](submission-readiness.md) for evidence and remaining fields. Check the completed video’s duration and visibility, then place its real YouTube URL in Devpost.
+Spindle | Resurrect a decision from IRC | Kiroween 2026
+
+### Description
+
+A deploy times out. Was it safe to retry? See the three IRC messages behind the answer become a Usenet article, follow a reply to its precise parent, and export the reasoning to Markdown. The browser and terminal read the same thread. The Telegram segment uses a local Bot API fixture. At 1:58, see the spec, Stop hook and an article regression running inside Kiro.
+
+Built for Kiroween’s Resurrection category with Kiro CLI and Kiro Crew. The project is available under Apache-2.0. Try the seeded workspace with `spindle demo --tui`. For nested replies, build the current source.
+
+[Public repository and quickstart](https://github.com/decionis/spindle) · [Hosted judge workspace](https://spindle.decionis.com/app) · [Kiro evidence](https://github.com/decionis/spindle/blob/master/docs/evidence/kiro-run.md)
+
+Use the [English SRT](../assets/demo/spindle-screen-recording.srt) for selectable captions. The submission requires Public visibility and a watch URL in Devpost.

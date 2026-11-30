@@ -22,7 +22,7 @@ Add a dependency only when the standard library cannot do the job well. Run `go 
 
 ## Protocol contracts
 
-Details are in `brief.design.md` D04-D06 and `docs/starter/protocol-contracts.md`.
+Details are in `docs/briefs/brief.design.md` D04-D06 and `docs/starter/protocol-contracts.md`.
 
 - Keep IRC server message IDs and NNTP Message-IDs exactly as received. Never key identity on display text or nicknames.
 - Derive a decision's Message-ID from its operation ID. Keep `References` on every reply.

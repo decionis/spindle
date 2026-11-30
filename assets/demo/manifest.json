@@ -1,219 +1,502 @@
 {
-  "recorded_date": "2026-11-12",
-  "source_commit": "6672251471403b37ae9c9e261e67bc3fdf79c0b3",
-  "capture": "Live Chrome Page.screencastFrame capture of xterm.js/ttyd running the actual bin/spindle tui process; 120x36 terminal cells, 1840x1060 capture pixels. The closing 20 seconds capture the saved first-person Kiro report and feedback on the Devpost project page.",
-  "environment": "Isolated local IRC/NNTP demo with fictional seeded conversations. No external provider is enabled.",
-  "edits": "Straight cuts, shortened pauses, adjusted pacing and holds on captured frames. Captions are added below the interface. Product pixels are not reconstructed. The local simulator ticket is redacted.",
-  "timing": "Capture frames are ordered by sequence. Terminal edit pacing uses saved frame file times; original per-frame browser timestamps were not retained after the recording connection reset. The later Devpost report capture retains browser timestamps, recorded below.",
-  "audio": "No narration or desktop audio was captured. A silent AAC stereo track is included for MP4 compatibility.",
-  "scope": "Core terminal workflow, simulator continuation, observed offline-to-reconnected draft, and the author's written report of KiroCrew, agents, context, specs, steering and feedback. The report records the author's account; no physical phone or Kiro agent execution is depicted.",
-  "report_capture": {
-    "url": "https://devpost.com/software/spindle-irc-energy-usenet-memory",
-    "pixels": [
-      1840,
-      929
+  "recorded_date": "2026-11-30",
+  "source_commit": "e060fff80b6061945bc45b72c730e5fbd2f28e1c",
+  "source_note": "The local build includes the submission landing-page copy. The public website tab shows the deployed revision on the recording date.",
+  "capture": {
+    "method": "macOS ScreenCaptureKit SCRecordingOutput, native single-window recording",
+    "source_video_files": 2,
+    "window": "Dedicated Google Chrome window. Its tabs contain real terminal processes over ttyd, the live browser workspace, and the public Spindle website.",
+    "window_points": [
+      1430,
+      863
     ],
-    "source_document": "../../docs/kiro-development.md",
-    "frames": [
-      {
-        "file": "report-000000.jpg",
-        "sequence": 64,
-        "timestamp": 1794496081.043569,
-        "written_at": "2026-11-12T15:08:01.106Z"
-      },
-      {
-        "file": "report-000001.jpg",
-        "sequence": 66,
-        "timestamp": 1794496106.279484,
-        "written_at": "2026-11-12T15:08:27.017Z"
-      },
-      {
-        "file": "report-000002.jpg",
-        "sequence": 67,
-        "timestamp": 1794496106.360697,
-        "written_at": "2026-11-12T15:08:27.033Z"
-      },
-      {
-        "file": "report-000003.jpg",
-        "sequence": 68,
-        "timestamp": 1794496106.38578,
-        "written_at": "2026-11-12T15:08:27.057Z"
-      },
-      {
-        "file": "report-000004.jpg",
-        "sequence": 69,
-        "timestamp": 1794496107.034785,
-        "written_at": "2026-11-12T15:08:27.098Z"
-      },
-      {
-        "file": "report-000005.jpg",
-        "sequence": 70,
-        "timestamp": 1794496107.077463,
-        "written_at": "2026-11-12T15:08:27.135Z"
-      },
-      {
-        "file": "report-000006.jpg",
-        "sequence": 71,
-        "timestamp": 1794496107.094046,
-        "written_at": "2026-11-12T15:08:27.179Z"
+    "source_pixels": [
+      2048,
+      1236
+    ],
+    "source_codec": "h264",
+    "source_media_frames": 4523,
+    "source_duration_seconds": 155.285,
+    "source_mov_sha256": "b3c4b361ab5694f2a3442914b5a654edddf2f07e541f0ac9674eb16f77f9dda2",
+    "terminal_cells": [
+      120,
+      36
+    ],
+    "browser_viewport_css": {
+      "width": 1430,
+      "height": 776,
+      "device_scale": 2
+    },
+    "kiro_ide": {
+      "application": "Kiro IDE 1.4.154",
+      "bundle_id": "dev.kiro.desktop",
+      "source_mov_sha256": "dcd64d0265e762aa484a487ea31d52ab32766fd05f41f8a4cdc77ed064e76d4e",
+      "source_pixels": [
+        2048,
+        1198
+      ],
+      "source_codec": "h264",
+      "source_media_frames": 864,
+      "source_duration_seconds": 29.661667,
+      "window_css": {
+        "title": "requirements.md — spindle — Kiro",
+        "width": 1420,
+        "height": 830
       }
-    ]
+    },
+    "edit": "Two macOS ScreenCaptureKit MOV inputs. Spindle 0–118 seconds, Kiro 0–26 seconds, Spindle 144–150 seconds. Playback stays in real time. The edit adds captions, labels and the narrated soundtrack."
   },
-  "duration_seconds": 147.0,
-  "captured_frames_used": 348,
-  "masked_frames": [
-    "frame-000223.jpg",
-    "frame-000224.jpg"
+  "environment": {
+    "public_site": "https://spindle.decionis.com/",
+    "workspace": "Isolated real Spindle gateway with fictional IRC and NNTP data. The Telegram segment uses the production Spindle bridge against a loopback Bot API fixture.",
+    "kiro": "Actual Kiro IDE project panel, Spindle requirement and steering files, enabled Stop hook, live find in the historical record, a real race-enabled article test and saved browser and PTY results displayed in the integrated terminal."
+  },
+  "audio": {
+    "voice": "Kokoro Michael (am_michael), male, synthetic US English",
+    "words": 334,
+    "narrated_phrase_seconds": 137.217,
+    "words_per_minute_during_phrases": 146,
+    "words_per_minute_including_pauses": 133.6,
+    "captions": "English, burned in and supplied as SRT."
+  },
+  "chapters": [
+    {
+      "at_seconds": 0,
+      "title": "The lost decision"
+    },
+    {
+      "at_seconds": 10,
+      "title": "Resurrection"
+    },
+    {
+      "at_seconds": 20,
+      "title": "Choose the sources"
+    },
+    {
+      "at_seconds": 29,
+      "title": "Resurrect a decision"
+    },
+    {
+      "at_seconds": 41,
+      "title": "Attach the diagram"
+    },
+    {
+      "at_seconds": 50,
+      "title": "Publish to Usenet"
+    },
+    {
+      "at_seconds": 55,
+      "title": "Inspect the receipts"
+    },
+    {
+      "at_seconds": 64,
+      "title": "Answer a reply"
+    },
+    {
+      "at_seconds": 78,
+      "title": "Export the thread"
+    },
+    {
+      "at_seconds": 86,
+      "title": "Find it again"
+    },
+    {
+      "at_seconds": 91,
+      "title": "The same workspace"
+    },
+    {
+      "at_seconds": 100,
+      "title": "Choose a destination"
+    },
+    {
+      "at_seconds": 106,
+      "title": "Follow the reply"
+    },
+    {
+      "at_seconds": 118,
+      "title": "Build with Kiro"
+    },
+    {
+      "at_seconds": 128,
+      "title": "A hook changed the code"
+    },
+    {
+      "at_seconds": 136,
+      "title": "Verify the result"
+    },
+    {
+      "at_seconds": 143,
+      "title": "Try Spindle"
+    }
   ],
-  "clips": [
+  "evidence": {
+    "root": "<00c6f86a0a04329d281f6d012bed1b2cc147820d@spindle.local>",
+    "title": "Keep the retry key",
+    "sources": [
+      {
+        "author": "mira",
+        "event_id": "irc-event:a6fe6a662f21c382b39afebac8c66dd029f974e40bf861c6b445c43225ba0899"
+      },
+      {
+        "author": "sol",
+        "event_id": "irc-event:213854ee62e6d7916e7f878bd7c9ab5785b288a0dbdeefffa1189fc7b91a0de4"
+      },
+      {
+        "author": "mira",
+        "event_id": "irc-event:341379e7b3f12b592422a2fd28602d102af1eb582be78b8a1a175898add80d31"
+      }
+    ],
+    "image_sha256": "b70b07fa87ac2103186ef61fdd72c04c57e7797b658ed63f3c3768ceab7c3ec4",
+    "replies": [
+      {
+        "id": "<013ee14b03e087e3703d0296d91a11b8518645af@spindle.local>",
+        "origin": "terminal",
+        "references": [
+          "<00c6f86a0a04329d281f6d012bed1b2cc147820d@spindle.local>"
+        ],
+        "body": "What should we test after a lost acknowledgement?"
+      },
+      {
+        "id": "<6d91dce0a8705e44ee8ecaa7ea4b26e8a6384ebd@spindle.local>",
+        "origin": "terminal",
+        "references": [
+          "<00c6f86a0a04329d281f6d012bed1b2cc147820d@spindle.local>",
+          "<013ee14b03e087e3703d0296d91a11b8518645af@spindle.local>"
+        ],
+        "body": "Replay the timeout and assert one deploy."
+      },
+      {
+        "id": "<3b6bde2881ae2e2dc4d61d8195cf087fbf46655c@spindle.local>",
+        "origin": "terminal",
+        "references": [
+          "<00c6f86a0a04329d281f6d012bed1b2cc147820d@spindle.local>"
+        ],
+        "body": "I will add the replay to CI."
+      },
+      {
+        "id": "<2196247b659328ed957855b2804c215624baac3b@spindle.local>",
+        "origin": "telegram",
+        "references": [
+          "<00c6f86a0a04329d281f6d012bed1b2cc147820d@spindle.local>"
+        ],
+        "body": "Canary verified. The retry kept the same key."
+      }
+    ],
+    "irc_receipt": [
+      {
+        "author": "you",
+        "text": "[telegram] Canary verified. The retry kept the same key. · Keep the retry key",
+        "id": "e223b099492f1eaa53326186cb27a1b9"
+      }
+    ],
+    "terminal": {
+      "columns": 120,
+      "rows": 36
+    },
+    "browser": {
+      "width": 1430,
+      "height": 776,
+      "device_scale": 2
+    },
+    "browser_reply_note": "The browser submits the third reply using the shared local owner. Spindle stores that owner with origin “terminal”.",
+    "kiro_sessions_counted": 53,
+    "recorder_fix": "4d5a13f",
+    "nntp_subject_fix": "52f8f01"
+  },
+  "actions": [
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        0,
-        0
-      ],
-      "duration_seconds": 6,
-      "caption": "A second life for developer conversations.",
-      "detail": "Live 120 \u00d7 36 terminal capture \u00b7 fictional demo data"
+      "timeline_seconds": 0.201,
+      "window": "Spindle",
+      "action": "Live fictional study room"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        1,
-        8
-      ],
-      "duration_seconds": 7,
-      "caption": "Select the messages that explain the decision.",
-      "detail": "Space selects context. Three messages tell the story."
+      "timeline_seconds": 1.9,
+      "window": "Spindle",
+      "action": "Inspect the earlier exchange"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        9,
-        135
-      ],
-      "duration_seconds": 24,
-      "caption": "Write the conclusion with its original context in view.",
-      "detail": "A human-written decision, linked to the messages behind it."
+      "timeline_seconds": 4.601,
+      "window": "Spindle",
+      "action": "Scroll past the original decision"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        136,
-        142
-      ],
-      "duration_seconds": 7,
-      "caption": "Save the decision as an NNTP article.",
-      "detail": "The draft stays visible until the archive confirms it."
+      "timeline_seconds": 8.102,
+      "window": "Spindle",
+      "action": "Move on through scrollback"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        143,
-        143
-      ],
-      "duration_seconds": 7,
-      "caption": "Read the original conversation beside the decision.",
-      "detail": "The source context remains attached."
+      "timeline_seconds": 10.002,
+      "window": "Spindle",
+      "action": "Open the public Spindle website"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        144,
-        147
-      ],
-      "duration_seconds": 6,
-      "caption": "Export the decision and context as Markdown.",
-      "detail": "A readable file, saved on this device."
+      "timeline_seconds": 12.701,
+      "window": "Spindle",
+      "action": "Scroll the public product walkthrough"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        148,
-        218
-      ],
-      "duration_seconds": 18,
-      "caption": "Add a follow-up to the same saved decision.",
-      "detail": "The terminal reply stays on the original thread."
+      "timeline_seconds": 15.501,
+      "window": "Spindle",
+      "action": "See the three steps"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        219,
-        224
-      ],
-      "duration_seconds": 9,
-      "caption": "Review the destination before creating a handoff.",
-      "detail": "This recording uses the local phone simulator."
+      "timeline_seconds": 18.301,
+      "window": "Spindle",
+      "action": "Return to the live workspace"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        225,
-        285
-      ],
-      "duration_seconds": 13,
-      "caption": "Continue the same discussion through the simulator.",
-      "detail": "The reply is explicitly attributed to phone-simulator."
+      "timeline_seconds": 20.002,
+      "window": "Spindle",
+      "action": "Live Spindle terminal, 120 columns by 36 rows"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        286,
-        287
-      ],
-      "duration_seconds": 6,
-      "caption": "One decision. Three sources. Two attributed replies.",
-      "detail": "IRC energy. Usenet memory."
+      "timeline_seconds": 22.202,
+      "window": "Spindle",
+      "action": "Select the first IRC source"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        288,
-        339
-      ],
-      "duration_seconds": 16,
-      "caption": "Keep writing while the gateway is offline.",
-      "detail": "The confirmed discussion and your draft remain visible."
+      "timeline_seconds": 24.453,
+      "window": "Spindle",
+      "action": "Select the second source"
     },
     {
-      "source_kind": "terminal",
-      "source_frames": [
-        341,
-        341
-      ],
-      "duration_seconds": 8,
-      "caption": "Reconnect with the same draft and discussion intact.",
-      "detail": "Spindle \u00b7 A second life for developer conversations."
+      "timeline_seconds": 26.799,
+      "window": "Spindle",
+      "action": "Select the agreement"
     },
     {
-      "source_kind": "report",
-      "source_frames": [
-        0,
-        0
-      ],
-      "duration_seconds": 11,
-      "caption": "I used KiroCrew, agents and project context to guide the work.",
-      "detail": "I used specs and steering to make each task explicit. \u00b7 My report on Devpost"
+      "timeline_seconds": 29,
+      "window": "Spindle",
+      "action": "Resurrect selected messages"
     },
     {
-      "source_kind": "report",
-      "source_frames": [
-        1,
-        6
-      ],
-      "duration_seconds": 9,
-      "caption": "I found Kiro extremely fast when it split work into sub-agents.",
-      "detail": "I want closer attention to my context and the tasks I assign."
+      "timeline_seconds": 30.001,
+      "window": "Spindle",
+      "action": "Enter the decision title"
+    },
+    {
+      "timeline_seconds": 33.101,
+      "window": "Spindle",
+      "action": "Write the rationale with the sources visible"
+    },
+    {
+      "timeline_seconds": 41.001,
+      "window": "Spindle",
+      "action": "Open the image attachment dialog"
+    },
+    {
+      "timeline_seconds": 42.101,
+      "window": "Spindle",
+      "action": "Select the PNG"
+    },
+    {
+      "timeline_seconds": 44.35,
+      "window": "Spindle",
+      "action": "Write its caption"
+    },
+    {
+      "timeline_seconds": 50.002,
+      "window": "Spindle",
+      "action": "Save the article to NNTP"
+    },
+    {
+      "timeline_seconds": 52.601,
+      "window": "Spindle",
+      "action": "Focus the confirmed decision"
+    },
+    {
+      "timeline_seconds": 55.001,
+      "window": "Spindle",
+      "action": "Inspect source conversation"
+    },
+    {
+      "timeline_seconds": 57.902,
+      "window": "Spindle",
+      "action": "Page through the archived source messages"
+    },
+    {
+      "timeline_seconds": 61.602,
+      "window": "Spindle",
+      "action": "Return to the beginning of the sources"
+    },
+    {
+      "timeline_seconds": 63.999,
+      "window": "Spindle",
+      "action": "Add a question to the thread"
+    },
+    {
+      "timeline_seconds": 68.453,
+      "window": "Spindle",
+      "action": "Mark the question and answer it"
+    },
+    {
+      "timeline_seconds": 73.601,
+      "window": "Spindle",
+      "action": "Read the actual wire article"
+    },
+    {
+      "timeline_seconds": 78.002,
+      "window": "Spindle",
+      "action": "Export Markdown from the terminal"
+    },
+    {
+      "timeline_seconds": 80.102,
+      "window": "Spindle",
+      "action": "Read the Markdown file on disk"
+    },
+    {
+      "timeline_seconds": 83.1,
+      "window": "Spindle",
+      "action": "Read the exported answer and its References"
+    },
+    {
+      "timeline_seconds": 86.001,
+      "window": "Spindle",
+      "action": "Search the archive"
+    },
+    {
+      "timeline_seconds": 88.002,
+      "window": "Spindle",
+      "action": "Narrow to the retry decision"
+    },
+    {
+      "timeline_seconds": 91.002,
+      "window": "Spindle",
+      "action": "Open the same decision in the browser"
+    },
+    {
+      "timeline_seconds": 93.502,
+      "window": "Spindle",
+      "action": "Write a reply from the browser"
+    },
+    {
+      "timeline_seconds": 98.002,
+      "window": "Spindle",
+      "action": "Read the browser reply in the terminal"
+    },
+    {
+      "timeline_seconds": 100.001,
+      "window": "Spindle",
+      "action": "Open the terminal handoff preview"
+    },
+    {
+      "timeline_seconds": 102.001,
+      "window": "Spindle",
+      "action": "Reconnect the saved workspace to the loopback Bot API fixture"
+    },
+    {
+      "timeline_seconds": 105.302,
+      "window": "Spindle",
+      "action": "View fictional paired destination in the browser"
+    },
+    {
+      "timeline_seconds": 107.602,
+      "window": "Spindle",
+      "action": "Send the selected decision to the fixture"
+    },
+    {
+      "timeline_seconds": 109.702,
+      "window": "Spindle",
+      "action": "Return to the original thread"
+    },
+    {
+      "timeline_seconds": 111.001,
+      "window": "Spindle",
+      "action": "Receive a fixture reply to the exact delivery"
+    },
+    {
+      "timeline_seconds": 114.603,
+      "window": "Spindle",
+      "action": "Show the same reply in IRC and NNTP"
+    },
+    {
+      "timeline_seconds": 119.451,
+      "window": "Kiro IDE",
+      "action": "Open the project steering file in the Kiro panel"
+    },
+    {
+      "timeline_seconds": 120.151,
+      "window": "Kiro IDE",
+      "action": "Read the resurrection workflow"
+    },
+    {
+      "timeline_seconds": 121.202,
+      "window": "Kiro IDE",
+      "action": "Open the 53-session development log"
+    },
+    {
+      "timeline_seconds": 123.901,
+      "window": "Kiro IDE",
+      "action": "Inspect the enabled Stop hook"
+    },
+    {
+      "timeline_seconds": 125.402,
+      "window": "Kiro IDE",
+      "action": "Select the actual tests and vet command"
+    },
+    {
+      "timeline_seconds": 128.052,
+      "window": "Kiro IDE",
+      "action": "Find the recorder cutoff in the session record"
+    },
+    {
+      "timeline_seconds": 131.152,
+      "window": "Kiro IDE",
+      "action": "Find the 50 millisecond fix in the same record"
+    },
+    {
+      "timeline_seconds": 134.65,
+      "window": "Kiro IDE",
+      "action": "Find the separate RFC 2047 regression in session 44"
+    },
+    {
+      "timeline_seconds": 136.552,
+      "window": "Kiro IDE",
+      "action": "Open the race regression in Kiro’s integrated terminal"
+    },
+    {
+      "timeline_seconds": 137.001,
+      "window": "Kiro IDE",
+      "action": "Execute the article-fidelity test with caching disabled"
+    },
+    {
+      "timeline_seconds": 140.375,
+      "window": "Kiro IDE",
+      "action": "Read the saved Playwright result"
+    },
+    {
+      "timeline_seconds": 141.554,
+      "window": "Kiro IDE",
+      "action": "Read the PTY result at both terminal sizes"
+    },
+    {
+      "timeline_seconds": 143.152,
+      "window": "Kiro IDE",
+      "action": "Keep the real results in view"
+    },
+    {
+      "timeline_seconds": 144,
+      "window": "Spindle",
+      "action": "Return to the public installation page"
+    },
+    {
+      "timeline_seconds": 146.401,
+      "window": "Spindle",
+      "action": "Highlight the terminal demo command"
+    },
+    {
+      "timeline_seconds": 149.701,
+      "window": "Spindle",
+      "action": "End on the terminal entry point"
     }
   ],
   "sha256": {
-    "README.md": "dd85044b6a72a3dfb9ce906f0f09d9c9eb012febaac6d7fc998cc677361905c0",
-    "contact-sheet.jpg": "495441c9dfb1d78c050946b7f87598c17173ffe0c808ab6ebe968d83586fdfc4",
-    "poster.jpg": "5fabd4401262d5a36c49e8f484d386743c9ec32214d4189352494f92ebf13b96",
-    "spindle-screen-recording.mp4": "607f2d40eb5d41b957508a22acd1df3bf48ed810d95b8376f4f5a9a21d25fe09",
-    "spindle-screen-recording.srt": "b491517e7f7842b03a813924e62b009e9db44caed8234061061ae74756a21823",
-    "transcript.md": "27230f3f33208354baabb21c8f23eb42bb841b55d92e6881aa82185544448467",
-    "verification.json": "6cf320d23eb9676eb8c3e3ff04d351e47b75f9130a59dbf525c5f77febb9fda0"
+    "README.md": "8d9dc006c5d4c1b27c2c3fbd85b0f298e7770d4a75797624bc89eee93124a126",
+    "contact-sheet.jpg": "b1d182df23a3febdc15fa6ac3b90dae37ad2114712df6b43168a985a2c8aba27",
+    "poster.jpg": "0ac6c396b09097eed1443dd28476a12f8a3299e9712bff5339bb425507598da4",
+    "spindle-screen-recording.mp4": "412fc81125d86c043b03f6c84bc0b3585e585a237c900fe706e76b2dd7b77b47",
+    "spindle-screen-recording.srt": "0da0da88299bc78ed319305a311e7c372b97e5e093349238bb02685cb8c28ea0",
+    "transcript.md": "381dca2b3444b3ff52b358dbd88ce851ed7defda1035aa5cc6c83224427e23c7",
+    "verification.json": "c50816870d50f270a2321a24a42f794fd556028b283708483f483c1b409bab33"
   }
 }

@@ -1,6 +1,6 @@
 # Spindle requirements
 
-Source of truth: `brief.implement.md` (phases P0-P7). Design IDs D01-D17 are in `brief.design.md`. Acceptance criteria use EARS wording (WHEN / WHILE / IF … THE SYSTEM SHALL …). Each requirement lists its phase, design IDs and the earlier IDs it replaces (R1-R18, S1-S18, U01-U13 in `docs/history/specs/`), so older evidence stays traceable.
+Source of truth: `docs/briefs/brief.implement.md` (phases P0-P7). Design IDs D01-D17 are in `docs/briefs/brief.design.md`. Acceptance criteria use EARS wording (WHEN / WHILE / IF … THE SYSTEM SHALL …). Each requirement lists its phase, design IDs and the earlier IDs it replaces (R1-R18, S1-S18, U01-U13 in `docs/history/specs/`), so older evidence stays traceable.
 
 "The system" means the Spindle gateway together with its clients (TUI, browser, phone page, CLI) unless a criterion names one.
 
@@ -380,9 +380,9 @@ Phase P7 · Design D02, D15, D16 · Replaces —
 
 ---
 
-## Traceability to `brief.implement.md`
+## Traceability to `docs/briefs/brief.implement.md`
 
-| brief.implement.md row | Design | Requirements |
+| docs/briefs/brief.implement.md row | Design | Requirements |
 | --- | --- | --- |
 | Stable identity | D05-D06 | 1, 5, 6, 7 |
 | Real protocol use | D04-D05 | 1, 2, 18.2 |

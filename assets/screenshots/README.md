@@ -1,6 +1,6 @@
 # Working terminal captures
 
-These images come from the actual compiled Spindle binary in the isolated PTY journey (`scripts/test-terminal.py`), using fictional IRC/NNTP data. The terminal images were **replaced on 23 November 2026**. They were captured on macOS arm64 from commit `e4a06da`, which includes all of the terminal UX fixes in [works.ux-review.md](../../works.ux-review.md) and the capitalised "Spindle" wordmark. The 12 November captures from [PR #13](https://github.com/decionis/spindle/pull/13) and revision 1 are still in git history, for example at commit `f8c81c7`.
+These images come from the actual compiled Spindle binary in the isolated PTY journey (`scripts/test-terminal.py`), using fictional IRC/NNTP data. The terminal images were **replaced on 23 November 2026**. They were captured on macOS arm64 from commit `e4a06da`, which includes all of the terminal UX fixes in [works.ux-review.md](../../docs/briefs/works.ux-review.md) and the capitalised "Spindle" wordmark. The 12 November captures from [PR #13](https://github.com/decionis/spindle/pull/13) and revision 1 are still in git history, for example at commit `f8c81c7`.
 
 | Asset | Caption |
 | --- | --- |
@@ -24,4 +24,4 @@ The revision 1 file names are kept so existing links still work. Their contents 
 | [revision1-mobile-thread.png](revision1-mobile-thread.png) | Dedicated selected-thread view at 390 px, with a retained reply draft and a return-to-decisions control. **Not replaced:** this is a browser screenshot from the automated browser journey, captured on 12 November 2026, and the terminal changes do not affect it. |
 | [revision1-terminal-journey.json](revision1-terminal-journey.json) | Passing PTY report from the 23 November run, the same report as `terminal-journey.json`. |
 
-The screen recording in [assets/demo](../demo/README.md) was not re-recorded. It still shows the 12 November terminal.
+The 30 November submission film follows a new decision through the live terminal, browser and archive. [Watch the narrated screen recording](../demo/README.md)
