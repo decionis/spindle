@@ -1,6 +1,6 @@
 # Recording the Resurrection demo
 
-The submission film runs **2:30**. Native macOS window recordings follow a fictional deploy decision from its IRC sources to the NNTP archive, then open the project in the Kiro IDE. Spoken narration and captions follow the actions. [Film and capture notes](../assets/demo/README.md) · [Timed transcript](../assets/demo/transcript.md)
+The submission film runs **2:30**. Apple Terminal runs the compiled Spindle CLI on screen. The film follows a fictional deploy decision from its IRC sources to NNTP, opens the same thread in the browser, then shows the project in the Kiro IDE. Spoken narration and captions follow the actions. [Film and capture notes](../assets/demo/README.md) · [Timed transcript](../assets/demo/transcript.md)
 
 ## Follow the recording
 
@@ -17,7 +17,7 @@ Use a 120×36 terminal. Open the browser workspace at the address printed by the
 
 | Time | Action on screen |
 | --- | --- |
-| 0:00–0:20 | Scroll through the retry discussion and open the public Spindle website. |
+| 0:00–0:20 | Launch the Spindle demo from the native shell prompt, scroll through the retry discussion, then open the public website. |
 | 0:20–0:55 | Use Space three times, press **r**, and write “Keep the retry key.” Attach the diagram with Ctrl+O and press Enter to save. |
 | 0:55–1:18 | Open Sources with **s**. Return to the decision, add a question, mark it with **]**, then answer with **a**. Read the nested article’s Message-ID and folded References header. |
 | 1:18–1:31 | Press **e** and read the Markdown file. Search with **/**. |

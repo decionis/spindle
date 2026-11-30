@@ -14,8 +14,10 @@ In the closing segment, the Kiro IDE opens the actual spec, steering file, 53-se
 
 ## Recording and sound
 
-On 30 November 2026, macOS ScreenCaptureKit recorded the Spindle workflow in a dedicated Chrome window and the Kiro IDE 1.4.154 in its own native window. The Chrome tabs contain the live 120×36 terminal, the synchronized browser workspace, an article reader in a shell and the public Spindle website. The terminal runs Spindle inside a real pseudo-terminal served by ttyd. The local gateway uses the seeded IRC and NNTP servers. [Captured source revision](https://github.com/decionis/spindle/commit/e060fff80b6061945bc45b72c730e5fbd2f28e1c)
+On 30 November 2026, Apple Terminal ran the compiled Spindle binary in a 120×36 window. The opening shows the demo command being typed. A second native Terminal session runs `spindle tui` against the same gateway as the browser. A native shell reads the nested NNTP article and the exported Markdown from disk. The foreground process and executable were checked on the Terminal sessions’ own TTYs. The recorded build is `aa90d0d`. [Spindle CLI source](../../cmd/spindle/)
 
-From 0:00 to 1:58 the export uses the Spindle take. It cuts to the native Kiro recording for 26 seconds and returns to the public installation page at 2:24. Both takes play at their original speed. Labels and English captions sit outside the recorded windows. The male narration uses the synthetic US English voice Michael from Kokoro, at about 146 words per minute during speech. The upload file is 1920×1080 H.264 at 30 fps with stereo AAC audio.
+macOS ScreenCaptureKit recorded the Terminal, Chrome and Kiro windows. The eight terminal scenes include typing, source selection, article creation, export, search and the arriving reply. Chrome shows the public website and browser workspace. The Kiro IDE segment runs from 1:58 to 2:24. Each clip plays at its original speed.
+
+The upload file is 1920×1080 H.264 at 30 fps. Its stereo AAC soundtrack uses Michael, a synthetic US English male voice from Kokoro, at about 146 words per minute during speech. The English captions sit below the recorded windows.
 
 [Frames from the finished film](contact-sheet.jpg) · [Recording provenance and checksums](manifest.json) · [Export verification](verification.json)
