@@ -4,6 +4,7 @@
 | --- | --- |
 | Project | Spindle - IRC energy. Usenet memory. |
 | Category | Resurrection |
+| Bonus prize | Best Startup Project |
 | Tagline | Resurrect decisions from IRC scrollback as threaded Usenet articles, with the original messages and the reasons attached. |
 | Hosted workspace | https://spindle.decionis.com/app |
 | Public test build for judges | https://github.com/decionis/spindle/releases/latest |
