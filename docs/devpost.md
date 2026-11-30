@@ -5,52 +5,65 @@
 | Project | Spindle - IRC energy. Usenet memory. |
 | Category | Resurrection |
 | Tagline | Resurrect decisions from IRC scrollback as threaded Usenet articles, with the original messages and the reasons attached. |
-| Working app | https://spindle.decionis.com/app |
+| Hosted workspace | https://spindle.decionis.com/app |
+| Public test build for judges | https://github.com/decionis/spindle/releases/latest |
+| Public demo video | https://www.youtube.com/watch?v=PGz9E-0Erco |
 | Source | https://github.com/decionis/spindle |
 | Built with | Go, Bubble Tea, IRCv3, NNTP, SQLite, HTML, CSS, JavaScript, Telegram Bot API, Kiro, Kiro Crew, Claude Code, Codex, Playwright, axe-core, GitHub Actions |
 
 ## Inspiration
 
-The deploy worker timed out. Did it run twice? Yesterday’s on-call engineer remembers settling that question in chat. Today’s engineer needs the answer, the reason and the exact exchange that convinced the team.
+Developer teams make their most important architectural decisions in live chat and lose them minutes later in scrollback. For Kiroween’s Resurrection category, we brought back two of the internet’s most durable protocols. IRC (1988) carries the live conversation. NNTP (1986) gives Usenet its threaded archives. Spindle puts them in a single self-hosted Go binary with a Bubble Tea terminal UI, a synced browser workspace and opt-in Telegram handoffs.
 
-IRC has carried live conversations since 1988. NNTP, first specified in 1986, gave Usenet articles portable addresses and explicit reply chains. Spindle resurrects that combination for engineering decisions. The person who saw the conversation unfold decides which part deserves to outlive the scrollback.
+## How it works
 
-## What it does
+Teams talk through problems in live IRCv3 rooms. When consensus lands, select the key messages with Space and press **r** to resurrect them as a threaded NNTP article. The article carries the original IRC message IDs, the sender’s authenticated account when the server supplies it, and any verified image attachments. Each reply’s Message-ID and References identify exactly which conversation it belongs to. A SQLite outbox records each operation before sending it. If an acknowledgement is lost, Spindle checks the intended article before retrying. With `spindle record` and `spindle share`, engineers can attach a secret-scanned terminal recording or share a read-only live terminal through a one-use viewer link.
 
-Select three IRC messages with Space, press **r**, and write “Keep the retry key.” The decision becomes an NNTP article. Open its sources to see who said what, or answer a particular reply and follow its References chain back to the decision. A Markdown export takes the rationale, the original exchange and the follow-up into the repository where the deploy worker lives.
+In the film, a deploy times out. Three IRC messages explain why the team chose to reuse the same job key. We save that decision, answer a particular follow-up, read its References header and export the thread to Markdown. A browser reply appears back in the running terminal. The Telegram segment uses Spindle’s production bridge with a labeled local Bot API fixture. We tested the external provider separately with Telegram Desktop. [Provider test record](https://github.com/decionis/spindle/blob/master/docs/telegram.md)
 
-The terminal and browser share one Go gateway. Images carry a caption and a content hash. A paired Telegram account can receive one selected decision. Replying to that delivery adds an attributed NNTP reply and announces it in IRC. An earlier live test completed the round trip in Telegram Desktop. The submission recording shows the bridge using a labeled local Bot API fixture. [Provider test record](https://github.com/decionis/spindle/blob/master/docs/telegram.md)
+## How we built it with Kiro and Kiro Crew
 
-## How we built it
+We built and hardened Spindle across 53 logged sessions using Kiro CLI 3.5.0 (`--v3`) and Kiro Crew 0.12.2. Project specs, steering files and hooks in `.kiro/` shaped the work.
 
-A Bubble Tea client reads the live IRC room. The gateway archives a decision under a stable Message-ID, along with the original IRC IDs, network, text and authenticated account when available. A SQLite outbox records an operation before it goes on the wire. If the server’s acknowledgement is lost, Spindle checks that Message-ID before it retries. A separate NNTP reader can retrieve the published article from INN2.
+- **Spec-driven development.** We assigned tasks in isolated Git worktrees from `.kiro/specs/`. They covered lost-acknowledgement NNTP retries, nested Usenet replies, Windows ConPTY recording and nine terminal UX requirements. We used failing-first tests where they could distinguish a fix, and the session log records the exceptions.
+- **Automated Stop hook.** The hook in `.kiro/hooks/verify-go.json` runs `go test ./... && go vet ./...`. In session 8 it caught a PTY recording that stopped at 476,823 bytes. Kiro traced the overhead to one event per terminal read. Batching the reads over 50 ms fixed it in the same session.
+- **Steering and CI repair.** Product, technology, structure and PR-monitoring guidance in `.kiro/steering/` helped Kiro trace two failures. One article title changed after an NNTP round trip, breaking lost-acknowledgement recovery. On Windows, a cancelled SQLite query kept the database file open. The regression failed three times with the old driver and passed after the upgrade. [NNTP fix](https://github.com/decionis/spindle/commit/52f8f01) · [SQLite fix](https://github.com/decionis/spindle/commit/7a5519d)
+- **Human review.** Kiro left commits to review. I checked the diffs and ran the real interfaces. Claude Code reviewed and committed the terminal UX work under my direction, and I used Codex for follow-up implementation and verification. A colour-terminal run exposed ANSI fragments that plain-mode tests missed in K2. Review also caught a `go:linkname` shortcut in T5 before we accepted it.
 
-Engineers can also attach a scanned terminal recording or create a one-use link to a read-only live terminal. The hosted judge workspace runs on Ergo and INN2. For a fictional, account-free run, install Spindle and start `spindle demo --tui`. Build `master` to follow the reply-to-reply sequence shown in the film. [Install](https://github.com/decionis/spindle/blob/master/docs/install.md)
-
-## How I used Kiro and Kiro Crew
-
-I used Kiro CLI 3.5.0 on its v3 engine, with Kiro Crew 0.12.2 coordinating work. Across 53 numbered sessions, specs defined the task, steering supplied the project conventions, and reviewers checked the resulting diffs. Claude Code reviewed and committed the terminal UX changes. I also used Codex for follow-up implementation and verification. Three moments explain what that division of work achieved.
-
-- **The recorder stopped early.** In session 8, the Stop hook’s full Go test run exposed a recording that stopped at 476,823 bytes. Kiro traced the overhead to one event per terminal read. Batching reads over 50 ms fixed it. The hook runs `go test ./... && go vet ./...`. We ran the race detector separately.
-- **A title changed in transit.** Session 44 tested a title literally spelled `=?utf-8?q?x?=`. After NNTP readback it became `x`, so Spindle could flag its own confirmed post as a conflict after a lost acknowledgement. Encoding these titles at rune boundaries preserved their spelling. [Fix 52f8f01](https://github.com/decionis/spindle/commit/52f8f01)
-- **A Windows runner could not release its database.** PR monitoring led session 53 to a cancelled SQLite query. A regression test failed three times with driver v1.37.1. It passed with v1.40.1, and the Windows job passed in CI. [Fix 7a5519d](https://github.com/decionis/spindle/commit/7a5519d)
-
-At 1:58 in the film, I open the project in the Kiro IDE, find the recorder failure in the session log and run the article regression in its integrated terminal. The session tables identify the independent checks and accepted commits. [Kiro session log](https://github.com/decionis/spindle/blob/master/docs/evidence/kiro-run.md)
+At 1:58 in the film, I open the specs, steering and Stop hook in the Kiro IDE, find the recorder bug in the session log, and run the article regression in Kiro’s integrated terminal. [53-session development log](https://github.com/decionis/spindle/blob/master/docs/evidence/kiro-run.md)
 
 ## Challenges and lessons
 
-A plain terminal test missed a colour-mode bug. Search highlights were styled before wrapping, and the wrapper stripped part of the ANSI sequence. A colour PTY showed escape fragments where a person should see a highlighted word. I now put the real interface beside the test output during review. Kiro Crew helped me iterate quickly. I still had to make the acceptance condition specific and check that each implementation preserved it. [First-person report](https://github.com/decionis/spindle/blob/master/docs/kiro-development.md)
+An IRC announcement can succeed or fail independently of the archive write. I had to preserve both receipts so an engineer could tell whether the decision was saved and whether the room had heard about it. Independent Ergo and INN2 servers exercised the protocol boundary. Real terminal sessions and browser tests exercised what a teammate actually sees. Kiro Crew helped me iterate quickly. I got the best results when I gave each agent one acceptance condition and checked the result myself. [First-person Kiro report](https://github.com/decionis/spindle/blob/master/docs/kiro-development.md)
 
 ## What’s next
 
 The next test is with an engineer who has never seen Spindle. Can they find the retry decision, identify the messages behind it and answer the right reply without help? A physical-phone observation and a manual screen-reader pass are also open. [Study plan](https://github.com/decionis/spindle/blob/master/docs/developer-study-plan.md)
 
+## Judge-facing Kiro answer
+
+I used Kiro CLI 3.5.0 (`--v3`) with Kiro Crew 0.12.2 across 53 logged sessions. I assigned scoped tasks in isolated Git worktrees from the specs in `.kiro/specs/`. These covered retries after a lost NNTP acknowledgement, nested Usenet replies, Windows ConPTY recording and nine terminal UX requirements. Product, tech, structure and PR-monitoring steering files kept the agents working to the same constraints.
+
+Our Stop hook in `.kiro/hooks/verify-go.json` runs the Go test suite (`go test ./...`) and static analysis (`go vet ./...`). In session 8 it caught a PTY recording that stopped at 476,823 bytes. Kiro traced the overhead to one event per read and fixed it by batching reads over 50 ms. In session 44 an RFC 2047-looking title changed after NNTP readback (52f8f01). In session 53 a cancelled SQLite query kept a file open on Windows. Its regression failed three times before the driver upgrade and passed afterwards (7a5519d).
+
+Kiro left commits to review. I checked diffs and ran the actual terminal and browser. Claude Code reviewed the terminal UX changes, and I used Codex for follow-up implementation and verification. Manual review caught literal ANSI escape fragments in K2 and a `go:linkname` shortcut in T5. At 1:58 the submission film shows the specs, steering and Stop hook in Kiro IDE and the article regression running in its integrated terminal.
+
+Session log: https://github.com/decionis/spindle/blob/master/docs/evidence/kiro-run.md
+First-person report: https://github.com/decionis/spindle/blob/master/docs/kiro-development.md
+
 ## Private judging instructions
 
-Paste the following into Devpost’s private testing field after inserting the hosted token.
+For an account-free test, download the release for your OS from https://github.com/decionis/spindle/releases/latest and run `spindle demo --tui --open`. It opens a fictional IRC room, an NNTP archive, the terminal and a browser connected to the same workspace. On Windows, run `spindle.exe demo --tui --open`.
 
-> Open https://spindle.decionis.com/app and enter the workspace token supplied below. In the live room, post a few fictional messages or use an existing exchange. Select the messages, choose **Resurrect**, and write a title and a decision. Open **Sources** on the saved thread to see the original exchange.
->
-> To use the keyboard workflow from the film, build the repository’s master branch and run `bin/spindle demo --tui`. It starts a local workspace with a fictional deploy conversation. Space selects a source and **r** opens the decision editor.
->
-> Workspace token: [insert in Devpost only]
+For the exact nested-reply workflow in the film, install Go 1.26 or later, then run these commands from a shell.
+
+```sh
+git clone https://github.com/decionis/spindle.git
+cd spindle
+go build -o bin/spindle ./cmd/spindle
+./bin/spindle demo --tui --open
+```
+
+Select three IRC messages with Space, press r, write a title and decision, and press Enter. Press s for the original sources. In Decisions, a adds a follow-up, ] marks it, and a answers it. Press e for a Markdown export. The browser shows the same decision and replies.
+
+The separately hosted workspace at https://spindle.decionis.com/app prompts for the workspace owner’s token. The local route above exercises the full decision workflow with no account or credentials.

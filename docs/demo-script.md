@@ -30,6 +30,8 @@ The local Telegram fixture exercises Spindle’s production bridge without requi
 
 ## YouTube upload
 
+Decionis published the film on 30 November 2026. [Public watch page](https://www.youtube.com/watch?v=PGz9E-0Erco)
+
 ### Title
 
 Spindle | Resurrect a decision from IRC | Kiroween 2026
@@ -38,8 +40,8 @@ Spindle | Resurrect a decision from IRC | Kiroween 2026
 
 A deploy times out. Was it safe to retry? See the three IRC messages behind the answer become a Usenet article, follow a reply to its precise parent, and export the reasoning to Markdown. The browser and terminal read the same thread. The Telegram segment uses a local Bot API fixture. At 1:58, see the spec, Stop hook and an article regression running inside Kiro.
 
-Built for Kiroween’s Resurrection category with Kiro CLI and Kiro Crew. The project is available under Apache-2.0. Try the seeded workspace with `spindle demo --tui`. For nested replies, build the current source.
+Built for Kiroween’s Resurrection category with Kiro CLI and Kiro Crew. The project is available under Apache-2.0. Try the seeded workspace with `spindle demo --tui`. For nested replies, build the current source. The demo uses synthetic narration.
 
 [Public repository and quickstart](https://github.com/decionis/spindle) · [Hosted judge workspace](https://spindle.decionis.com/app) · [Kiro evidence](https://github.com/decionis/spindle/blob/master/docs/evidence/kiro-run.md)
 
-Use the [English SRT](../assets/demo/spindle-screen-recording.srt) for selectable captions. The submission requires Public visibility and a watch URL in Devpost.
+The selectable English captions on YouTube use the [timed SRT](../assets/demo/spindle-screen-recording.srt).
