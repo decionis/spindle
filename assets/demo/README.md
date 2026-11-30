@@ -18,6 +18,8 @@ On 30 November 2026, Apple Terminal ran the compiled Spindle binary in a 120×36
 
 macOS ScreenCaptureKit recorded the Terminal, Chrome and Kiro windows. The eight terminal scenes include typing, source selection, article creation, export, search and the arriving reply. Chrome shows the public website and browser workspace. The Kiro IDE segment runs from 1:58 to 2:24. Each clip plays at its original speed.
 
-The upload file is 1920×1080 H.264 at 30 fps. Its stereo AAC soundtrack uses Michael, a synthetic US English male voice from Kokoro, at about 146 words per minute during speech. The English captions sit below the recorded windows.
+The recorded windows fill the 1920×1080 frame. The framing shifts down when the decision editor opens and when Kiro shows its test results. The MP4 plays at 30 fps and includes selectable English captions and chapter markers.
+
+The stereo AAC soundtrack uses Michael, a synthetic US English male voice from Kokoro, at about 146 words per minute during speech.
 
 [Frames from the finished film](contact-sheet.jpg) · [Recording provenance and checksums](manifest.json) · [Export verification](verification.json)

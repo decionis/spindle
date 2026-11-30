@@ -3,7 +3,7 @@
   "source_commit": "aa90d0dd5d3c0ae0c9155c8776557300f9d5bd30",
   "capture": {
     "method": "macOS ScreenCaptureKit SCRecordingOutput, window-only H.264 MOV capture. Each terminal shot records a native Apple Terminal window by its exact CGWindow ID and bundle identifier.",
-    "edit": "Real-time screen clips joined with straight cuts. The browser and terminal operate on the same new decision. Kiro uses the reviewed native recording.",
+    "edit": "Straight cuts between the 13 original real-time native recordings. Each recorded window fills the 1920×1080 frame. The editor and Kiro test use a vertical pan to keep the active controls visible.",
     "terminal_version": "Apple Terminal 2.15",
     "terminal_cells": [
       120,
@@ -33,7 +33,13 @@
           1220,
           803
         ],
-        "native_mov_sha256": "ff0e41bbf92b76af531ab1271cca3d648702dd0918908df179b7b27f6e554641"
+        "native_mov_sha256": "ff0e41bbf92b76af531ab1271cca3d648702dd0918908df179b7b27f6e554641",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
       },
       {
         "shot": "02-website",
@@ -51,7 +57,13 @@
           1420,
           863
         ],
-        "native_mov_sha256": "1d2c627fc0f6dbad33ebafe83a5033540b92c80cbe3cec6ca3d06dede07de757"
+        "native_mov_sha256": "1d2c627fc0f6dbad33ebafe83a5033540b92c80cbe3cec6ca3d06dede07de757",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
       },
       {
         "shot": "03-native-decision",
@@ -69,7 +81,18 @@
           1220,
           803
         ],
-        "native_mov_sha256": "2b99de0606f63394c4cedb43e01d932de703c4e9feb7d5157a1fa75872fa82f1"
+        "native_mov_sha256": "2b99de0606f63394c4cedb43e01d932de703c4e9feb7d5157a1fa75872fa82f1",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152,
+          "move": {
+            "y_to": 196,
+            "from_seconds": 5.05,
+            "to_seconds": 6.75
+          }
+        }
       },
       {
         "shot": "04-wire-article",
@@ -87,7 +110,13 @@
           1220,
           803
         ],
-        "native_mov_sha256": "34d905ff6cdf6c9efd4b109c1ca673b2c2822e452dcb60a2bf2d368e002fe475"
+        "native_mov_sha256": "34d905ff6cdf6c9efd4b109c1ca673b2c2822e452dcb60a2bf2d368e002fe475",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
       },
       {
         "shot": "05-native-export",
@@ -105,7 +134,13 @@
           1220,
           803
         ],
-        "native_mov_sha256": "f56b7ebff064627ba6b524d349642acd5bc72c20f1245b49e0d9e1eabe9e45a2"
+        "native_mov_sha256": "f56b7ebff064627ba6b524d349642acd5bc72c20f1245b49e0d9e1eabe9e45a2",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
       },
       {
         "shot": "06-markdown",
@@ -123,7 +158,13 @@
           1220,
           803
         ],
-        "native_mov_sha256": "2fe0d4d7f071af2a8777ac98c7cd6cc84f0c9e846f47a08cde26cf8a1a9cd07d"
+        "native_mov_sha256": "2fe0d4d7f071af2a8777ac98c7cd6cc84f0c9e846f47a08cde26cf8a1a9cd07d",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
       },
       {
         "shot": "07-native-search",
@@ -141,7 +182,13 @@
           1220,
           803
         ],
-        "native_mov_sha256": "92e693adc0119e3e7f70b60ce940e23fe3c596a9096ac10169ee0e28d0df9591"
+        "native_mov_sha256": "92e693adc0119e3e7f70b60ce940e23fe3c596a9096ac10169ee0e28d0df9591",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 196,
+          "width": 2048,
+          "height": 1152
+        }
       },
       {
         "shot": "08-browser-reply",
@@ -159,7 +206,13 @@
           1420,
           863
         ],
-        "native_mov_sha256": "7d6c2bc7d288b3e432e6f7c1ed9fb1fca82b239a87507ee72aeee1d472ae48ba"
+        "native_mov_sha256": "7d6c2bc7d288b3e432e6f7c1ed9fb1fca82b239a87507ee72aeee1d472ae48ba",
+        "display_crop_pixels": {
+          "x": 32,
+          "y": 128,
+          "width": 1984,
+          "height": 1116
+        }
       },
       {
         "shot": "09-native-handoff",
@@ -177,7 +230,13 @@
           1220,
           803
         ],
-        "native_mov_sha256": "26e1f54650ab2b7172b884f00b3a5db854c63b7fc5b40f0edc180a592213271b"
+        "native_mov_sha256": "26e1f54650ab2b7172b884f00b3a5db854c63b7fc5b40f0edc180a592213271b",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
       },
       {
         "shot": "10-browser-telegram",
@@ -195,7 +254,13 @@
           1420,
           863
         ],
-        "native_mov_sha256": "8a5a189b1908f8cef63d638b0c2b04d9956918e7d31905193d248ca26dd1e564"
+        "native_mov_sha256": "8a5a189b1908f8cef63d638b0c2b04d9956918e7d31905193d248ca26dd1e564",
+        "display_crop_pixels": {
+          "x": 32,
+          "y": 128,
+          "width": 1984,
+          "height": 1116
+        }
       },
       {
         "shot": "11-native-receipt",
@@ -213,7 +278,13 @@
           1220,
           803
         ],
-        "native_mov_sha256": "35e0b4aab7ee4fb0da937fe1a37bca5e7134971839c2cc183ef017700101caa7"
+        "native_mov_sha256": "35e0b4aab7ee4fb0da937fe1a37bca5e7134971839c2cc183ef017700101caa7",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 196,
+          "width": 2048,
+          "height": 1152
+        }
       },
       {
         "shot": "12-kiro",
@@ -231,7 +302,18 @@
           1420,
           830
         ],
-        "native_mov_sha256": "dcd64d0265e762aa484a487ea31d52ab32766fd05f41f8a4cdc77ed064e76d4e"
+        "native_mov_sha256": "dcd64d0265e762aa484a487ea31d52ab32766fd05f41f8a4cdc77ed064e76d4e",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152,
+          "move": {
+            "y_to": 46,
+            "from_seconds": 17.2,
+            "to_seconds": 18.55
+          }
+        }
       },
       {
         "shot": "13-install",
@@ -249,9 +331,23 @@
           1420,
           863
         ],
-        "native_mov_sha256": "3700aae97b9a7a83942c1a30cd516160310201e1e9c39f38fa50c96013f69b45"
+        "native_mov_sha256": "3700aae97b9a7a83942c1a30cd516160310201e1e9c39f38fa50c96013f69b45",
+        "display_crop_pixels": {
+          "x": 0,
+          "y": 0,
+          "width": 2048,
+          "height": 1152
+        }
       }
-    ]
+    ],
+    "framing": {
+      "output_pixels": [
+        1920,
+        1080
+      ],
+      "sample_aspect_ratio": "1:1",
+      "coordinates": "Source pixels measured from the top left of each native window. Each 16:9 crop is scaled uniformly to the frame edges. Optional moves use smoothstep interpolation over seconds relative to the start of that shot."
+    }
   },
   "environment": {
     "workspace": "Local Spindle gateway with actual IRC and NNTP fixtures and fictional data. Browser and terminal connected to the same persisted archive.",
@@ -265,7 +361,7 @@
     "narrated_phrase_seconds": 137.217,
     "words_per_minute_during_phrases": 146,
     "words_per_minute_including_pauses": 133.6,
-    "captions": "English, burned in and supplied as SRT.",
+    "captions": "English timed text embedded in the MP4, selectable and off by default. The same cues are supplied as SRT.",
     "encoded_aac_sha256": "df7ff0253ea63f2d4e2efd8e51629ac8eed15d4a555703c484e3cf4730473763"
   },
   "chapters": [
@@ -335,7 +431,7 @@
     },
     {
       "at_seconds": 143,
-      "title": "Try Spindle"
+      "title": "Try Spindle — spindle.decionis.com/app · Apache-2.0 · build master for nested replies"
     }
   ],
   "evidence": {
@@ -710,12 +806,12 @@
     }
   ],
   "sha256": {
-    "README.md": "d931fb2b396afe78480c425701eb1aa48404435aaf15a3d5da50ae1c5fabe05f",
-    "contact-sheet.jpg": "95d93ff2ff68bf1e4381c8cde31fde86adaadddbb28eaf09bd2bccaf34731898",
-    "poster.jpg": "a41ca3fe90e46a31dc6eaa317fef8806575c32b0cfa703bb19edbda357193821",
-    "spindle-screen-recording.mp4": "c72dd0b5990e5ff6a83339c221229809e10cb418ef51a3647ede6f7e968b467d",
+    "README.md": "0a46cdd88516d66e5e438aaf7144123ecd6c44c26550b8ad53cbda34a3bbe4c9",
+    "contact-sheet.jpg": "b048825e8c37e177f999922d4f06e52f5046a0e2e660a2388b0ebc239a649bb6",
+    "poster.jpg": "a99d224748efa2fa2b7253abe6563198680910c7f70b10c27a5ca11090c1f594",
+    "spindle-screen-recording.mp4": "00378ea239d076b4c23c274dff4641377cf36e92480a1aa956df2decda2f197d",
     "spindle-screen-recording.srt": "0da0da88299bc78ed319305a311e7c372b97e5e093349238bb02685cb8c28ea0",
     "transcript.md": "381dca2b3444b3ff52b358dbd88ce851ed7defda1035aa5cc6c83224427e23c7",
-    "verification.json": "3fc7a5643da3aa52542fa31b62a9edbd139e5a40d3d646002ea719401570eea2"
+    "verification.json": "8a6a0bc4bf3d9160e0071aba9ce16724ffd8e0dbe1ea83c273b630820f536dcb"
   }
 }
